@@ -1,0 +1,126 @@
+// Forma del terreno: función pura compartida por el editor (malla, pasto, dispersión) y el juego (piso de los cogollos).
+// Coordenadas Unity: los 6 corrales van en z = +0,2..+22 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
+// las sierras suben desde r ≈ 34 m.
+using UnityEngine;
+
+namespace Cosecha
+{
+    public static class GroundShape
+    {
+        public static readonly Rect Field = Corrales.Todo;                         // abarca todos los corrales
+        // Zona de juego: un círculo alrededor del campo y el club. Afuera la cierran el monte y las sierras.
+        public const float PlayR = 26f;
+        public static readonly Vector2 PlayC = new Vector2(0, 2);
+
+        static float Hash(float x, float y) { float h = Mathf.Sin(x * 127.1f + y * 311.7f) * 43758.5453f; return h - Mathf.Floor(h); }
+        public static float Noise(float x, float y)
+        {
+            float ix = Mathf.Floor(x), iy = Mathf.Floor(y), fx = x - ix, fy = y - iy;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            float a = Hash(ix, iy), b = Hash(ix + 1, iy), c = Hash(ix, iy + 1), d = Hash(ix + 1, iy + 1);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+        public static float Fbm(float x, float y, int oct = 4)
+        {
+            float s = 0, a = 0.5f;
+            for (int i = 0; i < oct; i++) { s += a * Noise(x, y); x = x * 2.03f + 17; y = y * 2.03f + 9; a *= 0.5f; }
+            return s;
+        }
+
+        // 1 en la tierra de un corral, 0 afuera, borde suave
+        public static float FieldMask(float x, float z, float soft = 0.6f)
+        {
+            float m = 0;
+            for (int c = 0; c < Razas.Count; c++)
+            {
+                var f = Corrales.Valla(c); const float ins = 0.35f;    // la tierra no llega hasta la valla
+                float dx = Mathf.Max(f.xMin + ins - x, x - f.xMax + ins, 0), dz = Mathf.Max(f.yMin + ins - z, z - f.yMax + ins, 0);
+                m = Mathf.Max(m, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / soft));
+            }
+            return m;
+        }
+
+        // Camino de tierra del club al campo (y una rama hacia el galpón)
+        public static float PathMask(float x, float z)
+        {
+            float w = 0;
+            // del club a los corrales con una curva suave, y derecho entre los corrales
+            if (z > -8.2f && z < Field.yMax + 0.6f)
+            {
+                float cx = 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f), half = z > 0 ? 0.7f : 1.1f;
+                w = Mathf.Max(w, 1 - Mathf.Clamp01((Mathf.Abs(x - cx) - half) / 0.7f));
+            }
+            // explanada frente al club
+            { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
+            float n = Fbm(x * 0.9f, z * 0.9f, 3);
+            return Mathf.Clamp01(w * 1.25f - (n - 0.5f) * 0.6f);
+        }
+
+        // Camellones: una loma por fila de plantas de cada corral.
+        public static float Furrow(float x, float z)
+        {
+            int c = Corrales.En(new Vector2(x, z), 0.5f);
+            if (c < 0) return 0;
+            float k = (z - Corrales.Planta(c, 0).y) / Corrales.Paso;
+            float f = 0.5f + 0.5f * Mathf.Cos(k * Mathf.PI * 2);
+            return Mathf.Pow(f, 1.6f);
+        }
+
+        public static float Height(float x, float z)
+        {
+            float r = Mathf.Sqrt(x * x + (z - 2) * (z - 2));
+            float h = (Fbm(x * 0.045f + 3, z * 0.045f + 7) - 0.5f) * 1.4f;                 // ondulación suave
+            float flat = Mathf.Clamp01(1 - (r - 16) / 10f);                                    // zona de juego casi plana
+            h *= Mathf.Lerp(1, 0.15f, flat);
+            float hills = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(PlayR - 2, PlayR + 42, r));
+            h += hills * (9 + Fbm(x * 0.02f, z * 0.02f, 3) * 22) * hills;                      // sierras
+            float fm = FieldMask(x, z);
+            h = Mathf.Lerp(h, 0, fm * 0.9f);
+            h += fm * 0.17f * Furrow(x, z);                                                       // camellones
+            h -= PathMask(x, z) * 0.03f;
+            return h;
+        }
+
+        public static Vector3 Normal(float x, float z)
+        {
+            const float e = 0.15f;
+            float hx = Height(x + e, z) - Height(x - e, z), hz = Height(x, z + e) - Height(x, z - e);
+            return new Vector3(-hx, 2 * e, -hz).normalized;
+        }
+
+        // Dónde puede crecer pasto (0..1)
+        public static float GrassMask(float x, float z)
+        {
+            float m = 1 - FieldMask(x, z, 0.9f);
+            m *= 1 - PathMask(x, z);
+            // el club y su vereda
+            if (x > -6.4f && x < 6.4f && z < -6.8f && z > -16.5f) m = 0;
+            return Mathf.Clamp01(m);
+        }
+
+        static readonly Color GrassA = new Color32(0x5a, 0x92, 0x38, 255), GrassB = new Color32(0x3e, 0x74, 0x32, 255), GrassSun = new Color32(0x8c, 0xab, 0x40, 255);
+        static readonly Color DirtTop = new Color32(0x7a, 0x55, 0x33, 255), DirtLow = new Color32(0x4e, 0x34, 0x22, 255);
+        static readonly Color PathC = new Color32(0xa6, 0x86, 0x58, 255), HillC = new Color32(0x5c, 0x88, 0x3a, 255);
+        static readonly Color HillDark = new Color32(0x41, 0x6e, 0x35, 255), HillDry = new Color32(0x9c, 0x9a, 0x52, 255);
+
+        public static Color GroundColor(float x, float z)
+        {
+            float n = Fbm(x * 0.18f, z * 0.18f), n2 = Fbm(x * 0.9f + 40, z * 0.9f);
+            Color c = Color.Lerp(GrassB, GrassA, Mathf.SmoothStep(0.3f, 0.7f, n));
+            c = Color.Lerp(c, GrassSun, Mathf.SmoothStep(0.62f, 0.8f, Fbm(x * 0.07f + 9, z * 0.07f)) * 0.7f);
+            c *= 0.94f + n2 * 0.12f;
+            float r = Mathf.Sqrt(x * x + (z - 2) * (z - 2));
+            float hillK = Mathf.SmoothStep(PlayR, 65, r);
+            float hn = Fbm(x * 0.035f + 21, z * 0.035f - 4, 3);
+            Color hill = Color.Lerp(HillDark, HillC, Mathf.SmoothStep(0.3f, 0.55f, hn));
+            hill = Color.Lerp(hill, HillDry, Mathf.SmoothStep(0.58f, 0.78f, hn) * 0.8f);
+            c = Color.Lerp(c, hill, hillK * 0.75f);
+            float fm = FieldMask(x, z, 0.9f);
+            Color dirt = Color.Lerp(DirtLow, DirtTop, Furrow(x, z)) * (0.92f + n2 * 0.16f);
+            c = Color.Lerp(c, dirt, fm);
+            c = Color.Lerp(c, PathC * (0.92f + n2 * 0.12f), PathMask(x, z) * (1 - fm));
+            c.a = 1;
+            return c;
+        }
+    }
+}

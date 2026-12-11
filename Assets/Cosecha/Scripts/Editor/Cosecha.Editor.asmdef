@@ -1,0 +1,7 @@
+{
+  "name": "Cosecha.Editor",
+  "rootNamespace": "Cosecha.EditorTools",
+  "references": ["Cosecha.Runtime", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Editor", "Unity.InputSystem"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

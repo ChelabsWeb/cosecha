@@ -1,0 +1,29 @@
+// Pila de paneles de la interfaz. Esc cierra el de arriba; si no hay ninguno abierto, abre la pausa.
+// Los menús nuevos (corrales, timba…) se suman al enum y entran solos en esta regla.
+using System.Collections.Generic;
+
+namespace Cosecha
+{
+    public enum UiPanel { Pausa, Mostrador, NuevaRaza }
+
+    public sealed class UiStack
+    {
+        readonly List<UiPanel> open = new List<UiPanel>();
+
+        public bool Any => open.Count > 0;
+        public UiPanel? Top => open.Count > 0 ? open[open.Count - 1] : (UiPanel?)null;
+        public bool IsOpen(UiPanel p) => open.Contains(p);
+
+        public void Open(UiPanel p) { open.Remove(p); open.Add(p); }
+        public void Close(UiPanel p) => open.Remove(p);
+        public void Set(UiPanel p, bool abierto) { if (abierto) Open(p); else Close(p); }
+
+        // Devuelve qué panel cambió y si quedó abierto.
+        public (UiPanel panel, bool abierto) Escape()
+        {
+            if (Top is UiPanel t) { Close(t); return (t, false); }
+            Open(UiPanel.Pausa);
+            return (UiPanel.Pausa, true);
+        }
+    }
+}

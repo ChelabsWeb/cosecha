@@ -1,0 +1,21 @@
+Library/
+Temp/
+Logs/
+UserSettings/
+Build/
+obj/
+*.csproj
+*.sln
+.vs/
+.vscode/
+MemoryCaptures/
+*.pidb
+*.userprefs
+
+# Fuera del repo: proyecto viejo y capturas de prueba (pesan mucho)
+juego cogollos/
+Capturas/
+
+# Python
+__pycache__/
+*.pyc

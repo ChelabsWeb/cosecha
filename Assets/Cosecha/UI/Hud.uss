@@ -1,0 +1,256 @@
+/* Cosecha · sistema de diseño de la interfaz (ver UI_DESIGN.md y el artifact «Cosecha · sistema de diseño»).
+   Paneles de cuero verde cosido con tarjetas de papel encima; texto con contorno oscuro sobre la escena
+   (de Grow a Garden); plata con jugo (de Balatro); el Gordo atiende con su cara (de Stardew).
+   Antes: papel cálido con contorno de madera y labio abajo (de Slime Rancher 2), X redonda que sobresale
+   de la esquina (de Dave the Diver), filas de tienda con precio a la derecha (de Stardew) y pocas
+   palabras: las teclas se muestran como teclas (de A Short Hike). */
+
+:root {
+    -unity-font: url("Baloo2-800.ttf");
+    /* papel */
+    --paper: rgb(252, 243, 234);
+    --paper-2: rgb(246, 229, 216);
+    --paper-3: rgb(236, 212, 194);
+    --paper-edge: rgb(204, 180, 140);
+    /* tinta */
+    --ink: rgb(58, 38, 20);
+    --ink-2: rgb(110, 84, 58);
+    --ink-3: rgb(122, 90, 60);
+    /* contorno de madera */
+    --wood: rgb(92, 60, 32);
+    --wood-dark: rgb(66, 42, 22);
+    /* sobre la escena */
+    --cream: rgb(255, 246, 226);
+    --scrim: rgba(38, 24, 12, 0.5);
+    --chip: rgba(46, 30, 15, 0.82);
+    /* acentos */
+    --leaf: rgb(78, 120, 52);
+    --leaf-soft: rgb(159, 208, 90);
+    --tomato: rgb(196, 46, 106);
+    --tomato-hi: rgb(216, 67, 127);
+    --tomato-lip: rgb(126, 20, 66);
+    --gold: rgb(255, 214, 92);
+    --warn: rgb(240, 138, 44);
+    --short: rgb(168, 38, 79);
+    --leaf-ink: rgb(63, 102, 41);
+    --leaf-lip: rgb(53, 86, 31);
+    --mult: rgb(255, 123, 84);
+    --gordo: rgb(244, 168, 84);
+    /* cuero verde de los paneles */
+    --cuero: rgb(47, 106, 74);
+    --cuero-oscuro: rgb(20, 56, 38);
+    --cuero-borde: rgb(11, 38, 24);
+    --cuero-labio: rgb(5, 26, 15);
+    --cuero-texto: rgb(255, 246, 236);
+    --cuero-texto-2: rgb(212, 232, 214);
+    --cuero-hondo: rgba(0, 0, 0, 0.28);
+    /* contorno de todo texto sobre la escena */
+    --contorno-escena: rgb(29, 18, 9);
+    /* forma */
+    --r-sm: 8px;
+    --r-md: 14px;
+    --r-lg: 24px;
+}
+
+/* ───────── HUD sobre la escena ───────── */
+.root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font: url("Baloo2-800.ttf"); color: var(--cream); }
+.money { position: absolute; left: 28px; top: 18px; font-size: 44px; -unity-text-outline-width: 4px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-left; transform-origin: 0% 60%; }
+.money.is-cobro { color: var(--gold); }
+.bag { position: absolute; left: 30px; top: 76px; flex-direction: row; align-items: center; }
+.bag-label { font-size: 20px; -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 2px 0 var(--contorno-escena); margin-right: 12px; }
+/* tanque por raza: un tramo por tanda de cogollos, en el color de su raza y en el orden en que entraron */
+.bag-track { flex-direction: row; width: 220px; height: 18px; border-radius: 9px; background-color: rgba(40, 24, 10, 0.35); border-width: 2px; border-color: var(--contorno-escena); overflow: hidden; }
+.bag-track.full { border-color: var(--warn); }
+.bag-seg { height: 100%; border-right-width: 2px; border-color: rgba(29, 18, 9, 0.45); }
+.bag-full { font-size: 20px; color: var(--warn); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); margin-left: 10px; display: none; }
+.bag-full.on { display: flex; }
+.cross { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin-left: -32px; margin-top: -32px; }
+.float { position: absolute; font-size: 26px; color: var(--gold); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
+/* la plata que entra en la tolva: suma, crece pasando los $100 y lleva el multiplicador al lado */
+.sale { position: absolute; flex-direction: row; justify-content: center; align-items: center; width: 320px; margin-left: -160px; }
+.sale .float { position: relative; width: auto; margin-left: 0; }
+.sale .float.grande { font-size: 34px; }
+.mult { font-size: 26px; color: var(--mult); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); margin-left: 8px; }
+
+/* rebrote: anillo chico sobre cada planta que vuelve a crecer; los segundos, solo de cerca */
+.rebrote { position: absolute; align-items: center; translate: -50% -100%; }
+.rebrote-ring { width: 30px; height: 30px; }
+.rebrote-t { font-size: 16px; color: var(--cream); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); -unity-text-align: middle-center; margin: 2px 0 0 0; padding: 0; }
+
+/* indicación de tecla abajo al centro: [E] Mostrador */
+.prompt { position: absolute; bottom: 30px; left: 0; right: 0; align-items: center; }
+.prompt-chip { flex-direction: row; align-items: center; background-color: var(--chip); border-radius: var(--r-md); padding: 6px 16px 6px 8px; }
+.prompt-text { font-size: 21px; -unity-font: url("Baloo2-600.ttf"); color: var(--cream); }
+
+/* avisos */
+/* pegue: arriba a la izquierda, debajo del tanque; se va con el efecto */
+.pegue { position: absolute; left: 26px; top: 112px; flex-direction: row; align-items: center; background-color: var(--chip); border-radius: 22px; padding: 4px 14px 4px 4px; }
+.pegue .raza-ring { margin-right: 10px; }
+.pegue-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); }
+.pegue-key { flex-direction: row; align-items: center; margin-left: 14px; opacity: 0.8; }
+.pegue .key { min-width: 26px; height: 26px; margin-right: 0; border-width: 2px 2px 3px 2px; }
+.pegue .key-label { font-size: 14px; }
+.pegue-key-text { font-size: 16px; margin-left: 6px; }
+.toasts { position: absolute; top: 22px; left: 25%; right: 25%; align-items: center; }
+.toast { background-color: var(--chip); border-radius: var(--r-md); padding: 8px 18px; margin-bottom: 8px; font-size: 19px; -unity-font: url("Baloo2-600.ttf"); -unity-text-align: middle-center; white-space: normal; }
+
+/* lo que dice el Gordo */
+.speech { position: absolute; max-width: 400px; background-color: var(--paper); border-radius: 18px; padding: 16px 18px 11px 18px; translate: -50% -100%; }
+/* etiqueta torcida con el nombre de quien habla (de Animal Crossing) */
+.etiqueta { position: absolute; top: -13px; left: 12px; background-color: var(--gordo); border-radius: var(--r-sm); border-bottom-width: 2px; border-color: rgb(154, 90, 26); padding: 3px 10px 1px 10px; rotate: -4deg; font-size: 17px; color: var(--ink); -unity-text-align: middle-center; }
+.speech-text { color: var(--ink); font-size: 22px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; -unity-text-align: middle-center; }
+.speech-tail { position: absolute; width: 18px; height: 18px; left: 50%; bottom: -8px; margin-left: -9px; background-color: var(--paper); rotate: 45deg; }
+.say { position: absolute; bottom: 84px; left: 18%; right: 18%; align-items: center; }
+.say-pill { flex-direction: row; align-items: flex-start; background-color: var(--chip); border-radius: var(--r-md); padding: 8px 18px; }
+.say-name { font-size: 21px; color: var(--gordo); margin-right: 10px; }
+.say-text { font-size: 21px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; flex-shrink: 1; }
+
+/* ───────── Tecla ───────── */
+.key { min-width: 34px; height: 34px; padding: 0 9px; margin-right: 8px; border-radius: var(--r-sm); background-color: var(--paper); border-width: 2px 2px 4px 2px; border-color: var(--wood); align-items: center; justify-content: center; }
+.key-label { font-size: 17px; color: var(--ink); -unity-font: url("Baloo2-800.ttf"); -unity-text-align: middle-center; padding: 0; margin: 0; }
+.key--wide { padding: 0 12px; }
+
+/* ───────── Panel ───────── */
+.scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--scrim); align-items: center; justify-content: center; }
+/* Tapa de cuero verde cosida: degradé y grano en Cuero.png; la costura la dibuja Hud.Stitch; labio abajo */
+.panel { background-color: var(--cuero-oscuro); background-image: url("Cuero.png"); -unity-background-scale-mode: stretch-to-fill; color: var(--cuero-texto); border-radius: var(--r-lg); border-width: 2px 2px 6px 2px; border-color: var(--cuero-borde); border-bottom-color: var(--cuero-labio); padding: 14px; }
+.stitch { position: absolute; left: 6px; top: 6px; right: 6px; bottom: 6px; }
+.panel-head { flex-direction: row; align-items: center; padding: 8px 56px 12px 12px; }
+.panel-title { font-size: 34px; color: var(--cuero-texto); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); flex-grow: 1; }
+.panel-body { padding: 2px 8px 0 8px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
+.panel-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-height: 58px; margin: 12px 4px 0 4px; padding: 10px 14px 2px 14px; }
+.foot-text { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto-2); margin: 0 0 0 2px; padding: 0; -unity-text-align: middle-left; }
+
+/* X de cerrar: redonda, oscura, sobresale de la esquina; zona de clic de 52 px */
+.close { position: absolute; top: -16px; right: -16px; width: 52px; height: 52px; padding: 0; margin: 0; border-radius: 26px; border-width: 3px 3px 5px 3px; border-color: var(--wood-dark); background-color: var(--wood); transition-property: background-color, scale; transition-duration: 0.1s; }
+.close:hover { background-color: var(--tomato); border-color: var(--tomato-lip); scale: 1.06 1.06; }
+.close:active { scale: 0.94 0.94; }
+.close-glyph { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* ───────── Botones ───────── */
+.btn { background-color: var(--tomato); color: var(--cream); border-width: 0 0 5px 0; border-color: var(--tomato-lip); border-radius: var(--r-md); padding: 6px 30px 4px 30px; margin: 0; font-size: 24px; -unity-font: url("Baloo2-800.ttf"); transition-property: background-color, scale; transition-duration: 0.1s; }
+.btn:hover { background-color: var(--tomato-hi); scale: 1.03 1.03; }
+.btn:active { scale: 0.97 0.97; }
+.btn:disabled { opacity: 1; background-color: var(--paper-3); border-color: rgb(204, 180, 140); color: var(--ink-2); scale: 1 1; }
+.btn--small { font-size: 19px; padding: 4px 14px 2px 14px; min-width: 104px; border-bottom-width: 4px; }
+.btn--ghost { background-color: rgba(0, 0, 0, 0); border-width: 0; color: var(--cuero-texto-2); font-size: 17px; -unity-font: url("Baloo2-600.ttf"); padding: 4px 12px; margin-top: 8px; }
+.btn--ghost:hover { background-color: rgba(255, 255, 255, 0.1); color: var(--cuero-texto); scale: 1 1; }
+.btn--ghost.is-armed { color: var(--ink); background-color: var(--gordo); }
+
+/* ───────── Pausa ───────── */
+.pause { width: 560px; }
+.pause .panel-head { justify-content: center; padding: 22px 24px 4px 24px; }
+.pause .panel-title { font-size: 60px; flex-grow: 0; -unity-text-align: middle-center; }
+.pause-sub { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); -unity-text-align: middle-center; white-space: normal; color: var(--cuero-texto); margin: 0 12px 16px 12px; }
+.controls { flex-direction: row; flex-wrap: wrap; background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); border-radius: var(--r-md); padding: 12px 8px 6px 16px; margin-bottom: 18px; }
+.control { width: 50%; flex-direction: row; align-items: center; margin-bottom: 8px; }
+.control .key { margin-right: 4px; }
+.control-text { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin-left: 6px; }
+.pause .panel-foot { flex-direction: column; padding: 14px 14px 6px 14px; }
+
+/* ───────── Mostrador ───────── */
+.shop { position: absolute; right: 30px; top: 30px; bottom: 30px; width: 520px; }
+.shop-money { font-size: 26px; color: var(--cuero-texto); background-color: var(--cuero-hondo); border-radius: var(--r-md); padding: 4px 14px 2px 14px; margin: 0; -unity-text-align: middle-center; }
+/* el Gordo atiende arriba del mostrador: retrato y una frase según lo que tenés */
+.gordo { flex-direction: row; align-items: center; padding: 4px 4px 14px 4px; flex-shrink: 0; }
+.gordo-pic { width: 84px; height: 84px; flex-shrink: 0; border-radius: 42px; background-image: url("Gordo.png"); -unity-background-scale-mode: scale-and-crop; border-width: 4px; border-color: var(--gordo); margin-right: 16px; }
+.gordo-dice { flex-grow: 1; flex-shrink: 1; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 18px 14px 10px 14px; }
+.gordo-cola { position: absolute; left: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background-color: var(--paper); rotate: 45deg; }
+.gordo-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink); white-space: normal; margin: 0; padding: 0; }
+.section { font-size: 19px; color: var(--cuero-texto); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); margin: 14px 4px 6px 4px; padding: 0; }
+.item { flex-direction: row; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); margin-bottom: 6px; }
+.item-text { flex-grow: 1; flex-shrink: 1; margin-right: 12px; }
+.item-top { flex-direction: row; align-items: center; }
+.item-name { font-size: 21px; color: var(--ink); margin: 0 10px 0 0; padding: 0; }
+.item-desc { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; color: var(--ink-2); margin: 0; padding: 0; }
+.item-need { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--short); display: none; margin: 0; padding: 0; }
+.item.is-short .item-need { display: flex; }
+.item.is-locked { background-color: var(--cuero-hondo); border-width: 2px; border-color: rgba(255, 232, 190, 0.3); padding: 8px 10px; }
+.item.is-locked .item-name { color: var(--cuero-texto); }
+.item.is-locked .item-desc, .item.is-locked .item-tag { color: var(--cuero-texto-2); }
+.item.is-max .item-name { color: var(--leaf-ink); }
+.item-tag { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-3); min-width: 104px; -unity-text-align: middle-center; }
+.item.is-max .item-tag { color: var(--leaf-ink); }
+.pips { flex-direction: row; align-items: center; }
+.pip { width: 9px; height: 9px; border-radius: 5px; margin-right: 4px; background-color: var(--paper); border-width: 1.5px; border-color: var(--ink-3); }
+.pip--on { background-color: var(--leaf); border-color: var(--leaf); }
+
+/* pestañas: bandeja hundida en el cuero, la elegida es papel; Tab y Mayús + Tab las recorren */
+.tabs { flex-direction: row; flex-shrink: 0; padding: 6px; margin: 0 0 10px 0; background-color: var(--cuero-hondo); border-radius: var(--r-md); }
+.tab { flex-grow: 1; flex-basis: auto; flex-direction: row; align-items: center; justify-content: center; margin: 0 2px; padding: 9px 6px 7px 6px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: var(--r-sm); transition-property: background-color; transition-duration: 0.1s; }
+.tab:hover { background-color: rgba(255, 255, 255, 0.1); }
+.tab.is-on { background-color: var(--paper); border-bottom-width: 3px; border-color: var(--paper-edge); }
+.tab-label { font-size: 19px; color: var(--cuero-texto-2); margin: 0; padding: 0; }
+.tab.is-on .tab-label { color: var(--ink); }
+.tab-count { font-size: 16px; color: var(--cream); background-color: var(--tomato); border-radius: 12px; min-width: 24px; padding: 1px 7px 0 7px; margin: 0 0 0 8px; -unity-text-align: middle-center; }
+
+/* ficha de raza: foto redonda del cogollo con aro de su color (FichaRaza) */
+.raza-ring { flex-shrink: 0; margin-right: 14px; }
+.raza-pic { flex-grow: 1; border-color: var(--wood); background-color: var(--paper-3); -unity-background-scale-mode: scale-and-crop; }
+.raza-pic--zorrino { background-image: url("Raza_zorrino.png"); }
+.raza-pic--gasolina { background-image: url("Raza_gasolina.png"); }
+.raza-pic--mandarina { background-image: url("Raza_mandarina.png"); }
+.raza-pic--frutilla { background-image: url("Raza_frutilla.png"); }
+.raza-pic--abuelo { background-image: url("Raza_abuelo.png"); }
+.raza-pic--mono { background-image: url("Raza_mono.png"); }
+.item--raza { padding: 8px 12px 8px 8px; }
+
+/* venta por mayor: escalera de cinco escalones (hechos en verde, el actual en tomate) */
+.ladder-card { background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 20px 4px 14px 4px; margin-bottom: 6px; }
+.ladder { flex-direction: row; align-items: flex-start; }
+.step-line { position: absolute; top: 27px; height: 6px; background-color: var(--paper-edge); }
+.step-line.on { background-color: var(--leaf); }
+.step { flex-grow: 1; flex-basis: 0; align-items: center; }
+.step-dot { width: 60px; height: 60px; border-radius: 30px; background-color: var(--paper); border-width: 3px 3px 6px 3px; border-color: var(--wood); align-items: center; justify-content: center; margin-bottom: 8px; }
+.step-n { font-size: 21px; color: var(--ink); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step-name { font-size: 19px; color: var(--ink); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step-sub { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step.done .step-dot { background-color: var(--leaf); border-color: var(--leaf-lip); }
+.step.cur .step-dot { background-color: var(--tomato); border-color: var(--tomato-lip); scale: 1.12 1.12; }
+.step.done .step-n, .step.cur .step-n { color: var(--cream); }
+.step.locked .step-dot { background-color: var(--paper-2); border-color: var(--paper-edge); }
+.step.locked .step-n, .step.locked .step-name { color: var(--ink-3); }
+
+/* barra de scroll propia: fina, sin flechas, del color del papel */
+.shop .unity-scroller--vertical { width: 10px; margin-left: 6px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.shop .unity-scroller__low-button, .shop .unity-scroller__high-button { display: none; }
+.shop .unity-scroller--vertical .unity-slider { margin: 0; }
+.shop .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.25); border-width: 0; border-radius: 5px; }
+.shop .unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(255, 246, 226, 0.5); border-width: 0; border-radius: 5px; width: 10px; left: 0; }
+.shop .unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
+
+/* ───────── Raza nueva: la única celebración ───────── */
+.scrim--fuerte { background-color: rgba(38, 24, 12, 0.7); }
+.nueva { width: 680px; }
+.nueva .panel-body { align-items: center; padding: 38px 34px 0 34px; }
+.nueva-pic { border-width: 3px; border-color: var(--wood); margin: 0; }
+.raza-num { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto-2); margin: 30px 0 0 0; padding: 0; }
+.titulo-grande { font-size: 60px; color: var(--cuero-texto); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.body-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto); margin: 8px 0 22px 0; padding: 0; -unity-text-align: middle-center; }
+.stats { flex-direction: row; align-self: stretch; margin-bottom: 8px; }
+.stat { flex-grow: 1; flex-basis: 0; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 10px 14px 8px 14px; margin: 0 4px; }
+.stat-b { font-size: 26px; color: var(--ink); margin: 0; padding: 0; }
+.stat-s { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); white-space: normal; margin: 0; padding: 0; }
+.nueva .panel-foot { flex-direction: column; padding: 18px 14px 8px 14px; }
+.btn--seguir { min-width: 240px; }
+.nueva-keys { flex-direction: row; align-items: center; margin-top: 14px; }
+
+/* timba: un d20 contra el Gordo */
+.timba { flex-direction: row; align-items: center; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 16px 18px; margin-bottom: 6px; }
+.dado { width: 128px; height: 128px; flex-shrink: 0; align-items: center; justify-content: center; margin-right: 18px; }
+.dado-num { font-size: 40px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); -unity-text-align: middle-center; margin: 0; padding: 0; }
+.timba-txt { flex-grow: 1; flex-shrink: 1; }
+.timba-titulo { font-size: 26px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); margin: 0; padding: 0; white-space: normal; }
+.timba-frase { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.timba-neto { font-size: 22px; -unity-font: url("Baloo2-800.ttf"); color: var(--tomato-lip); margin: 6px 0 0 0; padding: 0; }
+.timba-neto.is-gana { color: var(--leaf); }
+.apuestas { flex-direction: row; flex-wrap: wrap; }
+.apuesta { margin: 0 8px 8px 0; padding: 6px 22px 4px 22px; }
+.tabla { flex-direction: row; flex-wrap: wrap; }
+.celda { width: 31%; margin: 0 2% 6px 0; padding: 6px 10px; border-radius: var(--r-sm); background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); flex-direction: row; justify-content: space-between; align-items: center; }
+.celda.is-pifia { background-color: rgb(246, 206, 192); }
+.celda.is-gana { background-color: rgb(218, 236, 196); }
+.celda.is-critico { background-color: rgb(255, 230, 160); }
+.celda-caras { font-size: 17px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); margin: 0; padding: 0; }
+.celda-paga { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 0; padding: 0; }
+.timba-cuenta { font-size: 16px; color: var(--cuero-texto-2); margin: 8px 4px 0 4px; padding: 0; }

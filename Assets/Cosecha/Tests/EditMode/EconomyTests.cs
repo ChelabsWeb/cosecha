@@ -1,0 +1,227 @@
+using NUnit.Framework;
+
+namespace Cosecha.Tests
+{
+    // Precios y reglas de ECONOMIA.md (aprobados el 10/12/26).
+    public sealed class EconomyTests
+    {
+        [Test]
+        public void Partida_nueva_arranca_con_el_corral_1_de_8_plantas_y_los_demas_cerrados()
+        {
+            var s = new GameState();
+            Assert.AreEqual(8, s.Plantas(0));
+            for (int i = 1; i < Razas.Count; i++) Assert.AreEqual(0, s.Plantas(i), $"corral {i + 1}");
+        }
+
+        [Test]
+        public void La_planta_9_del_corral_1_cuesta_6_y_cada_una_sale_17_por_ciento_mas_cara()
+        {
+            var s = new GameState { money = 1000 };
+            Assert.IsTrue(Economy.CanBuy(s, Economy.KeyPlanta(0), out float c9, out _));
+            Assert.AreEqual(6, c9);
+            Economy.TryBuy(s, Economy.KeyPlanta(0));
+            Assert.AreEqual(9, s.Plantas(0));
+            Assert.AreEqual(994, s.money);
+            Economy.CanBuy(s, Economy.KeyPlanta(0), out float c10, out _);
+            Assert.AreEqual(7, c10);   // round(6 × 1,17)
+        }
+
+        [Test]
+        public void La_planta_16_es_la_ultima_del_corral_y_cuesta_18()
+        {
+            var s = new GameState { money = 1e6f };
+            s.plantas[0] = 15;
+            Economy.CanBuy(s, Economy.KeyPlanta(0), out float c16, out _);
+            Assert.AreEqual(18, c16);
+            Assert.IsTrue(Economy.TryBuy(s, Economy.KeyPlanta(0)));
+            Assert.IsFalse(Economy.CanBuy(s, Economy.KeyPlanta(0), out _, out string blocked));
+            Assert.AreEqual("Corral lleno", blocked);
+            Assert.IsFalse(Economy.TryBuy(s, Economy.KeyPlanta(0)));
+            Assert.AreEqual(16, s.Plantas(0));
+        }
+
+        [Test]
+        public void Desbloquear_el_corral_2_cuesta_100_y_lo_abre_con_4_plantas()
+        {
+            var s = new GameState { money = 150 };
+            Assert.IsTrue(Economy.TryBuy(s, Economy.KeyCorral(1)));
+            Assert.AreEqual(50, s.money);
+            Assert.AreEqual(4, s.Plantas(1));
+            Assert.IsFalse(Economy.CanBuy(s, Economy.KeyCorral(1), out _, out string blocked));
+            Assert.AreEqual("Abierto", blocked);
+        }
+
+        [TestCase(1, 100), TestCase(2, 1200), TestCase(3, 5000), TestCase(4, 18000), TestCase(5, 60000)]
+        public void Precio_de_desbloqueo_de_cada_corral(int corral, float precio)
+        {
+            var s = new GameState();
+            for (int i = 0; i < corral; i++) s.plantas[i] = 4;
+            Economy.CanBuy(s, Economy.KeyCorral(corral), out float cost, out string blocked);
+            Assert.AreEqual(precio, cost);
+            Assert.IsNull(blocked);
+        }
+
+        [TestCase(1, 25), TestCase(2, 160), TestCase(3, 650), TestCase(4, 2400), TestCase(5, 8000)]
+        public void La_primera_planta_extra_de_un_corral_nuevo_cuesta_su_base(int corral, float precio)
+        {
+            var s = new GameState();
+            s.plantas[corral] = Economy.PlantasNuevo;
+            Economy.CanBuy(s, Economy.KeyPlanta(corral), out float cost, out _);
+            Assert.AreEqual(precio, cost);
+        }
+
+        [Test]
+        public void Un_corral_se_desbloquea_solo_si_el_anterior_esta_abierto()
+        {
+            var s = new GameState { money = 1e6f };
+            Assert.IsFalse(Economy.CanBuy(s, Economy.KeyCorral(2), out _, out string blocked));
+            Assert.AreEqual("Primero abrí Dame Más Gasolina", blocked);
+            Assert.IsFalse(Economy.TryBuy(s, Economy.KeyCorral(2)));
+            Assert.AreEqual(0, s.Plantas(2));
+        }
+
+        [Test]
+        public void No_se_compran_plantas_de_un_corral_cerrado()
+        {
+            var s = new GameState { money = 1e6f };
+            Assert.IsFalse(Economy.CanBuy(s, Economy.KeyPlanta(1), out _, out string blocked));
+            Assert.AreEqual("Corral cerrado", blocked);
+        }
+
+        [TestCase(0, 1f), TestCase(1, 3f), TestCase(2, 8f), TestCase(3, 20f), TestCase(4, 50f), TestCase(5, 120f)]
+        public void El_cogollo_vale_lo_de_su_raza(int raza, float valor)
+        {
+            Assert.AreEqual(valor, Economy.ValorCogollo(new GameState(), raza), 1e-4f);
+        }
+
+        [TestCase(0, 15f), TestCase(1, 22f), TestCase(2, 28f), TestCase(3, 32f), TestCase(4, 36f), TestCase(5, 40f)]
+        public void Cada_raza_rebrota_a_su_ritmo(int raza, float segundos)
+        {
+            Assert.AreEqual(segundos, Economy.Rebrote(new GameState(), raza), 1e-4f);
+        }
+
+        [Test]
+        public void El_fertilizante_acorta_el_rebrote_un_15_por_ciento_por_nivel()
+        {
+            var s = new GameState();
+            s.SetLv("fert", 2);
+            Assert.AreEqual(40f * 0.85f * 0.85f, Economy.Rebrote(s, 5), 1e-3f);
+        }
+
+        [Test]
+        public void La_venta_arranca_de_a_uno_y_sube_por_escalones_hasta_el_frasco()
+        {
+            var s = new GameState { money = 1e6f };
+            Assert.AreEqual(1, Economy.Junta(s));
+            var esperado = new[] { (5, 1.2f, 150f), (25, 1.5f, 2500f), (100, 2f, 20000f), (500, 3f, 100000f) };
+            foreach (var (junta, mult, costo) in esperado)
+            {
+                float antes = s.money;
+                Assert.IsTrue(Economy.TryBuy(s, Economy.KeyMayor));
+                Assert.AreEqual(costo, antes - s.money);
+                Assert.AreEqual(junta, Economy.Junta(s));
+                Assert.AreEqual(3f * mult, Economy.ValorCogollo(s, 1), 1e-4f);
+            }
+            Assert.IsFalse(Economy.CanBuy(s, Economy.KeyMayor, out _, out string blocked));
+            Assert.AreEqual("Al máximo", blocked);
+        }
+
+        [Test]
+        public void La_genetica_ya_no_se_vende()
+        {
+            Assert.IsNull(Economy.Up("gen"));
+            CollectionAssert.DoesNotContain(Economy.ChacOrder, "gen");
+        }
+
+        [TestCase("aspi", 300f), TestCase("carre", 1800f), TestCase("moto", 4000f), TestCase("dron", 9000f), TestCase("campo", 500000f)]
+        public void Precios_nuevos_de_las_herramientas(string key, float precio)
+        {
+            Assert.AreEqual(precio, Economy.Tool(key).Cost);
+        }
+
+        [TestCase("fert", 60f, 1.8f, 6), TestCase("rinde", 700f, 4f, 3), TestCase("emp", 1200f, 1.7f, 6)]
+        public void Precios_nuevos_de_las_mejoras(string key, float base_, float mult, int max)
+        {
+            var u = Economy.Up(key);
+            Assert.AreEqual(base_, u.Base); Assert.AreEqual(mult, u.Mult, 1e-4f); Assert.AreEqual(max, u.Max);
+        }
+
+        [Test]
+        public void El_rinde_pide_la_aspiradora()
+        {
+            var s = new GameState { money = 1e6f };
+            s.Give("tijeras");
+            Assert.IsFalse(Economy.CanBuy(s, "rinde", out _, out string blocked));
+            Assert.AreEqual("Primero arreglá la aspiradora", blocked);
+            s.Give("aspi");
+            Assert.IsTrue(Economy.CanBuy(s, "rinde", out _, out _));
+        }
+
+        [Test]
+        public void Una_partida_de_antes_de_los_corrales_carga_con_el_corral_1()
+        {
+            var s = GameState.FromJson("{\"money\":42,\"tools\":[\"tijeras\"]}");
+            Assert.AreEqual(42, s.money);
+            Assert.AreEqual(8, s.Plantas(0));
+            Assert.AreEqual(0, s.Plantas(1));
+            Assert.AreEqual(0, s.mayor);
+        }
+
+        [Test]
+        public void Guardar_y_cargar_conserva_corrales_y_venta()
+        {
+            var s = new GameState { mayor = 2 };
+            s.plantas[0] = 12; s.plantas[1] = 5;
+            var t = GameState.FromJson(UnityEngine.JsonUtility.ToJson(s));
+            Assert.AreEqual(12, t.Plantas(0));
+            Assert.AreEqual(5, t.Plantas(1));
+            Assert.AreEqual(2, t.mayor);
+        }
+
+        [Test]
+        public void El_cartel_ofrece_abrir_el_corral_siguiente_sumar_plantas_o_nada()
+        {
+            var s = new GameState();
+            Assert.AreEqual(Economy.KeyPlanta(0), Economy.OfertaCartel(s, 0));
+            Assert.AreEqual(Economy.KeyCorral(1), Economy.OfertaCartel(s, 1));
+            Assert.IsNull(Economy.OfertaCartel(s, 2), "el corral 3 espera a que se abra el 2");
+            s.plantas[0] = Economy.PlantasMax;
+            Assert.IsNull(Economy.OfertaCartel(s, 0), "corral lleno");
+        }
+
+        [Test]
+        public void El_texto_de_cada_compra_del_cartel()
+        {
+            var s = new GameState();
+            Assert.AreEqual("Planta nueva", Economy.NombreCompra(Economy.KeyPlanta(0)));
+            Assert.AreEqual("Abrir el corral de Dame Más Gasolina", Economy.NombreCompra(Economy.KeyCorral(1)));
+            Assert.AreEqual("Venta por Puñado", Economy.NombreCompra(Economy.KeyMayor, s));
+        }
+
+        [Test]
+        public void El_mostrador_describe_el_proximo_escalon_de_venta()
+        {
+            var s = new GameState();
+            Assert.AreEqual("De a uno → de a 5 · paga ×1,2", Economy.Effect(s, Economy.KeyMayor));
+            s.mayor = Economy.Mayor.Length - 1;
+            Assert.AreEqual("De a 500 · paga ×3", Economy.Effect(s, Economy.KeyMayor));
+        }
+
+        [Test]
+        public void La_aspiradora_agarra_con_un_cono_un_50_por_ciento_mas_ancho()
+        {
+            var s = new GameState(); s.Give("tijeras"); s.Give("aspi");
+            Assert.AreEqual(0.27f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
+            s.Give("boq"); Assert.AreEqual(0.33f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
+            s.Give("moto"); Assert.AreEqual(0.4f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
+        }
+
+        [Test]
+        public void El_corte_justo_se_puede_comprar_con_la_aspiradora()
+        {
+            var s = new GameState { money = 100 }; s.Give("tijeras"); s.Give("aspi");
+            Assert.IsTrue(Economy.Visible(s, "justo"));
+            Assert.IsTrue(Economy.CanBuy(s, "justo", out _, out _));
+        }
+    }
+}

@@ -1,0 +1,45 @@
+# Cosecha · sistema de diseño de la interfaz
+
+Leer antes de tocar `Assets/Cosecha/UI/Hud.uss` o de armar un menú nuevo. Los tokens viven en `:root` del USS; los componentes, en `Hud.cs` (helpers `Panel`, `CloseButton`, `Key`, `Control`, `Btn`).
+
+## Referencias (qué se toma de cada una)
+- **Slime Rancher 2**: paneles de papel con contorno de madera (3 px) y un labio más grueso abajo (7 px). Dan volumen de juguete sin sombras.
+- **Dave the Diver**: la X redonda y oscura que sobresale de la esquina del panel, grande (52 px de zona de clic) y siempre en el mismo lugar.
+- **Stardew Valley**: filas de tienda con el precio a la derecha; si no alcanza, la fila dice cuánto falta.
+- **A Short Hike**: pocas palabras. Las teclas se dibujan como teclas en lugar de explicarlas con frases.
+
+## Tokens
+| Grupo | Token | Uso |
+|---|---|---|
+| Papel | `--paper`, `--paper-2`, `--paper-3` | fondo del panel · filas y cajas internas · deshabilitado y scroll |
+| Tinta | `--ink`, `--ink-2`, `--ink-3` | texto principal · secundario · etiquetas de sección y pistas |
+| Madera | `--wood`, `--wood-dark` | contorno de paneles y teclas · X |
+| Escena | `--cream`, `--chip`, `--scrim` | texto sobre el juego · avisos y pistas · fondo detrás de la pausa |
+| Acento | `--tomato` (+ `-hi`, `-lip`): frambuesa `#c42e6a`, el complemento del verde (el token conserva el nombre viejo) | la acción principal: una por panel |
+| Estado | `--leaf`, `--leaf-soft`, `--warn`, `--short`, `--gold` | títulos y completo · bolso · lleno · «te faltan» · plata flotante |
+| Forma | `--r-sm` 8, `--r-md` 14, `--r-lg` 24 | teclas · filas y botones · paneles |
+
+Tipografía: Baloo 2 (800 para títulos, nombres y botones; 600 para texto corrido). Escala: 16 · 17 · 19 · 21 · 26 · 34 · 60 px (referencia 1920×1080, la UI escala con la pantalla).
+
+## Componentes
+- **Paleta** (11/12/26): verde botella `#2f6a4a` → `#143826` + frambuesa `#c42e6a`. `Cuero.png` lleva el verde horneado: si cambia el cuero, recolorear el PNG (la versión anterior está en `cosecha-assets/backup/Cuero_tomate.png`).
+- **Panel** (`.panel`): tapa de cuero verde cosida (`Cuero.png` + costura de `Hud.Stitch`), título `cuero-texto`, filas como tarjetas de papel, pie con costura arriba (`Hud.Seam`). Con `onClose` lleva la X. La fuente de verdad visual es el artifact «Cosecha · sistema de diseño».
+- **X** (`.close`): redonda, madera, cruz crema dibujada; al pasar el mouse se pone frambuesa y crece un 6 %.
+- **Tecla** (`.key`): papel con contorno y labio, texto corto (`E`, `Esc`, `Clic der.`).
+- **Indicación** (`.prompt-chip`): tecla + verbo, abajo al centro. No aparece con un panel abierto.
+- **Botón**: `.btn` (frambuesa, labio abajo), `.btn--small` (precios), `.btn--ghost` (secundario).
+- **Fila de compra** (`.item`): nombre + niveles en puntos, efecto, precio. Estados: `is-short` (dice cuánto falta), `is-locked` (contorno, sin botón, dice qué hace falta), `is-max` (verde, «Completo»).
+- **Pestañas** (`.tabs`, `.tab`): Herramientas, Razas, Venta. La elegida es papel y el resto son huecos; cada una lleva cuántas compras alcanzan (`tab-count`, la actual no). Tab y Shift+Tab las recorren (`Tienda.Siguiente`).
+- **Foto de raza** (`RazaPic`): recorte redondo `Raza_<raza>.png` con aro en el color de cuerpo de la raza; apagada si el corral está cerrado.
+- **Ficha de raza** (`.item--raza`): foto + nombre + estado (abierta, a la venta, bloqueada).
+- **Escalera** (`.ladder`): los escalones de venta por mayor como puntos unidos por una línea (hecho, actual, siguiente, bloqueado); las líneas van detrás de los puntos.
+- **Raza nueva** (`.nueva`): pantalla sobre `scrim--fuerte` con la foto de 220 px, «Raza nueva · N de 6», nombre en `titulo-grande`, tres datos y «Seguir» (Enter, E o Esc también siguen).
+- **Pegue** (`.pegue`): píldora arriba a la izquierda, debajo del tanque. Con el porro en la mano muestra la foto de la raza, el nombre y las pitadas que quedan, más «G pitar» y «Clic tirar». Después muestra el nombre del pegue con los segundos que quedan y «G cortar». Aparece y se va fundida.
+
+## Reglas
+- **Esc cierra el panel de arriba; si no hay ninguno, abre la pausa** (`UiStack`). Todo menú nuevo se suma a `UiPanel` y entra solo en la regla.
+- Todo panel que se cierra tiene X **y** Esc; el pie lo recuerda con las teclas.
+- Los paneles abren y cierran al instante: se abren con teclado y se usan cien veces.
+- Una sola acción frambuesa por panel. Lo destructivo va en fantasma y pide un segundo clic («Empezar de cero»).
+- Sentence case, sin mayúsculas con tracking. Nada de emoji.
+- Verificar con `Cosecha.exe -autoshot-ui <carpeta>` (no toca la partida guardada).

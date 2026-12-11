@@ -1,0 +1,36 @@
+# Simulación de economía · corrales, razas y venta por mayor
+
+`economia.py` es Python puro (matplotlib solo para el gráfico). Determinista: misma seed, mismo resultado.
+
+```
+python economia.py                    # jugador bueno, seed 1: hitos y huecos
+python economia.py --todo             # cada compra, con el ingreso y cuánto tiempo sobra al jugador
+python economia.py --perfil lento
+python economia.py --resumen          # bueno y lento, seeds 1 a 5
+python economia.py --grafico curva.png
+python economia.py --sin-empleados --resumen
+python economia.py --cfg '{"justo_aspi": false, "campo": 300000}' --resumen
+```
+
+Si la consola tira `UnicodeEncodeError`, usar `PYTHONIOENCODING=utf-8`.
+
+## Cómo funciona
+- **Ingreso en régimen.** Entre compra y compra el ingreso por segundo es constante, así que el reloj salta a la próxima compra.
+- **Cada corral rinde** `plantas / rebrote` plantas por segundo. El rebrote es el de la raza × 0,85 por nivel de Fertilizante.
+- **El jugador** tiene un ritmo propio en cada corral, en cogollos por segundo. Se calcula con el ciclo completo: cortar o aspirar, moverse entre plantas, ir y volver de la tolva (más lejos en cada corral nuevo) y descargar.
+- **Reparto del tiempo:** el jugador lo reparte entre corrales por valor por segundo (mochila fraccional). Si sobra tiempo es porque no hay plantas maduras («ocioso» en `--todo`).
+- **Empleados:** cosechan lo que el jugador no llega a levantar, empezando por lo que más vale. No sacan dorado ni corte justo.
+- **Cómo compra:** el jugador elige la compra con repago más corto (espera + costo / aumento de ingreso). Mira un paso más adelante para ver si dos compras juntas rinden: más plantas y más ritmo. Las herramientas nuevas y las razas se compran con ganas. La seed agrega ruido a esa decisión.
+- **Fin:** la segunda zona se compra apenas alcanza la plata, o cuando esperar por ella es lo más corto.
+
+## Supuestos
+- **Aspiradora:** plantas por aspirada efectivas de 2,0 / 2,6 / 3,5 (base, boquilla, turbina). Suponen el cono ×1,5. Con el cono de hoy, el bot del prototipo midió de 1,4 a 2; con esos valores pasar `"aspi_n": {"base":1.5,"boq":1.8,"moto":2.6}`.
+- **Corte justo:** el bueno acierta el 60 % de las veces y el lento el 30 %. Con `justo_aspi` también vale para la aspiradora: es una propuesta.
+- **Venta por mayor:** cada escalón multiplica el precio. Con `mayor_rapido`, que es el valor por defecto, además cada tiro a la tolva lleva un paquete entero, así que la descarga se divide por el tamaño del paquete.
+- **Dorado:** 2,5 % ×8, o sea +17,5 % en promedio sobre lo que cosecha el jugador.
+- **Lento:** rinde la mitad (eficiencia 0,5), acierta menos y elige peor sus compras.
+- **Fuera del modelo:** ganancia offline (solo existe con empleados), fumar (sin premio) y el tiempo de leer la tienda.
+
+## Huecos
+- **Entre compras:** cuánto pasa de una compra a la siguiente.
+- **Sin nada pagable:** cuánto tiempo no alcanza la plata ni para lo más barato. Es el que importa para la regla de ≤ 90 s en los primeros 10 min y ≤ 3 min después.
