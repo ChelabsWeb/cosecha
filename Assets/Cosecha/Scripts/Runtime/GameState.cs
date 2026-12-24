@@ -12,6 +12,7 @@ namespace Cosecha
         public float money;
         public float time;
         public int bag, gold, cuts, sold, papel, smoked, jn;
+        public int arco;                                                        // de los dorados del tanque, cuántos son multicolor (Economy.Brote)
         public float earned;
         public bool won;
         public long seen;
@@ -21,8 +22,40 @@ namespace Cosecha
         public int mayor;                                                       // escalón de venta por mayor
         public int timba;                                                       // tiradas de d20 en la timba
         public float timbaNeto;                                                 // lo ganado (o perdido) en la timba
+        public int bj;                                                          // manos de blackjack con el Gordo
+        public float bjNeto;                                                    // lo ganado (o perdido) en el blackjack
+        public int brujo;                                                       // tiradas en la mesa del brujo (la casa)
+        public float brujoNeto;                                                 // lo ganado (o perdido) en la mesa del brujo
+        public int saltos;                                                      // vallas saltadas con las Zapatillas con resorte
+        public int peon, triples;                                               // plantas que cosecharon los peones · tiros de Curri que entraron
         public int catas;                                                       // razas fumadas alguna vez (un bit por raza)
+        public int comidas, piedras, pedradas, espantadas, plumas;              // cotorras: plantas que se comieron · piedras tiradas · las que pegaron · bandadas espantadas · plumas levantadas
+        // la deuda (Deuda.cs): cuotas pagadas y multas de encargos que se suman a la cuota en curso
+        public int cuotas;
+        public float multa;
+        public float cuotaT;                                                    // segundos de juego que lleva la cuota en curso (Deuda.Plazo)
+        public int recargos;                                                    // recargos que ya se le sumaron por vencida
+        // encargos del Gordo (Encargos.cs): raza+1 del que corre (0 = ninguno) y la del anterior, cuánto pide y lleva,
+        // segundos que le quedan, premio, espera hasta el próximo, cumplidos, vencidos y tu ritmo en cogollos por segundo
+        public int encRaza, encUltima, encPide, encLleva, encHechos, encFallados;
+        public float encResta, encPremio, encEspera, encRitmo;
+        public int canos, dronados;                                             // tiros que entraron por el caño · cogollos que juntó el dron
+        // la cueva (Humedad.cs): el medidor de cada grupo de macetas y los cogollos con moho del tanque
+        public float[] humedad = new float[Macetas.Grupos];
+        public int moho;
+        // el rancho de la cueva (Rancho.cs): el pedido del pizarrón (raza+1, 0 = ninguno, y la del anterior), cuánto pide
+        // y lleva, noches que le quedan, premio, cumplidos y vencidos; y las noches dormidas en la cama
+        public int ranRaza, ranUltima, ranPide, ranLleva, ranNoches, ranHechos, ranFallados, noches;
+        public float ranPremio;
+        public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
+        // Por empleado, en el orden del plantel (Peones.Plantel): nivel de ritmo, zona (un bit por corral marcado; 0 = libre)
+        // y plata hecha. corralDe es de las partidas de antes del 23/12 (un solo corral, -1 = libre): se lee y pasa a zonaDe.
+        public int[] ritmo = new int[CuadrillaMax];
+        public int[] zonaDe = new int[CuadrillaMax];
+        public int[] corralDe = { -1, -1, -1, -1, -1, -1, -1 };
+        public float[] hecho = new float[CuadrillaMax];
+        public const int CuadrillaMax = 7;
 
         public int Plantas(int corral) => plantas != null && corral >= 0 && corral < plantas.Length ? plantas[corral] : 0;
 
@@ -48,11 +81,31 @@ namespace Cosecha
         {
             var s = JsonUtility.FromJson<GameState>(json);
             if (s == null) return null;
-            s.gold = Mathf.Min(s.gold, s.bag);
+            if (s.humedad == null || s.humedad.Length != Macetas.Grupos) { var h = new float[Macetas.Grupos]; if (s.humedad != null) Array.Copy(s.humedad, h, Mathf.Min(h.Length, s.humedad.Length)); s.humedad = h; }
+            Humedad.Acotar(s);
             if (s.plantas == null || s.plantas.Length != Razas.Count) { var p = new int[Razas.Count]; if (s.plantas != null) System.Array.Copy(s.plantas, p, Mathf.Min(p.Length, s.plantas.Length)); s.plantas = p; }
             if (s.plantas[0] < Economy.PlantasInicio) s.plantas[0] = Economy.PlantasInicio;
             s.mayor = Mathf.Clamp(s.mayor, 0, Economy.Mayor.Length - 1);
+            // Hasta el 12/12 el Chef Churri se compraba aparte; ahora es el primero del plantel: suma un empleado.
+            if (s.tools.Remove("curri")) s.SetLv("emp", Mathf.Min(s.Lv("emp") + 1, CuadrillaMax));
+            s.ritmo = Medida(s.ritmo, 0);
+            s.zonaDe = Medida(s.zonaDe, 0);
+            s.corralDe = Medida(s.corralDe, -1);
+            for (int i = 0; i < CuadrillaMax; i++)
+            {
+                if (s.corralDe[i] >= 0 && s.corralDe[i] < Razas.Count) s.zonaDe[i] |= 1 << s.corralDe[i];
+                s.corralDe[i] = -1;
+            }
+            if (s.hecho == null || s.hecho.Length != CuadrillaMax) { var h = new float[CuadrillaMax]; if (s.hecho != null) Array.Copy(s.hecho, h, Mathf.Min(h.Length, s.hecho.Length)); s.hecho = h; }
             return s;
+        }
+
+        static int[] Medida(int[] a, int relleno)
+        {
+            if (a != null && a.Length == CuadrillaMax) return a;
+            var b = new int[CuadrillaMax];
+            for (int i = 0; i < b.Length; i++) b[i] = a != null && i < a.Length ? a[i] : relleno;
+            return b;
         }
 
         public void Save()

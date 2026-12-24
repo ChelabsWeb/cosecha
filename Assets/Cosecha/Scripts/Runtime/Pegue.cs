@@ -77,7 +77,7 @@ namespace Cosecha
                     vg.intensity.Override(0.45f); vg.color.Override(new Color(0.12f, 0.07f, 0.03f));
                     var fg = p.Add<FilmGrain>(); fg.type.Override(FilmGrainLookup.Medium3); fg.intensity.Override(0.8f);
                     break;
-                default:  // Volver al Mono: verde selva
+                default:  // Mono con Navaja: verde selva
                     ca.saturation.Override(baseSat + 25); ca.colorFilter.Override(new Color(0.94f, 1f, 0.9f));
                     break;
             }

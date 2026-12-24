@@ -11,6 +11,8 @@ namespace Cosecha
         // Zona de juego: un círculo alrededor del campo y el club. Afuera la cierran el monte y las sierras.
         public const float PlayR = 26f;
         public static readonly Vector2 PlayC = new Vector2(0, 2);
+        public const float PlayLim = PlayR - 1.5f;   // hasta dónde camina el jugador (PlayerController)
+        public const float BudLim = PlayLim - 0.4f;  // donde rebotan los cogollos sueltos (Bloqueos.Cerco): siempre a mano
 
         static float Hash(float x, float y) { float h = Mathf.Sin(x * 127.1f + y * 311.7f) * 43758.5453f; return h - Mathf.Floor(h); }
         public static float Noise(float x, float y)
@@ -45,11 +47,13 @@ namespace Cosecha
         {
             float w = 0;
             // del club a los corrales con una curva suave, y derecho entre los corrales
-            if (z > -8.2f && z < Field.yMax + 0.6f)
+            if (z > -8.2f && z < Tolvas.Fondo.y)
             {
                 float cx = 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f), half = z > 0 ? 0.7f : 1.1f;
                 w = Mathf.Max(w, 1 - Mathf.Clamp01((Mathf.Abs(x - cx) - half) / 0.7f));
             }
+            // claro de tierra alrededor de la tolva del fondo
+            { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 1.5f) / 0.9f)); }
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
             float n = Fbm(x * 0.9f, z * 0.9f, 3);

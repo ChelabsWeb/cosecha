@@ -27,19 +27,20 @@ Fumar y la timba siguen igual: el papel sirve abajo y la timba sigue en el club,
 - **Referencias**: las minas de Stardew Valley (pisos que se abren), la base de Slime Rancher 2 (decorar un lugar propio) y las cuevas de A Short Hike (calidez con poca luz).
 
 ## Cómo se construiría
-- Una escena nueva (`Cueva.unity`) armada por código como la chacra, con su propio `SceneBuilder`. Reusa `PlantField`, `Economy`, `Razas`, el HUD y el sistema de diseño.
+- **Decidido el 16/12:** va en la misma escena, 60 m abajo de la chacra. Se baja por una trampilla al costado del club, con un montacargas que baja de verdad. Se abre al pagar la última cuota de la deuda. Hay moho. Entra en la demo. El NPC y su historia los escribe el usuario.
+- (Idea original, descartada: una escena nueva `Cueva.unity` armada por código como la chacra, con su propio `SceneBuilder`.) Reusa `PlantField`, `Economy`, `Razas`, el HUD y el sistema de diseño.
 - Lógica nueva pura y con tests, como en el capítulo 1: `Luz` (rebrote por luz), `Humedad` (medidor y moho), `Ascensor` (capacidad y viaje) y `Encargos`.
 - Modelos nuevos en Blender: ascensor, lámparas (tres niveles), maceta, ventilador, casa y estalactitas.
 
 ## Por tandas
-1. Greybox de la cueva y el ascensor de ida y vuelta: probar escala, recorrido y luz.
-2. Macetas con lámparas y rebrote por luz.
-3. Ascensor como tolva, con mejoras.
-4. Humedad, moho y ventiladores.
-5. Casa, cama y NPC con encargos (acá entra la historia del usuario).
+1. Greybox de la cueva y el ascensor de ida y vuelta: probar escala, recorrido y luz. **Hecha el 16/12** (ROADMAP §8.17).
+2. Macetas con lámparas y rebrote por luz. **Hecha el 16/12, junto con la 3** (ROADMAP §8.18).
+3. Ascensor como tolva, con mejoras. **Hecha el 16/12** (ROADMAP §8.18): se carga la jaula y R la manda arriba a vender.
+4. Humedad, moho y ventiladores. **Hecha el 16/12** (ROADMAP §8.19): el moho no mata, deja cogollos que valen la mitad; ventilador y después extractor por grupo, en el tablero.
+5. Casa, cama y NPC con encargos (acá entra la historia del usuario). **Casa y cama hechas el 16/12** (ROADMAP §8.20): el rancho, la cama que pasa una noche y los pedidos en un pizarrón. El NPC queda para cuando el usuario escriba su historia; el pizarrón pasa a ser su mostrador.
 
 ## Lo que tiene que decidir el usuario
 - Cuándo se abre la cueva: al pagar la deuda, al abrir los 6 corrales o en un momento de la historia.
 - Si el capítulo 2 entra en la demo o queda para después.
-- Quién es el NPC y qué relación tiene con el Gordo.
-- Si el moho le parece divertido o prefiere una cueva sin riesgo.
+- Quién es el NPC y qué relación tiene con el Gordo. **Sigue abierto** (16/12): mientras tanto los pedidos están escritos en el pizarrón del rancho.
+- Si el moho le parece divertido o prefiere una cueva sin riesgo. **Decidido el 16/12:** hay moho, suave (vale la mitad, no mata).

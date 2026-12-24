@@ -9,6 +9,9 @@ namespace Cosecha
     public sealed class Gordo : MonoBehaviour
     {
         public Transform cuerpo, cabeza, ojos, boca, cejaL, cejaR, brazoR, brazoL, frente;
+        // Dónde atiende (Casa.cs): el del mostrador, el primo (brujo) en la mesa de los dados o el Gordo de crupier en el
+        // blackjack. Los dos de la casa hablan solo mientras estás adentro y de su lado, cada uno con sus frases.
+        public Puesto puesto;
 
         // ---------- frases ----------
         static readonly Dictionary<string, string[]> Lines = new Dictionary<string, string[]>
@@ -73,10 +76,150 @@ namespace Cosecha
                 "Fumá tranquilo, que la deuda espera. Mentira, no espera.",
                 "¿Y para mí no hay?",
             },
+            ["salto"] = new[]
+            {
+                "¡Eh, la valla no se salta! Bueno, si lo hacés rápido, sí.",
+                "Mirá el atleta. Saltá menos y cosechá más.",
+                "Si rompés la valla, la pagás vos.",
+                "¿Qué sos, un canguro? Dale, a laburar.",
+                "Con esas zapatillas ahora te creés de la selección.",
+            },
+            ["empleado"] = new[]
+            {
+                "¿Otro más? Acá no hay aguinaldo, eh.",
+                "Que no se te siente a tomar mate en el surco.",
+                "Ese trabaja más que vos y le pagás menos. Aprendé.",
+                "Contratá, contratá, que la deuda es tuya igual.",
+            },
+            ["curri"] = new[]
+            {
+                "¿Ese no jugaba en la NBA? Bueno, ahora cosecha.",
+                "Si tira de tres, la tolva la pagás vos cuando la rompa.",
+                "Cocina también, dice. No le creo nada.",
+            },
             ["compra"] = new[]
             {
                 "Cuidala bien, que no es un regalo.",
                 "Ahora no tenés excusa, eh.",
+            },
+            // las cotorras (PROGRESION.md, tanda 3): la primera vez sale una de estas sí o sí
+            ["cotorras"] = new[]
+            {
+                "¡Las cotorras! Te pelan las plantas. ¡Corrélas!",
+                "Ahí bajaron las cotorras. Esas comen y no pagan.",
+                "Si tuvieras una gomera… Yo vendo, eh.",
+                "Esas bichas se comen todo. Movete.",
+            },
+            ["cotorras_gomera"] = new[]
+            {
+                "Cotorras. Sacá la gomera, que para eso la pagaste.",
+                "Ahí están otra vez. Apuntá, nene.",
+                "Volvieron. Esas no aprenden.",
+            },
+            ["gomera"] = new[]
+            {
+                "Apuntale a las cotorras, no a mí.",
+                "Con eso tumbaba naranjas de botija. Las del vecino.",
+            },
+            // la deuda y los encargos (PROGRESION.md, tanda 5). Textos de trabajo: la historia la escribe el usuario.
+            ["cuota"] = new[]
+            {
+                "Una cuota menos. Ni la cuento, eh. Bueno, la cuento.",
+                "Así me gusta. El recibo te lo dejo en el pizarrón.",
+                "¿Ves que se puede? Ahora la que sigue.",
+            },
+            ["deuda_saldada"] = new[]
+            {
+                "Estamos a mano, nene. Casi me da pena.",
+            },
+            ["encargo_bien"] = new[]
+            {
+                "¡Eso! Justo lo que necesitaba. Tomá lo tuyo.",
+                "Llegaste. Te pago arriba, como quedamos.",
+                "Así da gusto hacer negocios.",
+            },
+            ["encargo_mal"] = new[]
+            {
+                "¿Y mi encargo? Te lo sumo a la cuota.",
+                "Se te pasó el tiempo. Eso va a la deuda, nene.",
+                "Te dije dos minutos, no dos horas.",
+            },
+            // el caño y el dron (PROGRESION.md, tanda 4)
+            ["cano"] = new[]
+            {
+                "Un caño de punta a punta. Ni en el puerto tienen eso.",
+                "Ahora no caminás más. Vas a engordar como yo.",
+            },
+            // el plazo de la cuota y la gomera automática (24/12). Textos de trabajo.
+            ["cuota_apuro"] = new[]
+            {
+                "Nene, la cuota. Te queda un minuto.",
+                "Mirá el reloj, que la cuota no se paga sola.",
+                "Un minuto y te empiezo a cobrar intereses, eh.",
+            },
+            ["cuota_vencida"] = new[]
+            {
+                "Se te venció. Eso tiene recargo, nene.",
+                "Yo espero, pero cobrando.",
+                "Cada dos minutos te sumo otro poco. No es personal.",
+            },
+            ["autogomera"] = new[]
+            {
+                "Una gomera que tira sola. Ya no hay respeto por el oficio.",
+                "Que no me apunte para el club, eh.",
+            },
+            ["dron"] = new[]
+            {
+                "Un dron. Si lo ve la policía, es tuyo, eh.",
+                "Que junte lo que tirás vos, que es un montón.",
+            },
+            ["pluma"] = new[]
+            {
+                "¡Le diste! Traé la pluma, que algo vale.",
+                "Pobre bicho. Bueno, se lo buscó.",
+                "Esa no vuelve más. Por hoy.",
+            },
+            // el primo del Gordo, disfrazado de brujo, en la mesa de los dados de la casa (ROADMAP §8.10 y §8.22)
+            ["brujo_entra"] = new[]
+            {
+                "Pasá, pasá. Los dados no muerden. Yo sí.",
+                "Bienvenido a mi humilde guarida. Sentate, que no cobro la entrada. Todavía.",
+                "Te estaba esperando. Lo vi en la bola de cristal. Bueno, te vi venir por la ventana.",
+            },
+            ["brujo_sienta"] = new[]
+            {
+                "Elegí cómo tirás y cuánto ponés. El empate es mío, como siempre.",
+                "Sentate. Un d20 cada uno y gana el más alto.",
+                "¿Con ventaja o con desventaja? La magia cobra distinto.",
+            },
+            ["brujo_quieto"] = new[]
+            {
+                "La bola de cristal dice que vas a perder. Pero es medio pesimista.",
+                "¿Vas a tirar o venís a mirar los libros?",
+                "Este gorro me lo hice yo. Se nota, ¿no?",
+                "Los dados están cargados de magia. Nada más que de magia, eh.",
+                "El que reparte pasando el arco es mi primo. Lo lindo de la familia lo saqué yo.",
+                "Mi primo el Gordo dice que esto es un disfraz. Es envidia.",
+            },
+            // el Gordo, de crupier detrás de la mesa de blackjack (ROADMAP §8.11 y §8.22)
+            ["bj_entra"] = new[]
+            {
+                "Pasá, que acá reparto yo. El del gorro es mi primo: no le prestes plata.",
+                "Dejá los daditos para mi primo. Acá se juega con cartas.",
+            },
+            ["bj_quieto"] = new[]
+            {
+                "¿Apostás o venís a mirar las botellas?",
+                "Las fichas no se apuestan solas, nene.",
+                "Mi primo se cree brujo. La única magia que hace es desaparecer cuando hay que laburar.",
+                "Sentate, que el zapato se enfría.",
+            },
+            ["bj_sienta"] = new[]
+            {
+                "Fichas al círculo y reparto. Seis mazos, cero trampa. Casi cero.",
+                "Pido con dieciséis y me planto con diecisiete. Vos hacé lo que quieras, que para eso pagás.",
+                "Blackjack paga tres a dos. Lo dice el paño, no lo digo yo.",
+                "Sentate. Acá el que se pasa de veintiuno pierde, aunque yo también me pase después.",
             },
         };
 
@@ -104,7 +247,7 @@ namespace Cosecha
         float nextLine = 10f, gap, blinkT = 2.5f, blink, blipT, talk, fist, angry, playT;
         string line; float lineT, lineDur; int shownChars;
         float idleT, sinceSale = 99, pendingSale = -1, pendingFull = -1;
-        int lastSold, lastGold, lastSmoked, lastPapel; bool wasFull, wasShop; ToolKind lastTool;
+        int lastSold, lastGold, lastSmoked, lastPapel, lastSaltos, lastEmp; bool wasFull, wasShop; ToolKind lastTool;
         Vector3 headScale = Vector3.one;
         Vector3 lastPlayer;
 
@@ -123,7 +266,7 @@ namespace Cosecha
             if (ojos) eyesScale = ojos.localScale;
             if (cejaL) { cejaLRest = cejaL.localRotation; cejaLPos = cejaL.localPosition; }
             if (cejaR) { cejaRRest = cejaR.localRotation; cejaRPos = cejaR.localPosition; }
-            if (g) { lastSold = g.S.sold; lastGold = g.S.gold; lastSmoked = g.S.smoked; lastPapel = g.S.papel; lastTool = g.Tool; lastPlayer = g.player.transform.position; }
+            if (g) { lastSold = g.S.sold; lastGold = g.S.gold; lastSmoked = g.S.smoked; lastPapel = g.S.papel; lastSaltos = g.S.saltos; lastEmp = g.S.Lv("emp"); lastTool = g.Tool; lastPlayer = g.player.transform.position; }
             if (cabeza) headScale = cabeza.localScale;
         }
 
@@ -132,8 +275,19 @@ namespace Cosecha
             float dt = Mathf.Min(Time.deltaTime, 0.05f), t = Time.time;
             if (!g) { g = Game.I; if (!g) return; }
             bool playing = !g.Paused;
+            // hay un solo globo: habla el del mostrador, o adentro de la casa el del lado en el que estás (Casa.Habla)
+            if (!Casa.Habla(puesto, g.EnCasa, g.Abajo, g.LadoBJ))
+            {
+                // en la cueva no habla ninguno: el del club borra el globo para que no quede colgado
+                if (puesto == Puesto.Mostrador && !g.EnCasa && line != null) g.hud?.Speech(null, 0, Vector3.zero, fwd, 0);
+                line = null; queued = null; Animate(dt, t); return;
+            }
 
-            if (playing) { playT += dt; Context(dt); }
+            if (playing)
+            {
+                playT += dt;
+                if (puesto == Puesto.Mostrador) Context(dt); else ContextCasa(dt);
+            }
             UpdateLine(dt, playing);
             Animate(dt, t);
         }
@@ -154,6 +308,9 @@ namespace Cosecha
             if (S.sold != lastSold) { sinceSale = 0; pendingSale = 1.4f; lastSold = S.sold; } else sinceSale += dt;
             if (S.gold != lastGold) { lastGold = S.gold; if (rnd.NextDouble() < 0.7) Say("dorado", 0.6f); }
             if (S.papel != lastPapel) { lastPapel = S.papel; if (S.papel > 0) Say("papel", 0.2f, force: true); }
+            if (S.saltos != lastSaltos) { bool primero = lastSaltos == 0; lastSaltos = S.saltos; if (primero || rnd.NextDouble() < 0.25) Say("salto", 0.3f, force: primero); }
+            // el primero que contratás es el Chef Churri: tiene sus propias frases
+            if (S.Lv("emp") != lastEmp) { bool sube = S.Lv("emp") > lastEmp; lastEmp = S.Lv("emp"); if (sube) { if (lastEmp == 1) Say("curri", 2.2f, force: true); else Say("empleado", 1.6f, force: true); } }
             if (S.smoked != lastSmoked) { lastSmoked = S.smoked; if (rnd.NextDouble() < 0.8) Say("fumar", 2.2f, force: true); }
             if (g.ShopOpen && !wasShop && rnd.NextDouble() < 0.7) Say("mostrador", 0.3f);
             wasShop = g.ShopOpen;
@@ -171,8 +328,20 @@ namespace Cosecha
             }
         }
 
+        // Los de la casa: cada tanto, si no estás tirando ni en una mano, te apuran con una de las suyas.
+        void ContextCasa(float dt)
+        {
+            if (line != null || queued != null) return;
+            gap -= dt;
+            if (puesto == Puesto.Crupier && g.Bj.EnMano) return;
+            if (playT > nextLine && gap <= 0) Say(puesto == Puesto.Crupier ? "bj_quieto" : "brujo_quieto", 0);
+        }
+
         float sayDelay; string queued;
         public void SayNow(string cat) { line = null; queued = Pick(cat); sayDelay = 0; }
+        // Una frase armada afuera (el resultado de una tirada): pisa lo que esté diciendo.
+        public void Decir(string texto, float demora = 0) { line = null; queued = texto; sayDelay = demora; }
+        public void DecirDe(string cat, float demora = 0) => Decir(Pick(cat), demora);
         void Say(string cat, float delay, bool force = false)
         {
             if (line != null && !force) return;
@@ -205,7 +374,7 @@ namespace Cosecha
             }
             float alpha = Mathf.Clamp01((lineDur - lineT) / 0.35f) * Mathf.Clamp01(lineT / 0.12f);
             Vector3 anchor = (cabeza ? cabeza.position : transform.position + up * 1.8f) + up * 0.62f;
-            g.hud?.Speech(line, n, anchor, fwd, alpha);
+            g.hud?.Speech(line, n, anchor, fwd, alpha, Casa.Nombre(puesto));
             if (lineT >= lineDur)
             {
                 line = null; gap = 7f;

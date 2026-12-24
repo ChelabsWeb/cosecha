@@ -12,8 +12,24 @@ namespace Cosecha
         public float pull, shot, age; public bool rest, gold, grab, dead;
         public int raza;
         public int n = 1, ng;          // venta por mayor: cuántos cogollos (y dorados) lleva este tiro
+        public bool arco; public int na; // es multicolor (gold también está en true); de los ng dorados del tiro, cuántos son multicolor
+        public int nm; public bool moho; // de esos n, cuántos tienen moho (la cueva, Humedad.cs); moho = se ve mohoso
+        public int ne, er = -1;        // tiros del jugador: de esos n, cuántos son de la raza del encargo (er) que corría al tirar
         public float valor;            // lo que paga en la tolva; 0 = se calcula al vender
+        public bool curri, erra;       // lo tiró el Chef Churri (suena la red al entrar; si erra, el ladrillo al caer)
+        public int peon = -1;          // índice del empleado que lo tiró, para su $/s
+        public int id;                 // cambia cada vez que el pool lo reusa: el peón que lo está por patear lo reconoce
+        public Vector3 acc, eje;       // remate: comba (aceleración de costado) y eje del bamboleo del bombazo
+        public float radio = 0.06f;    // cuánto sobresale del piso al caer (un fardo no se entierra)
+        public float bamb, vuelo, vt;  // cuánto se mueve en el aire, cuánto dura el vuelo y tiempo desde el golpe
         public Vector3 s0;             // escala original del modelo
+        public Vector3 esc;            // escala con la que vuela (la del bulto, si lleva uno)
+        public bool mio;               // lo tiró el jugador: sale con rebote y deja estela (Tiro.cs)
+        public float trago = -1;       // ≥ 0: la tolva se lo está tragando (segundos desde que entró)
+        public bool boca;              // puede entrar por la boca del caño (los tiros tuyos y lo que suelta el dron)
+        public bool dron;              // lo lleva colgado el dron: no cae ni se aspira
+        public float quieto;           // segundos que lleva quieto en el pasto (el dron espera un poco antes de ir)
+        public Vector3 tp0, tboca;     // de dónde arrancó el trago y la boca que se lo traga
         public Transform t; public Renderer r; public MeshFilter mf;
     }
 
@@ -31,12 +47,35 @@ namespace Cosecha
         public Sfx sfx;
         public Musica musica;
         public Pegue pegue;
+        public Cuadrilla cuadrilla;
+        public HallazgoVista hallazgoVista;
         public Transform hopperMouth;
+        public TolvaFondo tolvaFondo;                  // la del fondo: arranca rota (Tolvas.cs)
+        public AspiRotaVista aspiRota;                 // el banco con la aspiradora rota, al costado del club (AspiRota.cs)
+        public RiegoVista riego;                       // la canilla con la manguera y los aspersores de los corrales (Riego.cs)
+        public CotorrasVista cotorras;                 // la bandada, las piedras de la gomera y las plumas (Cotorras.cs)
+        public CanoVista cano;                         // las bocas del caño de vacío y el caño hasta la tolva del club (Cano.cs)
+        public DronVista dron;                         // el dron que junta lo que quedó tirado (Dron.cs)
+        public AutoGomeraVista autoGomera;             // la gomera del poste, que les tira sola a las cotorras (Cotorras.cs)
+        public DeudaVista deuda;                       // el pizarrón de la deuda, con un recibo por cuota pagada (Deuda.cs)
+        public CuevaVista cueva;                       // la cueva: la trampilla, el montacargas y el nivel 1 (Cueva.cs)
+        public RanchoVista rancho;                     // el rancho del rincón de la cueva: la cama y el pizarrón (Rancho.cs)
+        public BandadaReloj Bandada = new BandadaReloj();
+        readonly int[] maduras = new int[Razas.Count];
+        Gordo gordoClub;
+        public CasaVista casa;                         // la casa del Gordo, con la mesa del brujo (Casa.cs)
+        public int ventasFondo;                        // cobros en la del fondo en esta sesión (para las pruebas)
+        TolvaGolpe golpeClub, golpeFondo;              // el aplastado de cada tolva al recibir un tiro (Tiro.cs)
+        [System.NonSerialized] public bool forzarTiro; // las capturas tiran sin mouse
+        [System.NonSerialized] public bool forzarAspirar; // y aspiran
+        [System.NonSerialized] public bool forzarRiego; // y riegan sin mouse
+        [System.NonSerialized] public bool forzarGomera; // y estiran la gomera sin mouse
         public Transform shopSpot;
         public GameObject looseBudPrefab;
-        public Material looseBudMaterial, looseGoldMaterial;
+        public Material looseBudMaterial, looseGoldMaterial, looseMohoMaterial;
         [Tooltip("Uno por raza (Razas.Count): de cada uno se toma la malla y los materiales.")]
         public GameObject[] looseBudPrefabsRaza;
+        public GameObject[] bultoPrefabs;              // por escalón de venta por mayor: [1] bolsita … [4] fardo (Economy.Bulto)
 
         [Header("Colisión de cogollos (cajas en mundo)")]
         public Bounds[] budBlockers = { new Bounds(new Vector3(0, 1.75f, -12.4f), new Vector3(10.3f, 3.5f, 6.2f)), new Bounds(new Vector3(0, 0.54f, -8.45f), new Vector3(6.3f, 1.08f, 1.9f)) };
@@ -48,9 +87,23 @@ namespace Cosecha
         public Vector3 nozzleWorld;
         public bool sucking, full;
         public ToolKind Tool => Economy.CurrentTool(S);
+        // La manguera (2) y la gomera (3) se sacan con su tecla o la rueda, y se guardan con 1 o el clic derecho:
+        // mientras están afuera no se cosecha.
+        public Extra Saco { get; private set; }
+        public bool ConManguera => Saco == Extra.Manguera;
+        public bool ConGomera => Saco == Extra.Gomera;
+        public bool regando;
+        public ToolKind EnMano => EnCasa ? Tool : Extras.Kind(Saco, Tool);
+        public float Tension { get; private set; }             // cuánto está estirada la gomera (0..1)
+        public bool GomeraCargada => gomeraCd <= 0;
+        float gomeraApretado, gomeraCd;
+        bool trabaDerecho; float ruedaCd;
         public readonly UiStack ui = new UiStack();
         public bool ShopOpen => ui.IsOpen(UiPanel.Mostrador);
         public bool Paused => ui.IsOpen(UiPanel.Pausa);
+#pragma warning disable CS0414   // solo se usa en el navegador
+        bool lockVisto;   // el mouse llegó a quedar atrapado (WebGL: si se suelta, pausa)
+#pragma warning restore CS0414
 
         readonly List<LooseBud> loose = new List<LooseBud>();
         readonly Stack<LooseBud> pool = new Stack<LooseBud>();
@@ -61,28 +114,84 @@ namespace Cosecha
 
         // cogollos sueltos por raza: malla y materiales (normal y dorado) que se cambian al reusar del pool
         Mesh[] razaMesh;
-        Material[][] razaMats, razaMatsGold;
+        Mesh[] bultoMesh; Material[][] bultoMats; float[] bultoRadio;
+        Material[][] razaMats, razaMatsGold, razaMatsMoho, razaMatsArco;
         // qué raza entró al tanque, en orden (solo en memoria: lo guardado de antes cuenta como raza 0)
         readonly List<int> tank = new List<int>();
         public int TankTop => tank.Count > 0 ? tank[tank.Count - 1] : 0;
         public IReadOnlyList<int> Tank => tank;   // la raza de cada cogollo del tanque, en el orden en que entraron
         public void TankAdd(int raza, int n) { for (int i = 0; i < n; i++) tank.Add(raza); S.bag += n; }   // para las capturas automáticas
 
-        Vector3 Hop => hopperMouth ? hopperMouth.position : new Vector3(4.4f, 1.4f, -7.8f);
+        Vector3 HopClub => hopperMouth ? hopperMouth.position : new Vector3(4.4f, 1.4f, -7.8f);
+        public Vector3 HopFondo => tolvaFondo ? tolvaFondo.Boca : new Vector3(Tolvas.Fondo.x, 1.4f, Tolvas.Fondo.y);
+        public Vector3 HopperPos => HopClub;   // la del club: de ahí salen los peones nuevos
+        // La boca andando más cercana: la del fondo cuenta recién cuando la arreglaste.
+        public Vector3 TolvaPara(Vector3 desde) => Tolvas.Cercana(S, desde, HopClub, HopFondo) == 1 ? HopFondo : HopClub;
+        // Para tus tiros (y lo que suelta el dron) también cuentan las bocas del caño: la más cercana de todas. boca = corral, o -1.
+        public Vector3 HopPara(Vector3 desde, out int boca)
+        {
+            var t = TolvaPara(desde); boca = -1;
+            if (cano && Cano.Tiene(S))
+            {
+                var bs = cano.Bocas; int c = Cano.Cercana(S, desde, bs);
+                if (c >= 0 && Flat(desde - bs[c]) < Flat(desde - t)) { boca = c; return bs[c]; }
+            }
+            return t;
+        }
+        Vector3 Hop => HopPara(player.transform.position, out _);
+        public bool HopEsCano { get { HopPara(player.transform.position, out int c); return c >= 0; } }
+        public Vector3 Banco { get { if (aspiRota) return aspiRota.transform.position; var l = AspiRota.Lugar(HopClub.x); return new Vector3(l.x, 0, l.y); } }
 
         void Awake()
         {
             I = this;
             S = GameState.Load();
+            Opciones.Actual = Opciones.Load();
+            RelojHallazgos = new HallazgoReloj(Random.value);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Application.targetFrameRate = -1;   // en el navegador manda requestAnimationFrame
+#else
             Application.targetFrameRate = 120;
+#endif
             PrepRazas();
+            PrepBultos();
+        }
+
+        void PrepBultos()
+        {
+            if (bultoPrefabs == null) return;
+            int n = bultoPrefabs.Length;
+            bultoMesh = new Mesh[n]; bultoMats = new Material[n][]; bultoRadio = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                var pf = bultoPrefabs[i]; if (!pf) continue;
+                var mf = pf.GetComponentInChildren<MeshFilter>(); var r = pf.GetComponentInChildren<Renderer>();
+                if (!mf || !r) continue;
+                bultoMesh[i] = mf.sharedMesh; bultoMats[i] = r.sharedMaterials;
+                var e = mf.sharedMesh.bounds.extents;
+                bultoRadio[i] = (e.x + e.y + e.z) / 3f;
+            }
+        }
+
+        // Le pone al tiro la forma de lo que lleva: bolsita, paquete, ladrillo o fardo. Si no hay modelo, agranda el cogollo.
+        void Vestir(LooseBud b, int n, float sinModelo)
+        {
+            int bu = Economy.Bulto(n);
+            if (bu > 0 && bultoMesh != null && bu < bultoMesh.Length && bultoMesh[bu] && b.mf && b.r && b.t)
+            {
+                b.mf.sharedMesh = bultoMesh[bu]; b.r.sharedMaterials = bultoMats[bu];
+                b.t.localScale = b.esc = b.s0;
+                b.radio = bultoRadio[bu] * 0.8f * b.s0.x;
+                b.w *= 0.35f;                        // lo pesado gira menos
+            }
+            else if (b.t) b.t.localScale = b.esc = b.s0 * sinModelo;
         }
 
         void PrepRazas()
         {
             if (looseBudPrefabsRaza == null || looseBudPrefabsRaza.Length == 0) return;
             int n = looseBudPrefabsRaza.Length;
-            razaMesh = new Mesh[n]; razaMats = new Material[n][]; razaMatsGold = new Material[n][];
+            razaMesh = new Mesh[n]; razaMats = new Material[n][]; razaMatsGold = new Material[n][]; razaMatsMoho = new Material[n][];
             for (int i = 0; i < n; i++)
             {
                 var pf = looseBudPrefabsRaza[i]; if (!pf) continue;
@@ -92,6 +201,8 @@ namespace Cosecha
                 razaMats[i] = r.sharedMaterials;
                 razaMatsGold[i] = (Material[])r.sharedMaterials.Clone();
                 if (looseGoldMaterial) razaMatsGold[i][0] = looseGoldMaterial;
+                razaMatsMoho[i] = (Material[])r.sharedMaterials.Clone();
+                if (looseMohoMaterial) razaMatsMoho[i][0] = looseMohoMaterial;
             }
         }
 
@@ -125,6 +236,374 @@ namespace Cosecha
             S.Save();
         }
 
+        // ---------- blackjack en la casa (Blackjack.cs, BlackjackVista.cs, ROADMAP §8.11) ----------
+        // La lógica es pura; acá van las teclas, el ritmo del Gordo (espera a que las cartas lleguen a la mesa) y las fichas
+        // que vas armando antes de repartir. La mesa en 3D lee todo de Bj.
+        public Blackjack Bj { get; private set; } = new Blackjack(System.Environment.TickCount);
+        public bool BjOpen => ui.IsOpen(UiPanel.Blackjack);
+        public float BjArmada { get; private set; }             // las fichas que pusiste en el círculo y todavía no repartió
+        public float BjUltima { get; private set; }             // la última apuesta (Espacio la repite)
+        public bool BjArriba { get; private set; }              // Tab: la cámara sube y mira el paño desde arriba
+        float arribaT;                                          // 0 = los ojos, 1 = la cámara de arriba (blackjack o dados)
+        float bjPaso; int bjDicha = -1;
+        BlackjackVista BjVista => casa ? casa.bj : null;
+        // Se puede armar una apuesta nueva cuando no hay mano y el Gordo ya cobró y pagó la anterior.
+        public bool BjListo => !Bj.EnMano && (Bj.Fase != FaseBJ.Fin || !BjVista || BjVista.Cobrado);
+        public bool BjResultadoALaVista => Bj.Fase == FaseBJ.Fin && (!BjVista || BjVista.ResultadoALaVista);
+
+        public bool NearSillaBJ => EnCasa && !Fundiendo && !Sentado && casa && casa.sillaBJ && Casa.Cerca(player.transform.position, casa.sillaBJ.position, Casa.AlcanceSilla);
+        public bool Sentado => BrujoOpen || BjOpen;
+
+        public void SentarseBJ()
+        {
+            if (!EnCasa || !casa || !casa.sillaBJ || Fundiendo) return;
+            SentarBJ();
+        }
+
+        void SentarBJ()
+        {
+            ui.Close(UiPanel.Brujo); ui.Open(UiPanel.Blackjack); ApplyUi();
+            var ojo = casa.sillaBJ.position + Vector3.up * Casa.OjoSentado;
+            var foco = BjVista ? BjVista.Mundo(new Vector2(0, -0.64f), 0.06f) : casa.sillaBJ.position + casa.sillaBJ.forward * 1.2f + Vector3.up * 0.8f;
+            var d = foco - ojo; float plano = new Vector2(d.x, d.z).magnitude;
+            player.Teleport(casa.sillaBJ.position + Vector3.up * 0.05f, YawHacia(d), Mathf.Atan2(d.y, plano));
+            LadoBJ = true;
+            if (S.bj == 0 || Random.value < 0.4f) casa.Quien(true)?.DecirDe("bj_sienta", 0.2f);
+            hud?.BjCambio();
+        }
+
+        public void LevantarseBJ()
+        {
+            if (Bj.EnMano) { hud?.Toast("Terminá la mano antes de levantarte.", 2.5f); sfx?.Thud(); return; }
+            BjArmada = 0; BjArriba = false; arribaT = 0; ui.Close(UiPanel.Blackjack); ApplyUi();
+        }
+
+        public void BjVistaArriba(bool v) { if (!BjOpen) return; BjArriba = v; hud?.BjCambio(); }
+
+        // La cámara de arriba. En el blackjack (Tab): sobre tu lado del paño, mirando hacia el Gordo, con el Gordo arriba
+        // de la pantalla. En la mesa del brujo: sobre la bandeja mientras ruedan los dados y un momento más (o fija con Tab).
+        void ArribaTick(float dt)
+        {
+            if (brujoMira > 0 && BrujoRueda <= 0) brujoMira -= dt;
+            bool bj = BjOpen && BjArriba, brujo = BrujoDesdeArriba;
+            arribaT = Mathf.MoveTowards(arribaT, bj || brujo ? 1 : 0, dt / 0.45f);
+            player.arriba = arribaT;
+            if (arribaT <= 0) return;
+            if (BjOpen && BjVista)
+            {
+                var v = BjVista;
+                player.arribaPos = v.Mundo(MesaBJ.ArribaOjo, MesaBJ.ArribaAlto);
+                player.arribaRot = Quaternion.LookRotation(v.Mundo(MesaBJ.ArribaMira) - player.arribaPos, v.mesa.forward);
+            }
+            else if (BrujoOpen && casa && casa.bandeja) { player.arribaPos = casa.ArribaOjo; player.arribaRot = casa.ArribaRot; }
+        }
+
+        // Fichas al círculo (índice en Fichas.Valores), de a una.
+        public bool BjFicha(int ficha)
+        {
+            if (!BjOpen || !BjListo || ficha < Fichas.PrimeraApostable || ficha >= Fichas.Valores.Length) return false;
+            if (!Fichas.PuedeSumar(BjArmada, ficha, S.money))
+            {
+                hud?.Toast(BjArmada + Fichas.Valores[ficha] > Blackjack.Maximo ? $"La mesa llega hasta {Economy.Money(Blackjack.Maximo)}." : "No te alcanza para esa ficha.", 2.5f);
+                sfx?.Thud(); return false;
+            }
+            BjArmada += Fichas.Valores[ficha];
+            hud?.BjCambio();
+            return true;
+        }
+
+        public void BjBorrar() { if (BjArmada <= 0 || !BjListo) return; BjArmada = 0; hud?.BjCambio(); }
+
+        // Reparte con lo armado; sin fichas en el círculo, repite la última apuesta.
+        public bool BjRepartir()
+        {
+            if (!BjOpen || !BjListo) return false;
+            float a = BjArmada > 0 ? BjArmada : BjUltima;
+            if (a <= 0) { hud?.Toast("Poné fichas en el círculo: teclas 1 a 5.", 2.5f); return false; }
+            if (a < Blackjack.Minimo) { hud?.Toast($"La mínima es {Economy.Money(Blackjack.Minimo)}.", 2.5f); sfx?.Thud(); return false; }
+            if (!Bj.PuedeRepartir(S, a)) { hud?.Toast("No te alcanza para repetir la apuesta.", 2.5f); sfx?.Thud(); BjArmada = 0; hud?.BjCambio(); return false; }
+            Bj.Repartir(S, a);
+            BjUltima = a; BjArmada = 0; bjPaso = 0;
+            if (Bj.Mezclo) casa?.Quien(true)?.Decir("Mezclo. Zapato nuevo, suerte nueva.", 0.1f);
+            BjCambio();
+            return true;
+        }
+
+        public bool BjSeguro(bool si) { if (!BjOpen || !Bj.Asegurar(S, si)) return false; BjCambio(); return true; }
+        public bool BjPedir() { if (!BjOpen || !Bj.Pedir()) return false; BjCambio(); return true; }
+        public bool BjPlantarse() { if (!BjOpen || !Bj.Plantarse()) return false; bjPaso = 0.35f; BjCambio(); return true; }
+        public bool BjDoblar() { if (!BjOpen || !Bj.Doblar(S)) return false; BjCambio(); return true; }
+        public bool BjSeparar() { if (!BjOpen || !Bj.Separar(S)) return false; BjCambio(); return true; }
+        public bool BjRendirse() { if (!BjOpen || !Bj.Rendirse()) return false; BjCambio(); return true; }
+
+        void BjCambio()
+        {
+            if (Bj.Fase == FaseBJ.Fin) S.Save();
+            hud?.BjCambio();
+        }
+
+        void BjTick(float dt)
+        {
+            if (BjArmada > S.money) BjArmada = 0;
+            var v = BjVista;
+            if (Bj.Fase == FaseBJ.Gordo)
+            {
+                // el Gordo juega cuando la mesa quedó quieta: una carta, una pausa, otra
+                if (v && v.Ocupada) { bjPaso = Mathf.Max(bjPaso, 0.3f); return; }
+                bjPaso -= dt;
+                if (bjPaso > 0) return;
+                bjPaso = Blackjack.PasoGordo;
+                Bj.GordoPaso(S);
+                BjCambio();
+            }
+            if (Bj.Fase == FaseBJ.Fin && bjDicha != Bj.Rondas && BjResultadoALaVista)
+            {
+                bjDicha = Bj.Rondas;
+                sfx?.BjFin(Bj.Puesto > 0 ? Bj.Pago / Bj.Puesto : 0);
+                if (Bj.Pago > Bj.Puesto && v) fx?.Burst(v.PosApuesta(0, 1) + Vector3.up * 0.05f, Bj.Resultado == ResultadoBJ.Blackjack ? 22 : 10, Fx.CoinColors, 1.6f);
+                casa?.Quien(true)?.Decir(Blackjack.Frase(Bj.Resultado, Bj.Rondas), 0.15f);
+                hud?.BjCambio();
+            }
+        }
+
+        // Las teclas cambian según el momento: armar la apuesta, el seguro o jugar la mano.
+        void BjTeclas(Keyboard kb)
+        {
+            if (kb.tabKey.wasPressedThisFrame) BjVistaArriba(!BjArriba);
+            var dig = new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key, kb.digit5Key, kb.digit6Key };
+            int d = -1; for (int i = 0; i < dig.Length; i++) if (dig[i].wasPressedThisFrame) d = i;
+            if (Bj.Fase == FaseBJ.Seguro) { if (d == 0) BjSeguro(true); else if (d == 1) BjSeguro(false); return; }
+            if (Bj.Fase == FaseBJ.Juega)
+            {
+                if (d == 0) BjPedir(); else if (d == 1) BjPlantarse(); else if (d == 2) BjDoblar(); else if (d == 3) BjSeparar(); else if (d == 4) BjRendirse();
+                return;
+            }
+            if (!BjListo) return;
+            if (d >= 0) BjFicha(Fichas.PrimeraApostable + d);
+            if (kb.backspaceKey.wasPressedThisFrame || kb.deleteKey.wasPressedThisFrame) BjBorrar();
+            if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame) BjRepartir();
+        }
+
+        // Para las capturas: una ronda con las cartas que se pidan.
+        public void BjCargar(IEnumerable<Carta> orden) => Bj.Cargar(orden);
+
+        // ---------- la casa y la mesa del brujo (Casa.cs, CasaVista.cs, Brujo.cs) ----------
+        public bool EnCasa { get; private set; }
+        float fundidoT = -1; System.Action alNegro; float ojoParado = 1.65f; bool brujoSaludo, crupierSaludo;
+        // De qué lado de la sala estás: del de los dados (el primo) o, pasando el arco, del blackjack (el Gordo). Habla ese.
+        public bool LadoBJ { get; private set; }
+        Camera camMano;                                          // la de la mano y la herramienta: sentado a la mesa no se ve
+        public bool Fundiendo => fundidoT >= 0 || suenoT >= 0;
+        public float Negro => Mathf.Max(fundidoT >= 0 ? Casa.Negro(fundidoT) : 0, suenoT >= 0 ? Rancho.Negro(suenoT) : 0);
+        public bool BrujoOpen => ui.IsOpen(UiPanel.Brujo);
+        public Modo BrujoModo { get; set; } = Modo.Normal;
+        public float BrujoApuesta { get; private set; }          // la última que pusiste (Espacio la repite)
+        public float BrujoRueda { get; private set; }            // > 0 mientras ruedan los dados (los segundos que llevan)
+        public TiradaBrujo? BrujoUltima { get; private set; }
+        public bool BrujoArriba { get; private set; }            // Tab: te quedás mirando la bandeja desde arriba
+        float brujoMira;                                         // lo que la cámara se queda arriba con el resultado
+        public bool BrujoDesdeArriba => Casa.DesdeArriba(BrujoOpen, BrujoArriba, BrujoRueda > 0, brujoMira);
+        Modo pendModo; float pendApuesta;
+
+        // Frente a la puerta del club, desde afuera. Con el banco de la aspiradora al lado gana el más cercano;
+        // con la casa cerrada, el banco.
+        public bool NearPuertaCasa
+        {
+            get
+            {
+                if (Abajo || !casa || !casa.puertaClub || Fundiendo) return false;
+                var pp = player.transform.position; var pc = casa.puertaClub;
+                if (!Casa.FrenteAPuerta(pp, pc.position, pc.forward)) return false;
+                bool banco = AspiRota.Cerca(S, pp, Banco);
+                if (banco && !Casa.Abierta(S)) return false;
+                return Casa.GanaPuerta(Mira, Plano(pc.position - pp), Plano(Banco - pp), banco);
+            }
+        }
+        public bool NearSalida => EnCasa && !Fundiendo && !Sentado && casa && casa.salida && Casa.Cerca(player.transform.position, casa.salida.position, Casa.AlcanceSalida)
+                                  && Casa.Mirando(Mira, Plano(casa.salida.position - casa.salida.forward * 0.6f - player.transform.position), Casa.MiraSalida);
+        public bool NearSilla => EnCasa && !Fundiendo && !Sentado && casa && casa.silla && Casa.Cerca(player.transform.position, casa.silla.position, Casa.AlcanceSilla);
+
+        public void EntrarCasa()
+        {
+            if (Fundiendo || EnCasa || !casa) return;
+            if (!Casa.Abierta(S)) { hud?.Toast("La puerta está cerrada con llave. El Gordo te invita cuando hayas ganado algo.", 4); sfx?.Thud(); return; }
+            Fundir(() => CambiarDeLado(true)); sfx?.Puerta();
+        }
+
+        public void SalirCasa()
+        {
+            if (Fundiendo || !EnCasa) return;
+            if (Bj.EnMano) return;
+            if (Sentado) { BjArmada = 0; ui.Close(UiPanel.Brujo); ui.Close(UiPanel.Blackjack); ApplyUi(); }
+            Fundir(() => CambiarDeLado(false)); sfx?.Puerta();
+        }
+
+        // Pantalla a negro, se hace lo pedido con todo negro y vuelve la luz.
+        void Fundir(System.Action enNegro) { if (Fundiendo) return; fundidoT = 0; alNegro = enNegro; }
+
+        void FundidoTick(float dt)
+        {
+            if (fundidoT < 0) return;
+            float antes = fundidoT; fundidoT += dt;
+            if (antes < Casa.Fundido && fundidoT >= Casa.Fundido) { var a = alNegro; alNegro = null; a?.Invoke(); }
+            if (fundidoT >= 2 * Casa.Fundido) fundidoT = -1;
+        }
+
+        static float YawHacia(Vector3 d) => Mathf.Atan2(d.x, d.z);
+
+        // Con todo negro: de un lado de la puerta al otro.
+        public void CambiarDeLado(bool entrar)
+        {
+            if (!casa) return;
+            ClearTargets(); prog = 0;
+            EnCasa = entrar; LadoBJ = false;
+            casa.Interior(entrar);
+            if (entrar)
+            {
+                var e = casa.entrada; var mira = casa.silla.position - e.position; mira.y = 0;
+                player.Teleport(e.position + Vector3.up * 0.05f, YawHacia(mira), -0.06f);
+                if (!brujoSaludo) { brujoSaludo = true; casa.Quien(false)?.DecirDe("brujo_entra", 0.5f); }
+            }
+            else
+            {
+                var pc = casa.puertaClub;
+                player.Teleport(pc.position + pc.forward * 1.3f + Vector3.up * 0.05f, YawHacia(pc.forward), -0.12f);
+            }
+            sfx?.SetVacuum(false, 0);
+            hud?.CasaCambio();
+        }
+
+        public void Sentarse()
+        {
+            if (!EnCasa || !casa || Fundiendo) return;
+            SentarBrujo();
+        }
+
+        void SentarBrujo()
+        {
+            BrujoArriba = false; brujoMira = 0;
+            ui.Close(UiPanel.Blackjack); ui.Open(UiPanel.Brujo); ApplyUi();
+            var ojo = casa.silla.position + Vector3.up * Casa.OjoSentado;
+            // mirás la bandeja con el brujo arriba: un punto entre los dos
+            var foco = casa.bandeja.position + casa.bandeja.forward * 0.62f + Vector3.up * 0.2f;
+            var d = foco - ojo; float plano = new Vector2(d.x, d.z).magnitude;
+            player.Teleport(casa.silla.position + Vector3.up * 0.05f, YawHacia(d), Mathf.Atan2(d.y, plano));
+            LadoBJ = false;
+            if (S.brujo == 0 || Random.value < 0.4f) casa.Quien(false)?.DecirDe("brujo_sienta", 0.2f);
+        }
+
+        public void Levantarse() { if (BrujoRueda > 0) return; BrujoArriba = false; brujoMira = 0; arribaT = 0; ui.Close(UiPanel.Brujo); ApplyUi(); }
+
+        public void BrujoVistaArriba(bool v) { if (!BrujoOpen) return; BrujoArriba = v; if (!v) brujoMira = 0; hud?.BrujoCambio(); }
+
+        public void ElegirModo(Modo m) { if (BrujoRueda > 0) return; BrujoModo = m; hud?.BrujoCambio(); }
+
+        public bool BrujoTirar(float apuesta)
+        {
+            if (!BrujoOpen || BrujoRueda > 0 || !Brujo.Puede(S, apuesta)) return false;
+            pendModo = BrujoModo; pendApuesta = apuesta; BrujoApuesta = apuesta;
+            casa?.Tirar(pendModo);                                  // dados de verdad: el número lo decide la física
+            BrujoRueda = 0.0001f;
+            BrujoUltima = null;
+            sfx?.Tirar();
+            hud?.BrujoCambio();
+            return true;
+        }
+
+        // Para las capturas: la tirada ya resuelta, con los dados quietos en la bandeja.
+        public void BrujoYa(Modo m, int a, int b, int gordo, float apuesta)
+        {
+            BrujoModo = m;
+            var t = Brujo.Resolver(S, m, apuesta, a, b, gordo);
+            casa?.Mostrar(m, a, b, gordo);
+            BrujoUltima = t; BrujoApuesta = apuesta;
+            hud?.BrujoCambio();
+        }
+
+        // Parado en la sala: te habla el que tenés del lado. La primera vez que cruzás el arco, el Gordo te recibe.
+        void LadoTick()
+        {
+            if (!EnCasa || !casa || !casa.brujo || !casa.gordo || Sentado || Fundiendo) return;
+            LadoBJ = Casa.LadoBJ(LadoBJ, player.transform.position, casa.brujo.transform.position, casa.gordo.transform.position);
+            if (LadoBJ && !crupierSaludo) { crupierSaludo = true; casa.gordo.DecirDe("bj_entra", 0.3f); }
+        }
+
+        void BrujoTick(float dt)
+        {
+            if (BrujoRueda <= 0) return;
+            BrujoRueda += dt;
+            if (casa && casa.Rodando) return;
+            BrujoRueda = 0; brujoMira = Casa.MiraResultado;
+            // lo que quedó arriba en cada dado (sin sala, un sorteo común)
+            int Cara(int i) => casa && casa.DadoNum(i) > 0 ? casa.DadoNum(i) : Random.Range(1, Brujo.Caras + 1);
+            var t = Brujo.Resolver(S, pendModo, pendApuesta, Cara(0), Cara(1), Cara(2));
+            BrujoUltima = t;
+            sfx?.DadoCae(t.Gano ? (t.Modo == Modo.TodoONada ? Jugada.Critico : Jugada.Gana) : Jugada.Pierde);
+            if (t.Gano && casa && casa.bandeja) fx?.Burst(casa.bandeja.position + Vector3.up * 0.12f, t.Modo == Modo.TodoONada ? 26 : 12, Fx.CoinColors, 2.4f);
+            casa?.Quien(false)?.Decir(Brujo.Frase(t.Gano, S.brujo), 0.25f);
+            hud?.BrujoCambio();
+            S.Save();
+        }
+
+        // ---------- hallazgos (Hallazgos.cs, HallazgoVista.cs) ----------
+        public HallazgoReloj RelojHallazgos { get; private set; }
+        public Vector3 HallazgoPos { get; private set; }
+        public bool NearHallazgo => !Abajo && RelojHallazgos.Actual != Hallazgo.Ninguno && Flat(player.transform.position - HallazgoPos) < Hallazgos.Alcance;
+        static readonly Color[] CremaColors = { new Color32(0xa9, 0xcf, 0x68, 255), new Color32(0xc8, 0xe6, 0x8e, 255), new Color32(0x5a, 0x34, 0x20, 255) };
+
+        void HallazgosTick(float dt)
+        {
+            var ev = RelojHallazgos.Tick(dt, Random.value);
+            if (ev == HallazgoEvento.Aparece)
+            {
+                if (!PonerHallazgo(RelojHallazgos.Actual)) { RelojHallazgos.Descartar(Random.value); return; }   // sin plantas no hay dónde
+                var p = HallazgoPos;
+                hud?.Toast($"Apareció {(RelojHallazgos.Actual == Hallazgo.Barra ? "una barra Dubai" : "un copo de crema")} entre las plantas de {Razas.Nombres[hallazgoRaza]}.", 4.5f);
+                sfx?.Justo();
+            }
+            else if (ev == HallazgoEvento.SeDerrite) hallazgoVista?.Ocultar();
+            hallazgoVista?.Tick(dt, RelojHallazgos.Derretido, fx);
+        }
+
+        int hallazgoRaza;
+        // Lo deja entre dos plantas de un corral comprado, en el piso.
+        public bool PonerHallazgo(Hallazgo h)
+        {
+            if (field.plants.Count == 0) return false;
+            var p = field.plants[Random.Range(0, field.plants.Count)];
+            var mismas = new List<Vector2>();
+            foreach (var q in field.plants) if (q.raza == p.raza) mismas.Add(new Vector2(q.root.position.x, q.root.position.z));
+            var l = Hallazgos.Lugar(new Vector2(p.root.position.x, p.root.position.z), mismas);
+            var r = new Vector3(l.x, GroundShape.Height(l.x, l.y), l.y);
+            HallazgoPos = r; hallazgoRaza = p.raza;
+            if (RelojHallazgos.Actual != h) RelojHallazgos.Forzar(h);
+            hallazgoVista?.Mostrar(h, r);
+            return true;
+        }
+
+        public void ComerHallazgo()
+        {
+            var h = RelojHallazgos.Comer(Random.value);
+            if (h == Hallazgo.Ninguno) return;
+            hallazgoVista?.Ocultar();
+            fx?.Burst(HallazgoPos + Vector3.up * 0.25f, 14, CremaColors, 2.4f);
+            sfx?.Gulp(0.2f); sfx?.Gold();
+            hud?.Toast(h == Hallazgo.Barra ? $"Subidón Dubai: cosecha doble por {Hallazgos.DubaiDura:0} s." : $"Azúcar: corrés más rápido por {Hallazgos.AzucarDura:0} s.", 3.5f);
+        }
+
+        public void VenderHallazgo()
+        {
+            var h = RelojHallazgos.Actual;
+            float v = RelojHallazgos.Vender(S, Random.value);
+            if (v <= 0) return;
+            hallazgoVista?.Ocultar();
+            fx?.Burst(HallazgoPos + Vector3.up * 0.25f, 12, Fx.CoinColors, 2.6f);
+            sfx?.Cash(4);
+            hud?.FloatText(HallazgoPos + Vector3.up * 0.6f, "+" + Economy.Money(v), new Color(1f, 0.85f, 0.3f));
+            hud?.Toast($"El Gordo te compra {(h == Hallazgo.Barra ? "la barra" : "el copo")} por {Economy.Money(v)}.", 3);
+            S.Save();
+        }
+
         // ---------- fumar (Fumar.cs, Pegue.cs) ----------
         Fumada fumada; int pegueRaza = -1; float pegueT, pegueEdad, exhala, exhalaK;
         public Fumada FumadaActual => fumada;
@@ -143,10 +622,11 @@ namespace Cosecha
         // G: con el porro en la mano es una pitada; sin porro y con el pegue encima lo corta; si no, te armás uno.
         public void FumarTecla()
         {
+            if (!Opciones.Actual.fumar) return;   // apagado en las opciones: la G no hace nada
             if (fumada != null) { if (fumada.Pitar()) sfx?.Llevar(); return; }
             if (pegueT > Fumar.Fundido) { pegueT = Fumar.Fundido; return; }
             if (!Fumar.Puede(S, out string porQue)) { hud?.Toast(porQue, 3.5f); return; }
-            S.bag--; S.gold = Mathf.Min(S.gold, S.bag);
+            S.bag--; Humedad.Acotar(S);
             int raza = TakeLast();
             fumada = new Fumada(raza, S.smoked == 0);
             ClearTargets(); prog = 0;
@@ -236,45 +716,140 @@ namespace Cosecha
 
         void Start()
         {
-            field.Sync(S, false); corrales?.Sync(S, false);
+            player.Despega += () => sfx?.Resorte();
+            player.Aterriza += () => { sfx?.Caida(); S.saltos++; };
+            field.Sync(S, false); corrales?.Sync(S, false); cuadrilla?.Sync(this, false); tolvaFondo?.Sync(S, false); aspiRota?.Sync(S, false); riego?.Sync(S, false);
+            cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
+            cueva?.Sync(Mc, Cueva.Abierta(S), 0);
+            ArmarNivel1();
             hud?.Bind(this);
+            ojoParado = player.eyeHeight;
+            foreach (var c in player.cam.GetComponentsInChildren<Camera>(true)) if (c != player.cam) camMano = c;
+            if (casa) casa.Bote += k => sfx?.DadoBote(k);
+            if (casa && casa.bj) { casa.bj.CartaSale += () => sfx?.Carta(1); casa.bj.FichasCaen += n => sfx?.Ficha(n); }
+            ArmarGolpes();
             SetPaused(true);
+        }
+
+        // Cada tolva se envuelve en un pivote apoyado en su base para aplastarla desde el piso (TolvaGolpe).
+        void ArmarGolpes()
+        {
+            if (hopperMouth)
+            {
+                var club = hopperMouth.root; var malla = PlantField.FindDeep(club, "Hopper");
+                if (malla && malla != hopperMouth && malla != club)
+                {
+                    var b = hopperMouth.position; b.y = club.position.y;
+                    golpeClub = TolvaGolpe.Envolver(malla, b, club);
+                }
+            }
+            if (tolvaFondo && tolvaFondo.arreglada)
+            {
+                var m = tolvaFondo.arreglada.transform;
+                while (m.parent && m.parent != tolvaFondo.transform) m = m.parent;
+                if (m.parent == tolvaFondo.transform) golpeFondo = TolvaGolpe.Envolver(m, tolvaFondo.transform.position, tolvaFondo.transform);
+            }
+            Debug.Log($"[Cosecha] Golpe de tolvas: club {(golpeClub ? golpeClub.name : "no")}, fondo {(golpeFondo ? golpeFondo.name : "no")}");
+        }
+
+        void GolpeTolva(Vector3 boca, int n)
+        {
+            var g = tolvaFondo && Tolvas.Arreglada(S) && Flat(boca - HopFondo) < 0.5f ? golpeFondo : golpeClub;
+            g?.Golpe(Tiro.Fuerza(n));
         }
 
         public void SetPaused(bool p) { ui.Set(UiPanel.Pausa, p); ApplyUi(); }
         public void OpenShop(bool open) { ui.Set(UiPanel.Mostrador, open); ApplyUi(); }
-        public void Escape() { ui.Escape(); ApplyUi(); }
+        // Opciones se abre arriba de la pausa (o del inicio): Esc vuelve a la pausa.
+        public bool OpcionesOpen => ui.IsOpen(UiPanel.Opciones);
+        public void OpenOpciones(bool open) { ui.Set(UiPanel.Opciones, open); ApplyUi(); }
+        public void Escape()
+        {
+            // en mitad de una mano de blackjack no te podés levantar: Esc pausa
+            if (ui.Top == UiPanel.Blackjack && Bj.EnMano) ui.Open(UiPanel.Pausa);
+            else { if (ui.Top == UiPanel.Blackjack) BjArmada = 0; ui.Escape(); }
+            ApplyUi();
+        }
         // La pantalla de raza nueva se abre sola al comprar un corral y se cierra con Seguir, Enter, E o Esc.
         int nuevaRaza = -1;
         public bool NuevaRazaOpen => ui.IsOpen(UiPanel.NuevaRaza);
         public void ShowNuevaRaza(int c) { nuevaRaza = c; ui.Open(UiPanel.NuevaRaza); ApplyUi(); }
         public void CloseNuevaRaza() { ui.Close(UiPanel.NuevaRaza); ApplyUi(); }
+        // La cuadrilla (Tab): suelta el mouse sobre el HUD para cliquear a los empleados; el juego sigue corriendo.
+        public bool CuadrillaOpen => ui.IsOpen(UiPanel.Cuadrilla);
+        public void ToggleCuadrilla() { ui.Toggle(UiPanel.Cuadrilla); ApplyUi(); }
+        public bool MejorarEmpleado(int i)
+        {
+            if (!Peones.MejorarRitmo(S, i)) return false;
+            sfx?.Buy(); S.Save();
+            return true;
+        }
+        // Lo deja en un solo corral, o libre con -1.
+        public bool AsignarEmpleado(int i, int corral)
+        {
+            if (!Peones.Asignar(S, i, corral)) return false;
+            S.Save();
+            return true;
+        }
+        // Marca o desmarca un corral de su zona (Peones.Alternar).
+        public bool AlternarZona(int i, int corral)
+        {
+            if (!Peones.Alternar(S, i, corral)) return false;
+            S.Save();
+            return true;
+        }
 
         // Un solo lugar que deja cursor, movimiento, sonido y HUD de acuerdo con los paneles abiertos.
         void ApplyUi()
         {
             Cursor.lockState = ui.Any ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = ui.Any;
-            player.inputBlocked = ui.Any;
+            player.inputBlocked = ui.Any || Durmiendo;
             hud?.ShowPause(Paused);
+            hud?.ShowOpciones(OpcionesOpen);
+            hud?.ShowHud(ui.HudVisible);
+            hud?.ShowCuadrilla(CuadrillaOpen);
+            if (!ShopOpen) EnTablero = false;
             hud?.ShowShop(ShopOpen);
+            hud?.ShowAdmin(AdminOpen);
             hud?.ShowNuevaRaza(NuevaRazaOpen ? nuevaRaza : -1);
+            hud?.ShowBrujo(BrujoOpen);
+            hud?.ShowBlackjack(BjOpen);
+            player.eyeHeight = Sentado ? Casa.OjoSentado : ojoParado;
+            if (camMano) camMano.enabled = !Sentado;
             if (Paused) sfx?.SetVacuum(false, 0);
         }
 
-        bool NearShop => shopSpot && Flat(player.transform.position - shopSpot.position) < 2.6f;
+        bool NearShop => !Abajo && shopSpot && Flat(player.transform.position - shopSpot.position) < 2.6f;
         // Corral cuyo cartel está al alcance, o -1.
         public int NearCartel
         {
             get
             {
+                if (Abajo) return -1;
                 var pp = player.transform.position;
                 var mira = new Vector2(Mathf.Sin(player.yaw), Mathf.Cos(player.yaw));
                 return Corrales.CartelMirado(new Vector2(pp.x, pp.z), mira, 2.2f);
             }
         }
-        bool NearHop => Flat(player.transform.position - Hop) < 3.6f;
+        bool NearHop => !Abajo && DistTolva < 3.6f;
+        public Vector3 CanillaPos => riego ? riego.CanillaPos : new Vector3(Riego.Canilla.x, 0, Riego.Canilla.y);
+        public bool NearCanilla => !Abajo && Riego.CercaCanilla(S, player.transform.position, CanillaPos);
+        public float DistTolva => Flat(player.transform.position - Hop);
+        public bool NearTolvaRota => !Abajo && Tolvas.FrenteARota(S, player.transform.position, HopFondo);
+        // Al lado del banco de la aspiradora rota; si el mostrador también queda al alcance, gana el más cercano.
+        public bool NearAspiRota
+        {
+            get
+            {
+                var pp = player.transform.position; var b = Banco;
+                if (Abajo || !AspiRota.Cerca(S, pp, b) || NearPuertaCasa) return false;
+                return AspiRota.GanaAlMostrador(Flat(pp - b), shopSpot ? Flat(pp - shopSpot.position) : float.MaxValue, 2.6f);
+            }
+        }
         static float Flat(Vector3 d) => Mathf.Sqrt(d.x * d.x + d.z * d.z);
+        static Vector2 Plano(Vector3 d) => new Vector2(d.x, d.z);
+        Vector2 Mira => new Vector2(Mathf.Sin(player.yaw), Mathf.Cos(player.yaw));
 
         void Update()
         {
@@ -284,12 +859,24 @@ namespace Cosecha
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame) Escape();
+                if (kb.f1Key.wasPressedThisFrame && (!ui.Any || ui.Top == UiPanel.Admin)) ToggleAdmin();
                 if (NuevaRazaOpen && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) CloseNuevaRaza();
                 else if (kb.eKey.wasPressedThisFrame && !Paused)
                 {
-                    if (ShopOpen) OpenShop(false);
+                    if (ShopOpen) { if (EnTablero) OpenTablero(false); else OpenShop(false); }
+                    else if (BrujoOpen) Levantarse();
+                    else if (BjOpen) LevantarseBJ();
+                    else if (Montado) { }
+                    else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
+                    else if (EnCasa) { if (NearSalida) SalirCasa(); else if (NearSilla) Sentarse(); else if (NearSillaBJ) SentarseBJ(); }
+                    else if (NearTrampilla) Trampilla();
+                    else if (NearPuertaCasa) EntrarCasa();
+                    else if (NearHallazgo) ComerHallazgo();
+                    else if (NearAspiRota) Buy(AspiRota.Item);
+                    else if (NearCanilla) Buy(Riego.Item);
                     else if (NearShop) OpenShop(true);
                     else if (NearCartel >= 0) { var k = Economy.OfertaCartel(S, NearCartel); if (k != null) Buy(k); }
+                    else if (NearTolvaRota) Buy(Tolvas.Item);
                 }
                 if (kb.mKey.wasPressedThisFrame)
                 {
@@ -299,16 +886,68 @@ namespace Cosecha
                 }
                 if (kb.nKey.wasPressedThisFrame && musica) { var r = musica.Siguiente(); if (r != null) hud?.Toast(r, 3.5f); }
                 if (kb.tabKey.wasPressedThisFrame && ui.Top == UiPanel.Mostrador) hud?.NextTab(kb.shiftKey.isPressed);
+                else if (kb.tabKey.wasPressedThisFrame && (ui.Top == UiPanel.Cuadrilla || (!ui.Any && cuadrilla && cuadrilla.Contratados > 0))) ToggleCuadrilla();
+                if (BrujoOpen && ui.Top == UiPanel.Brujo)
+                {
+                    if (kb.digit1Key.wasPressedThisFrame) ElegirModo(Modo.Normal);
+                    if (kb.digit2Key.wasPressedThisFrame) ElegirModo(Modo.Ventaja);
+                    if (kb.digit3Key.wasPressedThisFrame) ElegirModo(Modo.Desventaja);
+                    if (kb.digit4Key.wasPressedThisFrame) ElegirModo(Modo.TodoONada);
+                    if (kb.spaceKey.wasPressedThisFrame && BrujoApuesta > 0) BrujoTirar(BrujoApuesta);
+                    if (kb.tabKey.wasPressedThisFrame) BrujoVistaArriba(!BrujoArriba);
+                }
+                if (BjOpen && ui.Top == UiPanel.Blackjack) BjTeclas(kb);
                 if (kb.gKey.wasPressedThisFrame && !ui.Any) FumarTecla();
+                if (kb.tKey.wasPressedThisFrame && !ui.Any && !Paused) SaltearTutorial();
+                if (kb.rKey.wasPressedThisFrame && !ui.Any && EnCueva && !Paused && NearMontacargas) MandarCarga();
+                if (kb.rKey.wasPressedThisFrame && !ui.Any && !Abajo && !Paused)
+                {
+                    if (NearHallazgo) VenderHallazgo();
+                    else if (NearCartel >= 0) { var k = Riego.OfertaCartel(S, NearCartel); if (k != null && !Buy(k) && CanBuy(k, out float c, out _)) hud?.Toast($"Te faltan {Economy.Money(c - S.money)} para el aspersor.", 2.5f); }
+                }
+                if (!ui.Any && !Abajo && !Paused && fumada == null && Extras.Alguna(S))
+                {
+                    if (kb.digit1Key.wasPressedThisFrame) Sacar(Extra.Nada);
+                    else if (kb.digit2Key.wasPressedThisFrame) Sacar(Extra.Manguera);
+                    else if (kb.digit3Key.wasPressedThisFrame) Sacar(Extra.Gomera);
+                }
                 if (fumada != null && fumada.EnLaMano && !ui.Any && (kb.fKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame)) TirarPorro();
             }
-            if (Paused) { hud?.Tick(dt); return; }
+            if (Paused) { regando = false; sfx?.SetAgua(false); hud?.Tick(dt); return; }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // En el navegador, Esc suelta el mouse y no le llega al juego: si se suelta jugando, es pausa.
+            if (!ui.Any)
+            {
+                if (Cursor.lockState == CursorLockMode.Locked) lockVisto = true;
+                else if (lockVisto) { lockVisto = false; SetPaused(true); hud?.Tick(dt); return; }
+            }
+            else lockVisto = false;
+#endif
             TimbaTick(dt);
+            LadoTick();
+            BjTick(dt);
+            BrujoTick(dt);
+            FundidoTick(dt);
+            SuenoTick(dt);
             if (!ui.Any && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; return; }
             if (fumada != null && fumada.EnLaMano && !ui.Any && mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) TirarPorro();
+            ruedaCd -= dt;
+            if (!ui.Any && !Abajo && fumada == null && Extras.Alguna(S) && mouse != null)
+            {
+                float rueda = mouse.scroll.ReadValue().y;
+                if (ruedaCd <= 0 && Mathf.Abs(rueda) > 0.1f) { Sacar(Extras.Siguiente(S, Saco, rueda > 0)); ruedaCd = 0.25f; }
+                if (Saco != Extra.Nada && mouse.rightButton.wasPressedThisFrame) { Sacar(Extra.Nada); trabaDerecho = true; }
+            }
+            if (trabaDerecho && (mouse == null || !mouse.rightButton.isPressed) && (kb == null || !kb.qKey.isPressed)) trabaDerecho = false;
 
             S.time += dt;
-            player.Tick(dt, Economy.Speed(S.Lv("zap")));
+            player.resorte = S.Has(Salto.Item);
+            HallazgosTick(dt);
+            ArribaTick(dt);
+            CuevaTick(dt);
+            RanchoTick();
+            Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
+            player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
             var cam = player.cam.transform;
             Vector3 camPos = cam.position, fwd = cam.forward;
             var T = Tool;
@@ -318,11 +957,22 @@ namespace Cosecha
             nozzleWorld = viewModel && viewModel.NozzleTip ? viewModel.NozzleTip.position : cam.TransformPoint(new Vector3(0.16f, -0.3f, 0.42f));
 
             field.Tick(dt, S, player.transform.position, targets, candidate, pegue ? pegue.Danza : 0);
+            EsporasTick(dt);
+            cuadrilla?.Tick(dt);
+            CotorrasTick(dt);
+            EncargosTick(dt);
+            DeudaTick(dt);
+            cano?.Tick(dt, fx, n => { golpeClub?.Golpe(Tiro.Fuerza(n) * 0.7f); sfx?.CanoLlega(Flat(player.transform.position - HopClub)); });
+            dron?.Tick(dt, this);
+            sfx?.SetDron(dron && dron.Volando && !Abajo ? Flat(player.transform.position - dron.Pos) : -1, dron && dron.Piloto != null && dron.Piloto.Cargado);
 
             // ---------- cosechar ----------
             var R = Economy.GetReach(S);
-            bool inputSuck = !ShopOpen && fumada == null && ((mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
+            bool apreta = !ui.Any && Cosecha_ && fumada == null && (forzarAspirar || forzarRiego || forzarGomera || (mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
+            bool inputSuck = apreta && Saco == Extra.Nada;
             sucking = inputSuck;
+            RiegoTick(dt, apreta && ConManguera && !EnCueva, camPos, fwd, cam);
+            GomeraTick(dt, apreta && ConGomera && !EnCueva, cam);
             full = S.bag >= Economy.Capacity(S);
             warnT -= dt; candidate = null;
 
@@ -354,7 +1004,7 @@ namespace Cosecha
             {
                 ClearTargets(); prog = 0;
                 float ba = R.Cone; Plant best = null;
-                foreach (var p in field.plants)
+                foreach (var p in Cosechables)
                     if (p.g >= 1 && p.res == null) { var (a, d) = PlantAng(p, camPos, fwd); if (d < R.R && a < ba) { ba = a; best = p; } }
                 candidate = best;
             }
@@ -363,98 +1013,175 @@ namespace Cosecha
 
             // ---------- disparar ----------
             shotCd -= dt;
-            bool shoot = !ShopOpen && fumada == null && ((mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
-            bool nh = NearHop;
+            bool shoot = !ui.Any && Cosecha_ && fumada == null && Saco == Extra.Nada && !trabaDerecho && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
+            bool nh = EnCueva ? JaulaToma && Flat(player.transform.position - JaulaBoca) < 3.6f : NearHop;
             if (shoot && S.bag > 0 && shotCd <= 0)
             {
                 // venta por mayor: cada tiro lleva un paquete entero (o lo que quede en el tanque)
-                int n = Mathf.Min(Economy.Junta(S), S.bag), ng = 0, raza = 0; float valor = 0;
+                // ne: los de la raza del encargo que corre (abajo, el pedido del pizarrón; los con moho no cuentan)
+                int n = Mathf.Min(Economy.Junta(S), S.bag), ng = 0, na = 0, nm = 0, raza = 0, er = EnCueva ? Rancho.Raza(S) : Encargos.Raza(S), ne = 0; float valor = 0;
                 for (int k = 0; k < n; k++)
                 {
                     bool g1 = S.gold > 0 && Random.value < (float)S.gold / S.bag;
+                    bool m1 = !g1 && S.moho > 0 && Random.value < (float)S.moho / Mathf.Max(1, S.bag - S.gold);
+                    bool a1 = g1 && S.arco > 0 && Random.value < (float)S.arco / S.gold;
                     if (g1) { S.gold--; ng++; }
-                    S.bag--; S.gold = Mathf.Min(S.gold, S.bag);
+                    if (a1) { S.arco--; na++; }
+                    if (m1) { S.moho--; nm++; }
+                    S.bag--; Humedad.Acotar(S);
                     int rz = TakeFromTank(); if (rz > raza) raza = rz;
-                    valor += Economy.ValorCogollo(S, rz) * (g1 ? Economy.GoldMult : 1);
+                    if (rz == er && !m1) ne++;
+                    valor += Economy.ValorCogollo(S, rz) * (g1 ? Economy.MultEspecial(true, a1) : m1 ? Humedad.MohoMult : 1);
                 }
                 bool gold = ng > 0;
                 shotCd = nh ? (T == ToolKind.Aspiradora ? 1 / 30f : 1 / 16f) : (T == ToolKind.Aspiradora ? 1 / 7f : 1 / 5f);
                 Vector3 v;
                 if (nh)
                 {
-                    const float tt = 0.42f; var h = Hop;
+                    const float tt = 0.42f; var h = EnCueva ? JaulaBoca : Hop;
                     v = new Vector3((h.x - nozzleWorld.x) / tt, (h.y - 0.05f - nozzleWorld.y) / tt + 6 * tt, (h.z - nozzleWorld.z) / tt) + new Vector3(Random.Range(-0.3f, 0.3f), 0, Random.Range(-0.3f, 0.3f));
                 }
                 else v = fwd * (T == ToolKind.Aspiradora ? 15 : 8) + Vector3.up * 1.6f + player.velocity;
                 var sb = Spawn(nozzleWorld, v, gold, 0, 0.5f, false, raza);
-                sb.n = n; sb.ng = ng; sb.valor = valor;
-                if (n > 1 && sb.t) sb.t.localScale = sb.s0 * (1 + 0.45f * Mathf.Log(n, 5));   // el paquete se ve más grande
-                viewModel?.Kick(); sfx?.Shot();
+                sb.n = n; sb.ng = ng; sb.valor = valor; sb.mio = true; sb.boca = true; sb.ne = ne; sb.er = er;
+                sb.na = na; if (na > 0) Arcoiris(sb);
+                sb.nm = nm; if (!gold && nm * 2 > n) Mohoso(sb);   // más de la mitad con moho: el paquete se ve mohoso
+                if (n > 1 && sb.t) Vestir(sb, n, 1 + 0.45f * Mathf.Log(n, 5));   // el paquete se ve más grande
+                if (sb.t) sb.t.localScale = sb.esc * Tiro.Salida(0);               // asoma chico de la boquilla
+                fx?.Soplido(nozzleWorld, v.normalized, 0.6f + 0.6f * Tiro.Fuerza(n));
+                viewModel?.Kick(0.7f + 0.5f * Tiro.Fuerza(n)); sfx?.Shot();
             }
 
             // ---------- cogollos sueltos ----------
-            int room = Economy.Capacity(S) - S.bag;
-            var hop = Hop;
+            bool jaulaToma = JaulaToma;
+            Vector3 hopClub = HopClub, hopFondo = HopFondo; bool dosTolvas = Tolvas.Arreglada(S);
+            Vector3 pies = player.transform.position;
             for (int i = 0; i < loose.Count; i++)
             {
                 var b = loose[i];
+                if (b.trago >= 0)
+                {
+                    // la tolva se lo traga: se achica y baja a la garganta (ya se cobró al entrar)
+                    b.trago += dt;
+                    b.p = Vector3.Lerp(b.tp0, b.tboca + Vector3.down * Tiro.TragoHondo, Tiro.TragoAvance(b.trago));
+                    b.q = b.q * Quaternion.Euler(b.w * dt * Mathf.Rad2Deg);
+                    if (b.t) { b.t.SetPositionAndRotation(b.p, b.q); b.t.localScale = b.esc * Tiro.TragoEscala(b.trago); }
+                    if (Tiro.TragoListo(b.trago)) b.dead = true;
+                    continue;
+                }
+                if (b.dron)
+                {
+                    // colgado del gancho: el dron lo mueve (DronVista); acá solo se dibuja
+                    b.q = b.q * Quaternion.Euler(b.w * 0.15f * dt * Mathf.Rad2Deg);
+                    if (b.t) b.t.SetPositionAndRotation(b.p, b.q);
+                    continue;
+                }
+                b.quieto = b.rest ? b.quieto + dt : 0;
                 b.age += dt; b.pull = Mathf.Max(0, b.pull - dt); b.shot = Mathf.Max(0, b.shot - dt);
                 bool att = false;
-                if (b.grab && b.age > 3) b.grab = false;
-                if (b.shot <= 0 && (b.grab || (inputSuck && room > 0)))
+                // lo cortado que no llegó a tiempo entra igual (Agarre.cs): ningún cogollo cortado queda en el piso
+                if (Agarre.Vence(b.grab, b.age) && Entrar(b)) continue;
+                if (b.shot <= 0 && (b.grab || (inputSuck && S.bag < Economy.Capacity(S))))
                 {
                     Vector3 dv = b.p - nozzleWorld; float d = dv.magnitude;
-                    if (b.grab || (d < R.R + 1 && (b.pull > 0 || Angle(b.p, camPos, fwd) < R.Cone * 1.6f)))
+                    Vector3 ap = b.p - pies;
+                    float dPies = Mathf.Abs(ap.y) < 1.6f ? new Vector2(ap.x, ap.z).magnitude : 99f;
+                    if (Agarre.Atrae(b.grab, inputSuck, true, d, dPies, b.grab ? 0 : Angle(b.p, camPos, fwd), R.R, R.Cone, b.pull))
                     {
                         att = true; b.rest = false;
                         dv *= -1f / Mathf.Max(d, 1e-4f);
                         b.v += dv * (55 + 20 / (d + 0.3f)) * dt;
                         b.v *= Mathf.Exp(-3.5f * dt);
-                        if (d < 0.42f)
-                        {
-                            b.dead = true;
-                            if (b.n > 1)
-                            {
-                                // un paquete que volvió al tanque: entra entero
-                                S.bag += b.n; S.gold += b.ng; for (int k = 0; k < b.n; k++) tank.Add(b.raza);
-                                viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
-                            }
-                            else if (S.bag < Economy.Capacity(S) || b.grab)
-                            {
-                                S.bag++; tank.Add(b.raza); viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
-                                if (b.gold) { S.gold++; sfx?.Gold(); hud?.Toast($"Cogollo dorado. En la tolva vale {Economy.GoldMult:0} veces más.", 3); }
-                            }
-                        }
+                        if (d < Agarre.Boca && Entrar(b)) continue;
                     }
                 }
+                bool remate = b.curri && !b.erra && !b.rest;   // un tiro de un empleado que va derecho al aro
+                int bocaC = -1;
+                bool abajo = cueva && cueva.Abajo(b.p);
+                var hop = abajo ? JaulaBoca : b.boca ? HopPara(b.p, out bocaC) : dosTolvas && Flat(b.p - hopFondo) < Flat(b.p - hopClub) ? hopFondo : hopClub;
+                if (abajo) bocaC = -2;
+                bool toma = !abajo || jaulaToma;   // abajo, la jaula agarra solo si está abajo, sin viajar y con lugar
+                Vector3 antes = b.p;
                 if (!att && !b.rest)
                 {
                     b.v.y -= 12 * dt;
+                    b.v += b.acc * dt;
                     Vector3 th = new Vector3(hop.x, hop.y - 0.5f, hop.z) - b.p; float dh = th.magnitude;
-                    if (dh < 2.4f && b.pull <= 0) { th.y *= 0.3f; b.v += th.normalized * 14 * dt; }
+                    if (!remate && toma && dh < 2.4f && b.pull <= 0) { th.y *= 0.3f; b.v += th.normalized * 14 * dt; }
                 }
-                if (!b.rest) { b.p += b.v * dt; b.q = b.q * Quaternion.Euler(b.w * dt * Mathf.Rad2Deg); }
-                // venta en la tolva
-                if (!b.dead && Flat(b.p - hop) < 0.66f && b.p.y < hop.y + 0.12f && b.p.y > 0.7f)
+                if (!b.rest)
                 {
-                    b.dead = true;
-                    float val = b.valor > 0 ? b.valor : Economy.ValorCogollo(S, b.raza) * (b.gold ? Economy.GoldMult : 1);
-                    Earn(val); S.sold += b.n; saleAcc += val; saleT = 1.6f;
-                    if (S.time - lastSale > 0.8f) sellIdx = 0;
-                    sfx?.Cash(sellIdx++); lastSale = S.time;
-                    fx?.Burst(hop, b.gold ? 18 : 3, b.gold ? Fx.GoldColors : Fx.CoinColors, b.gold ? 4 : 2.5f);
-                    hud?.SaleFloat(hop + Vector3.up * 0.9f, saleAcc);
+                    b.p += b.v * dt; b.q = b.q * Quaternion.Euler(b.w * dt * Mathf.Rad2Deg);
+                    if (b.bamb > 0) { float t0 = b.vt; b.vt += dt; b.p += b.eje * (Peones.Bamboleo(b.vt, b.vuelo, b.bamb) - Peones.Bamboleo(t0, b.vuelo, b.bamb)); }
+                }
+                // el embudo de la tolva (Tiro.cs): lo tuyo (y lo que suelta el dron) que pasa por arriba de la boca cae adentro
+                if (!att && !b.rest && !remate && !b.erra && !abajo && bocaC < 0 && toma && b.trago < 0 && b.pull <= 0 && Tiro.Embudo(antes, b.p, hop, out var enEmbudo))
+                {
+                    b.p = enEmbudo; b.v = Tiro.EmbudoVel(enEmbudo, b.v, hop); b.acc = Vector3.zero; b.bamb = 0;
+                }
+                // a pocos cuadros por segundo saltaba por encima de la boca: vale si pasó por ella en el cuadro
+                if (att && Agarre.Entra(antes, b.p, nozzleWorld) && Entrar(b)) continue;
+                // venta en la tolva (los tiros rápidos de los empleados cuentan si cruzaron la boca entre un cuadro y otro)
+                if (!b.dead && toma && abajo && Flat(b.p - hop) < 0.8f && b.p.y < hop.y + 0.3f && b.p.y > hop.y - 0.7f)
+                {
+                    // abajo: entra a la jaula del montacargas, se cobra cuando la carga llega arriba
+                    b.trago = 0; b.tp0 = b.p; b.tboca = hop; b.grab = false;
+                    float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
+                    Carga.Cargar(S, b.n, val); jaulaToma = JaulaToma;
+                    if (b.mio) PedidoEntrega(b.er, b.ne, hop);
+                    else if (b.peon < 0 && !b.moho && b.nm == 0) PedidoEntrega(b.raza, b.n, hop);
+                    sfx?.Chupon(Tiro.Fuerza(b.n));
+                    hud?.FloatText(hop + Vector3.up * 0.6f, $"{Carga.N}/{Macetas.Cap(S)}", new Color(1f, 0.86f, 0.5f));
+                    if (Carga.Lleno(S)) hud?.Toast("La jaula está llena. R para mandarla arriba.", 3);
+                }
+                else if (!b.dead && !abajo && (remate ? Peones.Entra(antes, b.p, hop + Vector3.down * 0.05f, 0.75f)
+                                       : Flat(b.p - hop) < 0.66f && b.p.y < hop.y + 0.12f && b.p.y > hop.y - 0.7f))
+                {
+                    b.trago = 0; b.tp0 = b.p; b.tboca = hop; b.grab = false;
+                    if (bocaC >= 0) { cano.Chupar(bocaC, b.n); S.canos++; sfx?.Chupon(Tiro.Fuerza(b.n)); }
+                    else GolpeTolva(hop, b.n);
+                    if (bocaC < 0 && hop == hopFondo && dosTolvas) ventasFondo++;
+                    float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
+                    if (b.curri)
+                    {
+                        Earn(val); S.sold += b.n; S.triples++; sfx?.Red();
+                        if (b.peon >= 0) cuadrilla?.Cobro(b.peon, val);
+                        fx?.Burst(hop, 8, Fx.CoinColors, 3);
+                        hud?.FloatText(hop + Vector3.up * 0.7f, "+" + Economy.Money(val), new Color(1f, 0.85f, 0.3f));
+                    }
+                    else
+                    {
+                        if (b.peon < 0) { if (b.mio) EncargoEntrega(b.er, b.ne, b.n - b.ne, hop); else EncargoEntrega(b.raza, b.n, 0, hop); }
+                        Earn(val); S.sold += b.n; saleAcc += val; saleT = 1.6f;
+                        if (S.time - lastSale > 0.8f) sellIdx = 0;
+                        sfx?.Cash(sellIdx++); lastSale = S.time;
+                        fx?.Burst(hop, b.gold ? 18 : 3, b.arco ? Fx.ArcoColors : b.gold ? Fx.GoldColors : Fx.CoinColors, b.gold ? 4 : 2.5f);
+                        hud?.SaleFloat(hop + Vector3.up * 0.9f, saleAcc);
+                    }
                 }
                 // piso
-                float floor = GroundShape.Height(b.p.x, b.p.z) + 0.06f;
+                float floor = (abajo ? cueva.PisoEn(b.p.x, b.p.z) : GroundShape.Height(b.p.x, b.p.z)) + b.radio;
                 if (b.p.y < floor)
                 {
+                    if (b.erra) { b.erra = false; sfx?.Ladrillo(); }
+                    b.acc = Vector3.zero; b.bamb = 0;
                     b.p.y = floor; if (b.v.y < 0) b.v.y *= -0.35f; b.v.x *= 0.75f; b.v.z *= 0.75f; b.w *= 0.6f;
                     if (Mathf.Abs(b.v.y) < 0.6f && new Vector2(b.v.x, b.v.z).magnitude < 0.3f) { b.rest = true; b.v = Vector3.zero; }
                 }
-                CollideBud(b);
+                if (!remate && !att) CollideBud(b, antes);   // lo que viene a la mano no rebota contra el club
+                // el borde del mapa (Bloqueos.Cerco): lo que se pasa de largo rebota y queda donde se puede juntar
+                if (!att && !abajo && Bloqueos.Cerco(GroundShape.PlayC, GroundShape.BudLim, antes, ref b.p, ref b.v, out float golpe))
+                {
+                    b.acc = Vector3.zero; b.bamb = 0; rebotesBorde++;
+                    if (golpe > 2f) fx?.Burst(b.p, 4, Fx.LeafColors, 1.5f);
+                }
                 if (b.gold && !b.dead) fx?.Sparkle(b.p, dt);
-                if (b.t) { b.t.SetPositionAndRotation(b.p, b.q); }
+                if (b.mio && b.trago < 0 && Tiro.ConEstela(b.age, b.rest)) fx?.Estela(b.p, b.v, dt, b.gold);
+                if (b.t)
+                {
+                    b.t.SetPositionAndRotation(b.p, b.q);
+                    if (b.mio && b.trago < 0 && b.age <= Tiro.SalidaDur + 0.05f) b.t.localScale = b.esc * Tiro.Salida(b.age);
+                }
             }
             for (int i = loose.Count - 1; i >= 0; i--) if (loose[i].dead) Recycle(i);
             if (tank.Count > S.bag) tank.RemoveRange(0, tank.Count - S.bag);
@@ -470,6 +1197,143 @@ namespace Cosecha
         void OnApplicationQuit() { S?.Save(); }
 
         public void Earn(float v) { S.money += v; S.earned += v; }
+
+        // ---------- la cuadrilla ----------
+        // Un peón cosechó una planta: queda pelada como si la hubieras cosechado vos (sin cogollos sueltos).
+        public void CosechaPeon(Plant p)
+        {
+            if (p.gold) fx?.Burst(p.Top, 10, p.arco ? Fx.ArcoColors : Fx.GoldColors, 2.5f);
+            fx?.Burst(p.Top, 5, Fx.LeafColors, 2f);
+            p.g = 0; p.res = null; p.tug = 0; p.gold = false; p.arco = false; S.peon++;
+        }
+
+        // Un peón volcó el canasto en la tolva.
+        public void VentaPeon(int quien, float val, int n, Vector3 at)
+        {
+            if (val <= 0) return;
+            Earn(val); S.sold += n;
+            GolpeTolva(at, n);
+            if (Tolvas.Arreglada(S) && Flat(at - HopFondo) < 0.5f) ventasFondo++;
+            cuadrilla?.Cobro(quien, val);
+            sfx?.Cash(2);
+            fx?.Burst(at, 4, Fx.CoinColors, 2.2f);
+            hud?.FloatText(at + Vector3.up * 0.7f, "+" + Economy.Money(val), new Color(0.75f, 0.95f, 0.55f));
+        }
+
+        // El Chef Churri tira la cosecha de una planta a la tolva. Mientras vuela no se puede aspirar.
+        public void TiroCurri(int quien, Vector3 desde, Vector3 v, float vuelo, float valor, int n, bool erra)
+        {
+            var b = Spawn(desde, v, false, 0, vuelo + 0.3f, false, 0);
+            b.n = Mathf.Max(1, n); b.valor = valor; b.curri = true; b.erra = erra; b.peon = quien;
+            Vestir(b, b.n, 1.5f);
+        }
+
+        // Para las capturas: un cogollo (o un bulto de n) tirado en el pasto, como uno que quedó ahí.
+        public void SoltarSuelto(Vector3 p, int n)
+        {
+            var b = Spawn(p, Vector3.zero, false, 0, 0, false, 0);
+            b.n = Mathf.Max(1, n); b.valor = Economy.ValorCogollo(S, 0) * b.n;
+            if (n > 1) Vestir(b, n, 1 + 0.45f * Mathf.Log(n, 5));
+        }
+        // Para las capturas: un tiro errado, como los de los empleados, que sale de p con velocidad v.
+        public void SoltarErrado(Vector3 p, Vector3 v) { var b = Spawn(p, v, false, 0, 0, false, 0); b.erra = true; b.mio = false; }
+        // Cuántos sueltos quedaron metidos adentro del club o del mostrador (no tiene que haber ninguno).
+        public int SueltosAdentro
+        {
+            get
+            {
+                int k = 0;
+                foreach (var b in loose)
+                {
+                    if (b.dead) continue;
+                    foreach (var c in budBlockers) { var d = c; d.Expand(-0.1f); if (d.Contains(b.p)) { k++; break; } }
+                }
+                return k;
+            }
+        }
+        public int Sueltos => loose.Count;
+        // Para las pruebas del borde: cuántos rebotaron en él y cuántos quedaron más allá de donde llega el jugador.
+        [System.NonSerialized] public int rebotesBorde;
+        public int SueltosAfuera
+        {
+            get
+            {
+                int k = 0; float lim = GroundShape.PlayLim;
+                foreach (var b in loose)
+                    if (!b.dead && !(cueva && cueva.Abajo(b.p)) && (new Vector2(b.p.x, b.p.z) - GroundShape.PlayC).sqrMagnitude > lim * lim) k++;
+                return k;
+            }
+        }
+        public int SueltosQuietos { get { int k = 0; foreach (var b in loose) if (b.rest && !b.dead) k++; return k; } }
+        // Para las pruebas del agarre: cogollos sueltos que todavía andan en el aire, y cuántos salieron de cortes.
+        public int SueltosVolando { get { int k = 0; foreach (var b in loose) if (!b.rest && !b.dead && b.trago < 0 && !b.dron) k++; return k; } }
+        public int cogollosCortados;
+        public void VaciarTanque() { S.bag = 0; S.gold = 0; S.arco = 0; S.moho = 0; tank.Clear(); }
+        public void LimpiarSueltos() { for (int i = loose.Count - 1; i >= 0; i--) Recycle(i); }
+
+        // Para las capturas: un tiro de n cogollos, con su bulto, que nadie aspira por un rato.
+        public void SoltarBulto(Vector3 p, Vector3 v, int n)
+        {
+            var b = Spawn(p, v, false, 0, 30f, false, 0);
+            b.n = n; Vestir(b, n, 1 + 0.45f * Mathf.Log(Mathf.Max(n, 1), 5));
+        }
+
+        // Un empleado prepara el remate: apoya el canasto en el pasto o lo tira para arriba. Mientras, no se puede aspirar.
+        public LooseBud Preparar(int quien, Vector3 desde, Vector3 v, float valor, int n)
+        {
+            var b = Spawn(desde, v, false, 0, 6f, false, 0);
+            b.n = Mathf.Max(1, n); b.valor = valor; b.peon = quien;
+            b.w *= 0.4f;
+            Vestir(b, b.n, 1.6f);
+            return b;
+        }
+
+        // El golpe: sale para la tolva (o afuera, si la erró). 'acc' es la comba; 'bamb', cuánto se mueve en el aire.
+        public void Golpear(LooseBud b, Vector3 v, Vector3 acc, Vector3 eje, float bamb, float vuelo, bool erra)
+        {
+            b.v = v; b.acc = acc; b.eje = eje; b.bamb = bamb; b.vuelo = vuelo; b.vt = 0;
+            b.rest = false; b.curri = true; b.erra = erra; b.shot = vuelo + 0.3f; b.age = 0;
+            b.w = new Vector3(Random.Range(-20f, 20f), Random.Range(-20f, 20f), Random.Range(-20f, 20f));
+        }
+
+        // ---------- el dron (Dron.cs, DronVista.cs) ----------
+        // Sale de arriba del club cuando lo comprás.
+        Vector3 DronSale => new Vector3(HopClub.x * 0.3f, Dron.Crucero, HopClub.z - 2.5f);
+
+        // Lo que quedó tirado y nadie va a levantar: quieto un rato, lejos tuyo, que no sea el canasto que un peón está
+        // por patear. El más cerca del dron, o null.
+        readonly List<Vector3> dronPos = new List<Vector3>();
+        readonly List<float> dronQuieto = new List<float>();
+        readonly List<LooseBud> dronCand = new List<LooseBud>();
+        public LooseBud DronBuscar(Vector3 desde)
+        {
+            dronPos.Clear(); dronQuieto.Clear(); dronCand.Clear();
+            var yo = player.transform.position;
+            foreach (var b in loose)
+            {
+                if (b.dead || b.dron || !b.rest || b.trago >= 0 || b.grab || b.shot > 0) continue;
+                if (b.peon >= 0 && !b.curri) continue;               // el canasto apoyado esperando el remate
+                if (b.p.y < -5f || Flat(b.p - yo) < Dron.Lejos) continue;
+                dronPos.Add(b.p); dronQuieto.Add(b.quieto); dronCand.Add(b);
+            }
+            int i = Dron.Elegir(dronPos, dronQuieto, desde);
+            return i >= 0 ? dronCand[i] : null;
+        }
+        public Vector3 DestinoDron(Vector3 desde) => HopPara(desde, out _);
+        public void DronEngancha(LooseBud b)
+        {
+            if (b == null || b.dead) return;
+            b.dron = true; b.rest = false; b.grab = false; b.v = Vector3.zero;
+            sfx?.Enganche(dron ? Flat(player.transform.position - dron.Pos) : 0);
+        }
+        public void DronSuelta(LooseBud b, Vector3 vel)
+        {
+            if (b == null || b.dead) return;
+            b.dron = false; b.rest = false; b.boca = true; b.curri = false; b.erra = false; b.peon = -1;
+            b.shot = 0; b.pull = 0; b.quieto = 0; b.age = 0;
+            b.v = vel * 0.3f + Vector3.down * 0.6f;
+            S.dronados++;
+        }
 
         // ---------- objetivos ----------
         static float Angle(Vector3 p, Vector3 camPos, Vector3 fwd)
@@ -492,18 +1356,18 @@ namespace Cosecha
 
         void PickTargets(Reach R, Vector3 camPos, Vector3 fwd)
         {
-            var T = Tool; int y = Economy.YieldP(S.Lv("rinde"));
+            var T = Tool; int y = Economy.YieldP(S.Lv("rinde")) * RelojHallazgos.CosechaMult;
             int max = Mathf.Min(R.N, Mathf.CeilToInt((Economy.Capacity(S) - S.bag) / (float)y));
             if (max <= 0) return;
             var c = new List<(Plant p, float a)>();
-            foreach (var p in field.plants) if (p.g >= 1 && p.res == null) { var (a, d) = PlantAng(p, camPos, fwd); if (d < R.R && a < R.Cone) c.Add((p, a)); }
+            foreach (var p in Cosechables) if (p.g >= 1 && p.res == null) { var (a, d) = PlantAng(p, camPos, fwd); if (d < R.R && a < R.Cone) c.Add((p, a)); }
             c.Sort((a, b) => a.a.CompareTo(b.a));
             int take = T == ToolKind.Tijeras ? 1 : max;
             for (int i = 0; i < c.Count && i < take; i++) targets.Add(c[i].p);
             if (T == ToolKind.Tijeras && targets.Count > 0 && max > 1)
             {
                 var o = targets[0]; var pp = player.transform.position;
-                var near = field.plants.FindAll(p => p != o && p.g >= 1 && p.res == null && Mathf.Sqrt((p.x - o.x) * (p.x - o.x) + (p.z - o.z) * (p.z - o.z)) < 1.75f);
+                var near = Cosechables.FindAll(p => p != o && p.g >= 1 && p.res == null && Mathf.Sqrt((p.x - o.x) * (p.x - o.x) + (p.z - o.z) * (p.z - o.z)) < 1.75f);
                 near.Sort((a, b) => Flat(a.root.position - pp).CompareTo(Flat(b.root.position - pp)));
                 for (int i = 0; i < near.Count && i < max - 1; i++) targets.Add(near[i]);
             }
@@ -514,18 +1378,29 @@ namespace Cosecha
 
         void PopPlant(Plant p, bool byPlayer, int extra)
         {
-            int y = Economy.YieldP(S.Lv("rinde")) + extra;
-            bool grab = Tool != ToolKind.Aspiradora;
+            int luzExtra = p.maceta >= 0 ? Macetas.Extra[Macetas.Luz(S, Macetas.Grupo(p.maceta))] : 0;   // abajo, la luz suma cogollos
+            int y = (Economy.YieldP(S.Lv("rinde")) + extra + luzExtra) * RelojHallazgos.CosechaMult;   // Subidón Dubai: cosecha doble
+            // lo cortado viene siempre a vos, también con la aspiradora (antes, con ella había que seguir apretando,
+            // y el corte justo, que corta al soltar, dejaba todo en el piso)
+            bool grab = true; bool aspi = Tool == ToolKind.Aspiradora; int mohosos = 0;
+            cogollosCortados += y;
             for (int s = 0; s < y; s++)
             {
                 Vector3 sp = p.SlotPos(s);
                 bool gold = p.gold && s == 0;
                 Vector3 v = (nozzleWorld - sp).normalized * 3 + new Vector3(Random.Range(-0.6f, 0.6f), 2.2f, Random.Range(-0.6f, 0.6f));
-                Spawn(sp, v, gold, 1.6f, 0, grab, p.raza);
+                var nb = Spawn(sp, v, gold, 1.6f, 0, grab, p.raza);
+                if (gold && p.arco) Arcoiris(nb);
+                if (!gold && (p.moho & (1 << Mathf.Min(s, 30))) != 0) { nb.nm = 1; Mohoso(nb); mohosos++; }
             }
-            if (p.gold) fx?.Burst(p.Top, 14, Fx.GoldColors, 3);
-            p.g = 0; p.res = null; p.tug = 0; p.gold = false; S.cuts++;
-            if (byPlayer && !grab) player.fovKick = 1;
+            if (p.gold) fx?.Burst(p.Top, 14, p.arco ? Fx.ArcoColors : Fx.GoldColors, 3);
+            if (mohosos > 0)
+            {
+                fx?.Burst(p.Top, 6 + 2 * mohosos, Fx.MohoColors, 1.6f);
+                if (!avisoMoho) { avisoMoho = true; hud?.Toast($"Cogollos con moho: valen la mitad. La humedad del grupo está alta; en el tablero hay ventiladores.", 6); }
+            }
+            p.g = 0; p.res = null; p.tug = 0; p.gold = false; p.arco = false; p.moho = 0; S.cuts++;
+            if (byPlayer && aspi) player.fovKick = 1;
             fx?.Burst(p.Top, byPlayer ? 12 : 6, Fx.LeafColors, 2.4f);
         }
 
@@ -542,12 +1417,52 @@ namespace Cosecha
         }
 
         // ---------- cogollos sueltos: pool ----------
+        bool avisoMoho;
+        // Los cogollos con moho de las macetas largan esporas de a una (solo cerca y abajo).
+        void EsporasTick(float dt)
+        {
+            if (!EnCueva || fx == null) return;
+            var pp = player.transform.position;
+            foreach (var p in field.cuevaActivas)
+            {
+                if (p.moho == 0 || p.g < 1 || (p.root.position - pp).sqrMagnitude > 196f) continue;
+                for (int s = 0; s < p.slots.Length && s < 31; s++)
+                    if ((p.moho & (1 << s)) != 0 && p.buds[s] && p.buds[s].gameObject.activeSelf && Random.value < dt * 1.4f) fx.Espora(p.slots[s].position);
+            }
+        }
+        // Un cogollo (o paquete) con moho: se ve gris verdoso. Quien lo marca pone b.nm.
+        // Lo viste de multicolor: el material del dorado con el color dando vueltas (PlantField.ArcoMaterial).
+        void Arcoiris(LooseBud b)
+        {
+            b.arco = true;
+            var m = field ? field.ArcoMaterial : null;
+            if (!b.r || !m) return;
+            if (razaMatsGold != null && b.raza >= 0 && b.raza < razaMatsGold.Length && razaMatsGold[b.raza] != null && b.mf && razaMesh[b.raza] && b.mf.sharedMesh == razaMesh[b.raza])
+            {
+                if (razaMatsArco == null) razaMatsArco = new Material[razaMatsGold.Length][];
+                if (razaMatsArco[b.raza] == null) { razaMatsArco[b.raza] = (Material[])razaMatsGold[b.raza].Clone(); razaMatsArco[b.raza][0] = m; }
+                b.r.sharedMaterials = razaMatsArco[b.raza];
+            }
+            else b.r.sharedMaterial = m;
+        }
+
+        void Mohoso(LooseBud b)
+        {
+            b.moho = true;
+            if (!b.r) return;
+            if (razaMatsMoho != null && b.raza >= 0 && b.raza < razaMatsMoho.Length && razaMatsMoho[b.raza] != null && b.mf && razaMesh[b.raza] && b.mf.sharedMesh == razaMesh[b.raza])
+                b.r.sharedMaterials = razaMatsMoho[b.raza];
+            else if (looseMohoMaterial) b.r.sharedMaterial = looseMohoMaterial;
+        }
+
         LooseBud Spawn(Vector3 p, Vector3 v, bool gold, float pull, float shot, bool grab, int raza)
         {
             var b = pool.Count > 0 ? pool.Pop() : new LooseBud();
-            b.n = 1; b.ng = 0; b.valor = 0;
+            b.n = 1; b.ng = 0; b.nm = 0; b.moho = false; b.valor = 0; b.curri = false; b.erra = false; b.peon = -1; b.ne = 0; b.er = -1; b.arco = false; b.na = 0;
+            b.radio = 0.06f; b.id = ++budSerial; b.acc = Vector3.zero; b.eje = Vector3.zero; b.bamb = 0; b.vuelo = 0; b.vt = 0;
             b.p = p; b.v = v; b.q = Random.rotation; b.w = new Vector3(Random.Range(-9f, 9f), Random.Range(-9f, 9f), Random.Range(-9f, 9f));
             b.pull = pull; b.shot = shot; b.rest = false; b.age = 0; b.gold = gold; b.grab = grab; b.dead = false; b.raza = raza;
+            b.mio = false; b.trago = -1; b.boca = false; b.dron = false; b.quieto = 0;
             if (!b.t)
             {
                 var go = looseBudPrefab ? Instantiate(looseBudPrefab, transform) : GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -556,7 +1471,7 @@ namespace Cosecha
                 b.t = go.transform; b.r = go.GetComponentInChildren<Renderer>(); b.mf = go.GetComponentInChildren<MeshFilter>();
                 b.s0 = b.t.localScale;
             }
-            b.t.localScale = b.s0;
+            b.t.localScale = b.esc = b.s0;
             b.t.gameObject.SetActive(true);
             if (razaMesh != null && raza < razaMesh.Length && razaMesh[raza] && b.mf && b.r)
             {
@@ -569,6 +1484,37 @@ namespace Cosecha
             return b;
         }
 
+        int budSerial;
+
+        // Un cogollo suelto entra al tanque (o a la mano). Lo cortado entra aunque el tanque quede pasado; uno del pasto
+        // sin lugar no entra (antes se borraba sin contarse). Devuelve si entró; el que entra se recicla al final del cuadro.
+        bool Entrar(LooseBud b)
+        {
+            if (b.dead) return true;
+            bool lleno = S.bag >= Economy.Capacity(S);
+            if (b.n > 1)
+            {
+                // un paquete que volvió al tanque: entra entero
+                b.dead = true;
+                S.bag += b.n; S.gold += b.ng; S.arco += b.na; S.moho += b.nm; Humedad.Acotar(S); for (int k = 0; k < b.n; k++) tank.Add(b.raza);
+                viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
+                return true;
+            }
+            if (lleno && !b.grab) return false;
+            b.dead = true;
+            S.bag++; tank.Add(b.raza); viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
+            if (b.gold)
+            {
+                S.gold++; if (b.arco) S.arco++;
+                sfx?.Gold();
+                hud?.Toast(b.arco ? $"Cogollo multicolor. Sale uno cada muerte de obispo: en la tolva vale {Economy.ArcoMult:0} veces más."
+                                  : $"Cogollo dorado. En la tolva vale {Economy.GoldMult:0} veces más.", b.arco ? 5 : 3);
+            }
+            else if (b.nm > 0) { S.moho += b.nm; Humedad.Acotar(S); }
+            if (b.t) b.t.gameObject.SetActive(false);
+            return true;
+        }
+
         void Recycle(int i)
         {
             var b = loose[i]; loose.RemoveAt(i);
@@ -576,16 +1522,503 @@ namespace Cosecha
             pool.Push(b);
         }
 
-        void CollideBud(LooseBud b)
+        // El club y el mostrador (Bloqueos.cs): lo que entra a una caja sale por la cara por la que entró.
+        // De costado rebota; por arriba queda apoyado (arriba del mostrador) o rueda hacia el frente (el techo del club).
+        void CollideBud(LooseBud b, Vector3 antes)
         {
             for (int k = 0; k < budBlockers.Length; k++)
             {
-                var x = budBlockers[k];
-                if (!x.Contains(b.p)) continue;
-                float top = x.max.y;
-                if (k > 0 && b.p.y > top - 0.18f) { b.p.y = top; if (b.v.y < 0) b.v.y *= -0.3f; b.v.x *= 0.8f; b.v.z *= 0.8f; }
-                else { b.v.x *= -0.4f; b.v.z *= -0.4f; b.p += b.v * 0.02f; }
+                var n = Bloqueos.Sacar(budBlockers, k, antes, ref b.p);
+                if (n == Vector3.zero) continue;
+                if (n.y > 0.5f)
+                {
+                    if (b.v.y < 0) b.v.y *= -0.3f;
+                    b.v.x *= 0.8f; b.v.z *= 0.8f;
+                    if (k == 0) b.v.z += 0.6f;
+                    else if (Mathf.Abs(b.v.y) < 0.6f && new Vector2(b.v.x, b.v.z).magnitude < 0.3f) { b.rest = true; b.v = Vector3.zero; }
+                }
+                else
+                {
+                    float vn = Vector3.Dot(b.v, n);
+                    if (vn < 0) b.v -= 1.4f * vn * n;
+                    b.v.x *= 0.8f; b.v.z *= 0.8f;
+                }
+                antes = b.p;
             }
+        }
+
+        // ---------- riego (Riego.cs) ----------
+        public void SacarManguera(bool sacar) => Sacar(sacar ? Extra.Manguera : Extra.Nada);
+
+        // Saca la manguera o la gomera (o las guarda, con Nada). Lo que no tenés no se saca.
+        public void Sacar(Extra e)
+        {
+            if (!Extras.Tiene(S, e) || Saco == e) return;
+            Saco = e; gomeraApretado = 0; Tension = 0;
+            ClearTargets(); prog = 0;
+            sfx?.Cambio();
+        }
+
+        // Con la manguera afuera y el clic apretado: el chorro sale de la boca de la pistola y moja todo lo que agarra la mira.
+        void RiegoTick(float dt, bool apreta, Vector3 camPos, Vector3 fwd, Transform cam)
+        {
+            regando = apreta;
+            riego?.Tick(dt, fx);
+            sfx?.SetAgua(regando);
+            if (!regando) return;
+            var tip = viewModel ? viewModel.MangueraTip : null;
+            Vector3 boca = tip ? tip.position : cam.TransformPoint(new Vector3(0.16f, -0.2f, 0.5f));
+            Vector3 dir = (fwd + Vector3.up * 0.06f).normalized;
+            var vel = player ? player.velocity : Vector3.zero;
+            fx?.Chorro(boca, dir, new Vector3(vel.x, 0, vel.z), dt, 360f);
+            // donde pega el chorro (el suelo o lo que haya en la mira) salpica
+            if (Physics.Raycast(camPos, fwd, out var hit, Riego.Alcance, ~0, QueryTriggerInteraction.Ignore) && Random.value < dt * 25f)
+                fx?.Salpicar(hit.point + Vector3.up * 0.05f, 3);
+            foreach (var p in field.plants)
+            {
+                var pie = p.root.position + Vector3.up * 0.5f;
+                if (!Riego.EnElChorro(camPos, fwd, pie)) continue;
+                if (Random.value < dt * 7f) fx?.Salpicar(p.root.position + Vector3.up * Random.Range(0.3f, 0.9f), 3);
+                field.Mojar(p);
+            }
+        }
+
+        // ---------- la deuda y los encargos del Gordo (Deuda.cs, Encargos.cs) ----------
+        void EncargosTick(float dt)
+        {
+            var ev = Encargos.Tick(S, dt, Abajo, Random.value);
+            if (ev == EventoEncargo.Nuevo)
+            {
+                hud?.Toast($"Encargo del Gordo: {Encargos.Frase(S)}. Tenés 2 minutos y paga {Economy.Money(S.encPremio)} arriba de la tolva.", 6);
+                GordoClub()?.Decir(Encargos.Grito(S), 0.2f);
+                sfx?.Campanita();
+                hud?.EncargoPulso();
+            }
+            else if (ev == EventoEncargo.Vencido)
+            {
+                hud?.Toast($"Se venció el encargo. El Gordo suma {Economy.Money(Encargos.Multa(S.encPremio))} a la cuota.", 5);
+                GordoClub()?.DecirDe("encargo_mal", 0.2f);
+                sfx?.EncargoMal();
+                hud?.CuotaPulso();
+            }
+        }
+
+        // El reloj de la cuota (Deuda.Plazo): avisa cuando queda un minuto y, vencida, suma el recargo.
+        bool cuotaAviso;
+        void DeudaTick(float dt)
+        {
+            if (Deuda.Saldada(S)) return;
+            float recargo = Deuda.Tick(S, dt);
+            bool apuro = Deuda.ConApuro(S);
+            if (apuro && !cuotaAviso && !Deuda.Vencida(S))
+            {
+                hud?.Toast($"Te queda un minuto para la {Deuda.Nombre(S).ToLowerInvariant()}. Si se vence, el Gordo le suma {Economy.Money(Deuda.MontoRecargo(S))}.", 5);
+                GordoClub()?.DecirDe("cuota_apuro", 0.2f);
+                sfx?.Campanita();
+                hud?.CuotaPulso();
+            }
+            cuotaAviso = apuro;
+            if (recargo > 0)
+            {
+                hud?.Toast(S.recargos == 1 ? $"Se venció la cuota. El Gordo le suma {Economy.Money(recargo)}, y otro tanto cada 2 minutos que tardes."
+                                           : $"La cuota sigue vencida. El Gordo le suma otros {Economy.Money(recargo)}.", 5);
+                GordoClub()?.DecirDe("cuota_vencida", 0.2f);
+                sfx?.EncargoMal();
+                hud?.CuotaPulso();
+                S.Save();
+            }
+        }
+
+        // Entraron cogollos tirados por el jugador (o el dron) a una tolva o al caño.
+        void EncargoEntrega(int raza, int n, int otros, Vector3 donde)
+        {
+            float premio = S.encPremio;
+            if (!Encargos.Entrega(S, raza, n, otros)) return;
+            hud?.Toast($"Encargo cumplido. El Gordo te paga {Economy.Money(premio)} arriba.", 4);
+            hud?.FloatText(donde + Vector3.up * 1.3f, "+" + Economy.Money(premio), new Color(1f, 0.85f, 0.3f));
+            fx?.Burst(donde, 22, Fx.GoldColors, 4);
+            GordoClub()?.DecirDe("encargo_bien", 0.6f);
+            sfx?.EncargoBien();
+            hud?.EncargoPulso();
+        }
+
+        // Se pagó una cuota en el mostrador: el recibo se clava en el pizarrón y el Gordo dice lo suyo.
+        void CuotaPagada()
+        {
+            int i = Deuda.Pagadas(S) - 1;
+            deuda?.Sync(S, true);
+            if (deuda) fx?.Burst(deuda.Recibo(i), 14, Fx.CoinColors, 2.5f);
+            sfx?.Sello();
+            if (Deuda.Saldada(S))
+            {
+                sfx?.NuevaRaza();
+                hud?.Toast(Deuda.Texto[i], 9);
+                hud?.Toast($"Saldaste la deuda en {Economy.Clock(S.time)}. La trampilla del costado del club ya no tiene candado.", 10);
+                cueva?.Sync(Mc, true, 0);
+                GordoClub()?.DecirDe("deuda_saldada", 1f);
+            }
+            else
+            {
+                hud?.Toast(Deuda.Texto[i] + " El recibo queda en el pizarrón, al lado del club.", 7);
+                GordoClub()?.DecirDe("cuota", 1f);
+            }
+        }
+
+        // ---------- la cueva: la trampilla, el montacargas y el nivel 1 (Cueva.cs, CuevaVista.cs) ----------
+        public readonly Montacargas Mc = new Montacargas(Cueva.Hondo - Cueva.Piso);
+        public bool EnCueva => cueva && Cueva.Dentro(player.transform.position.y, cueva.suelo, EnCasa);
+        public bool Montado => player.montura != null;
+        // Abajo (en la casa, en la cueva o arriba del montacargas) no responde nada de la superficie.
+        public bool Abajo => EnCasa || EnCueva || Montado;
+        public bool NearTrampilla => cueva && !EnCasa && !EnCueva && !Montado && !Fundiendo && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceArriba);
+        public bool NearMontacargas => cueva && EnCueva && !Montado && Mc.Abajo && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceAbajo);
+        Vector3 montaDesde; bool cuevaVista, subirAlLlegar;
+
+        // Una sola E: si el montacargas está guardado sube, se abren las tapas, te subís y baja.
+        public void Trampilla()
+        {
+            if (!cueva || Montado || Mc.Viajando) return;
+            if (!Cueva.Abierta(S)) { hud?.Toast("La trampilla tiene candado. La llave la tiene el Gordo: saldá la deuda.", 4); sfx?.Thud(); return; }
+            if (Mc.Arriba) { Montar(true); return; }
+            if (Mc.Viajar(false)) { subirAlLlegar = true; sfx?.MontacargasArranca(); }
+        }
+
+        public void SubirDeLaCueva()
+        {
+            if (!cueva || Montado || Mc.Viajando) return;
+            if (Mc.Abajo) Montar(false);
+            else if (Mc.Viajar(true)) sfx?.MontacargasArranca();   // estaba arriba: lo llamás
+        }
+
+        // Te subís (los pies van al centro de la plataforma mientras arranca) y viajás montado.
+        void Montar(bool bajar)
+        {
+            if (!Mc.Viajar(bajar)) return;
+            ClearTargets(); prog = 0;
+            if (Saco != Extra.Nada) Sacar(Extra.Nada);
+            player.montura = cueva.plataforma;
+            montaDesde = cueva.plataforma.InverseTransformPoint(player.transform.position);
+            montaDesde.y = 0.03f;
+            player.monturaLocal = montaDesde;
+            sfx?.MontacargasArranca();
+        }
+
+        void CuevaTick(float dt)
+        {
+            if (!cueva) return;
+            bool llega = Mc.Tick(dt);
+            if (Montado) player.monturaLocal = Vector3.Lerp(montaDesde, new Vector3(0, 0.03f, 0.12f), Mathf.SmoothStep(0, 1, Mc.Acomodo));
+            cueva.Sync(Mc, Cueva.Abierta(S), dt);
+            if (llega)
+            {
+                if (!Mc.Guardado) sfx?.MontacargasLlega();
+                if (Mc.Arriba && Carga.N > 0) VenderCarga();
+                if (Mc.Abajo) Carga.Volvio();
+                if (Montado)
+                {
+                    player.montura = null;
+                    if (Mc.Abajo && !cuevaVista) { cuevaVista = true; hud?.Toast("La cueva, nivel 1. Las macetas esperan sus lámparas.", 6); }
+                }
+                else if (subirAlLlegar)
+                {
+                    subirAlLlegar = false;
+                    if (Mc.Arriba && !EnCasa && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.Guardar)) Montar(true);
+                }
+            }
+            // arriba y sin nadie cerca: se vuelve a guardar bajo las tapas
+            if (Mc.Arriba && !Montado && !subirAlLlegar && (EnCasa || !Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.Guardar))) Mc.Ir(Cueva.Espera);
+            sfx?.SetMontacargas(Mc.Velocidad);
+            cueva.Carga(Carga.N / (float)Macetas.Cap(S));
+            // la jaula baja sola a la parada: si estás parado debajo, te corrés para adelante
+            if (Mc.Viajando && Mc.Bajando && !Montado && EnCueva && Mc.Prof > Mc.Hondo - 3.5f && EnLaJaula)
+            {
+                var fuera = cueva.Centro + new Vector3(0, 0, Cueva.Plat / 2 + 0.8f);
+                fuera.y = cueva.PisoEn(fuera.x, fuera.z) + 0.05f;
+                player.Teleport(fuera, player.yaw, 0);
+            }
+            if (EnCasa) return;   // la casa pone su propia luz
+            float k = Cueva.Hundido(cueva.suelo - player.transform.position.y);
+            cueva.Ambiente(k);
+            cueva.Gotas(dt, k, sfx);
+        }
+
+        // ---------- la cueva, nivel 1: macetas, tablero y la jaula como tolva (Macetas.cs) ----------
+        public readonly Carga Carga = new Carga();
+        // Se puede cosechar y tirar arriba y en la cueva (no en la casa ni viajando).
+        bool Cosecha_ => !EnCasa && !Montado;
+        List<Plant> Cosechables => EnCueva ? field.cuevaActivas : field.plants;
+        public Vector3 JaulaBoca => cueva && cueva.plataforma ? cueva.plataforma.position + Vector3.up * 0.4f : Vector3.zero;
+        // la jaula recibe: está abajo quieta, no va en un viaje de venta y tiene lugar
+        public bool JaulaToma => cueva && Mc.Abajo && Carga.Entra(S);
+        public bool EnTablero { get; private set; }
+        public bool NearTablero => EnCueva && cueva.tableroSpot && Flat(player.transform.position - cueva.tableroSpot.position) < 1.9f
+                                   && Mathf.Abs(player.transform.position.y - cueva.tableroSpot.position.y) < 2.5f;
+
+        void ArmarNivel1()
+        {
+            if (!cueva) return;
+            field.ArmarCueva(cueva.macetas);
+            field.SyncCueva(S);
+            cueva.SyncLamparas(S);
+            cueva.ArmarPiso();
+            cueva.ArmarVentilacion();
+            cueva.SyncVentilacion(S);
+            // la carga apilada en la jaula: seis ladrillos (o la forma que haya) que aparecen a medida que se llena
+            if (cueva.plataforma && (cueva.montones == null || cueva.montones.Length == 0))
+            {
+                int bu = bultoMesh != null && bultoMesh.Length > 3 && bultoMesh[3] ? 3 : bultoMesh != null && bultoMesh.Length > 0 ? bultoMesh.Length - 1 : -1;
+                var m = new List<Transform>();
+                for (int i = 0; i < 6 && bu >= 0 && bultoMesh[bu]; i++)
+                {
+                    var go = new GameObject("Carga" + i);
+                    go.transform.SetParent(cueva.plataforma, false);
+                    float x = (i % 3 - 1) * 0.42f, z = -0.45f + (i / 3) * 0.12f, y = 0.12f + (i / 3) * 0.22f;
+                    go.transform.localPosition = new Vector3(x, y, z - (i / 3) * 0.05f);
+                    go.transform.localRotation = Quaternion.Euler(0, (i * 37) % 30 - 15, 0);
+                    go.transform.localScale = Vector3.one * 1.6f;
+                    go.AddComponent<MeshFilter>().sharedMesh = bultoMesh[bu];
+                    go.AddComponent<MeshRenderer>().sharedMaterials = bultoMats[bu];
+                    go.SetActive(false);
+                    m.Add(go.transform);
+                }
+                cueva.montones = m.ToArray();
+            }
+        }
+
+        public void OpenTablero(bool open)
+        {
+            EnTablero = open;
+            OpenShop(open);
+        }
+
+        public void ElegirRazaCueva(int grupo, int raza)
+        {
+            if (!Macetas.Elegir(S, grupo, raza)) return;
+            field.SyncCueva(S);
+            sfx?.Cambio(); S.Save();
+            hud?.Toast($"Grupo {grupo + 1}: ahora crece {Razas.Nombres[raza]}. Arranca de cero.", 3);
+            hud?.RefreshShop();
+        }
+
+        void Nivel1Compra(string key)
+        {
+            field.SyncCueva(S);
+            cueva?.SyncLamparas(S);
+            cueva?.SyncVentilacion(S);
+            int v = Humedad.GrupoDe(key);
+            if (v >= 0)
+            {
+                string eq = Humedad.Pct(Humedad.Equilibrio(S, v));
+                hud?.Toast(Humedad.Vent(S, v) == 1 ? $"Grupo {v + 1}: ventilador andando. Con esta lámpara la humedad se queda en {eq}."
+                                                   : $"Grupo {v + 1}: extractor andando. La humedad se queda en {eq}.", 5);
+                return;
+            }
+            int g = Macetas.GrupoDe(key);
+            if (g >= 0)
+            {
+                int l = Macetas.Luz(S, g);
+                hud?.Toast(l == 1 ? $"Grupo {g + 1} prendido: crece {Razas.Nombres[Macetas.Raza(S, g)]}. La raza se cambia acá en el tablero."
+                                  : $"Grupo {g + 1}: {Macetas.Luces[l]}. Rebrota más rápido y da más cogollos.", 5);
+                if (Humedad.Equilibrio(S, g) > Humedad.Umbral)
+                    hud?.Toast($"Con esta luz la humedad del grupo {g + 1} va a pasar el {Humedad.Pct(Humedad.Umbral)} y aparece el moho. Ventilá.", 6);
+            }
+            else if (key == Macetas.KeyCarga) hud?.Toast($"La jaula ahora lleva {Macetas.Cap(S)} cogollos por viaje.", 4);
+        }
+
+        // R abajo, al lado de la jaula: la carga sube sola, se vende arriba y la jaula vuelve.
+        public void MandarCarga()
+        {
+            if (!cueva || Montado || Mc.Viajando || !Mc.Abajo) return;
+            if (Carga.N <= 0) { hud?.Toast("La jaula está vacía. Tirale la cosecha con clic derecho.", 3); sfx?.Thud(); return; }
+            if (EnLaJaula) { hud?.Toast("Bajate de la jaula para mandarla sola.", 2.5f); sfx?.Thud(); return; }
+            if (!Carga.Mandar()) return;
+            if (Mc.Viajar(false)) sfx?.MontacargasArranca();
+            hud?.Toast($"Arriba van {Carga.N} cogollos. La jaula vuelve sola.", 3);
+        }
+
+        // Parado donde apoya la jaula (adentro de su huella).
+        bool EnLaJaula
+        {
+            get
+            {
+                if (!cueva || !cueva.plataforma) return false;
+                var l = player.transform.position - cueva.plataforma.position;
+                float h = Cueva.Plat / 2 + 0.25f;
+                return Mathf.Abs(l.x) < h && Mathf.Abs(l.z) < h;
+            }
+        }
+
+        void VenderCarga()
+        {
+            bool sola = Carga.Enviada;
+            float v = Carga.Vender(out int n);
+            if (v <= 0) return;
+            Earn(v); S.sold += n;
+            sfx?.Cash(2);
+            if (!EnCueva) fx?.Burst(cueva.Centro + Vector3.up * 1.2f, 10, Fx.CoinColors, 3);
+            hud?.Toast($"El montacargas vendió {n} cogollos arriba: +{Economy.Money(v)}", 4);
+            if (sola && Mc.Viajar(true)) { }   // vuelve a bajar a buscar más
+            S.Save();
+        }
+
+        // ---------- el rancho de la cueva: la cama y el pizarrón de pedidos (Rancho.cs, RanchoVista.cs) ----------
+        float suenoT = -1;
+        public bool Durmiendo => suenoT >= 0;
+        public (int arriba, int abajo, int mohos) UltimaNoche { get; private set; }
+        public Amanecer UltimoAmanecer { get; private set; }
+        public bool NearCama => EnCueva && !Fundiendo && rancho && rancho.cama && Flat(player.transform.position - rancho.cama.position) < Rancho.AlcanceCama
+                                && Mathf.Abs(player.transform.position.y - rancho.cama.position.y) < 1.5f;
+        public bool NearPizarron => EnCueva && !Fundiendo && rancho && rancho.pizarron && Flat(player.transform.position - rancho.pizarron.position) < Rancho.AlcancePizarron
+                                    && Mathf.Abs(player.transform.position.y - rancho.pizarron.position.y) < 1.5f;
+
+        void RanchoTick()
+        {
+            if (!rancho) return;
+            if (Rancho.Primero(S, Random.value))
+            {
+                hud?.Toast($"En el rancho del fondo hay un pizarrón con un pedido: {Rancho.Frase(S)}. Paga {Economy.Money(S.ranPremio)} aparte de la jaula.", 7);
+                sfx?.Campanita(); hud?.PedidoPulso(); S.Save();
+            }
+            rancho.Escribir(Rancho.Tiza(S));
+            if (cueva && !EnCasa) rancho.Luz(Cueva.Hundido(cueva.suelo - player.transform.position.y));
+        }
+
+        // E en la cama: negro, pasa la noche entera de un saque y volvés a la luz parado al lado de la cama.
+        public void Dormir()
+        {
+            if (Fundiendo || !rancho || Montado) return;
+            ClearTargets(); prog = 0;
+            suenoT = 0; player.inputBlocked = true;
+            sfx?.SetVacuum(false, 0);
+            hud?.Sueno(true);
+        }
+
+        void SuenoTick(float dt)
+        {
+            if (suenoT < 0) return;
+            float antes = suenoT; suenoT += dt;
+            if (Rancho.CruzaNegro(antes, suenoT)) PasarLaNoche();
+            if (suenoT < Rancho.SuenoTotal) return;
+            suenoT = -1; player.inputBlocked = ui.Any;
+            hud?.Sueno(false);
+            var (arriba, abajo, mohos) = UltimaNoche; var a = UltimoAmanecer;
+            string crecio = abajo > 0 && arriba > 0 ? $"maduraron {abajo} macetas abajo y {arriba} plantas arriba"
+                          : abajo > 0 ? $"maduraron {abajo} macetas" : arriba > 0 ? $"maduraron {arriba} plantas arriba" : "no había nada por madurar";
+            hud?.Toast($"Pasó una noche: {crecio}. Partida guardada.", 5);
+            if (mohos > 0) hud?.Toast($"La humedad subió mientras dormías: hay {mohos} {(mohos == 1 ? "cogollo" : "cogollos")} con moho en las macetas.", 6);
+            if (a.vencio) { hud?.Toast("Se borró el pedido del pizarrón: pasaron las dos noches.", 5); sfx?.EncargoMal(); }
+            if (a.nuevo) { hud?.Toast($"Pedido nuevo en el pizarrón: {Rancho.Frase(S)}. Tenés {Rancho.Plazo} noches.", 6); sfx?.Campanita(); hud?.PedidoPulso(); }
+        }
+
+        // Con todo negro: crece todo, sube la humedad, el pizarrón amanece y se guarda.
+        void PasarLaNoche()
+        {
+            UltimaNoche = field.Adelantar(S, Rancho.Noche);
+            UltimoAmanecer = Rancho.Dormir(S, Random.value);
+            if (rancho.despertar) player.Teleport(rancho.despertar.position + Vector3.up * 0.05f, YawHacia(rancho.despertar.forward), -0.08f);
+            rancho.Escribir(Rancho.Tiza(S));
+            S.Save();
+        }
+
+        // Entraron a la jaula cogollos sanos de una raza, tirados por vos: suman al pedido del pizarrón.
+        void PedidoEntrega(int raza, int n, Vector3 donde)
+        {
+            if (n <= 0 || !Rancho.Hay(S) || raza != Rancho.Raza(S)) return;
+            float premio = S.ranPremio;
+            hud?.PedidoPulso();
+            if (!Rancho.Entrega(S, raza, n)) return;
+            hud?.Toast($"Pedido cumplido: +{Economy.Money(premio)}. Mañana hay otro en el pizarrón.", 5);
+            hud?.FloatText(donde + Vector3.up * 1.3f, "+" + Economy.Money(premio), new Color(1f, 0.85f, 0.3f));
+            fx?.Burst(donde, 22, Fx.GoldColors, 4);
+            sfx?.EncargoBien();
+            S.Save();
+        }
+
+        // ---------- cotorras y gomera (Cotorras.cs) ----------
+        Gordo GordoClub()
+        {
+            if (!gordoClub) foreach (var x in FindObjectsByType<Gordo>(FindObjectsSortMode.None)) if (x.puesto == Puesto.Mostrador) gordoClub = x;
+            return gordoClub;
+        }
+
+        void CotorrasTick(float dt)
+        {
+            for (int c = 0; c < maduras.Length; c++) maduras[c] = 0;
+            foreach (var p in field.plants) if (p.g >= 1 && p.res == null) maduras[p.raza]++;
+            var ev = Bandada.Tick(dt, Cotorras.Activas(S) && !Abajo, maduras, Random.value);
+            if (ev == EventoBandada.Llegan) CotorrasLlegan();
+            else if (ev == EventoBandada.SeVan) cotorras?.SeVan(this);
+            // se quedaron sin nada que comer: se van solas
+            if (cotorras && cotorras.Tick(dt, this, Bandada) && Bandada.Irse(Random.value, false) == EventoBandada.SeVan) cotorras.SeVan(this);
+            autoGomera?.Tick(dt, this);
+        }
+
+        void CotorrasLlegan()
+        {
+            cotorras?.Llegan(Bandada.Corral, this);
+            string raza = Razas.Nombres[Bandada.Corral];
+            bool gom = Cotorras.TieneGomera(S);
+            if (AutoGomera.Tiene(S)) hud?.Toast($"Cotorras en {raza}. La gomera del poste ya las vio.", 3.5f);
+            else
+            hud?.Toast(gom ? $"Cotorras en {raza}. Sacá la gomera con 3 y espantalas."
+                           : $"Cotorras en {raza}: se comen las plantas. Corrélas, o comprá la gomera en el mostrador.", 4.5f);
+            if (Bandada.Visitas == 1 || Random.value < 0.45f) GordoClub()?.DecirDe(gom ? "cotorras_gomera" : "cotorras", 0.5f);
+        }
+
+        // Una piedra le pegó a una cotorra (pego) o cayó cerca: se va toda la bandada; la que cobró suelta una pluma.
+        public void Pedrada(Vector3 donde, bool pego)
+        {
+            if (pego)
+            {
+                S.pedradas++;
+                sfx?.Pedrada();
+                fx?.Burst(donde, 16, Fx.PlumaColors, 3f);
+                cotorras?.SoltarPluma(donde);
+                hud?.FloatText(donde + Vector3.up * 0.4f, "¡Le diste!", new Color(1f, 0.85f, 0.3f));
+            }
+            if (Bandada.Irse(Random.value, true) != EventoBandada.SeVan) return;
+            S.espantadas++;
+            cotorras?.SeVan(this);
+            if (pego && Random.value < 0.6f) GordoClub()?.DecirDe("pluma", 0.7f);
+        }
+
+        public void LevantarPluma(Vector3 donde)
+        {
+            float v = Cotorras.Precio(S);
+            Earn(v); S.plumas++;
+            sfx?.Pluma();
+            fx?.Burst(donde, 8, Fx.CoinColors, 2f);
+            hud?.FloatText(donde + Vector3.up * 0.3f, "Pluma +" + Economy.Money(v), new Color(0.6f, 0.9f, 1f));
+            if (S.plumas == 1) hud?.Toast($"Una pluma de cotorra: {Economy.Money(v)}. Las que caen se levantan pasando por arriba.", 4.5f);
+        }
+
+        // Con la gomera afuera: apretado estira, al soltar tira (si estiró lo suficiente).
+        void GomeraTick(float dt, bool apreta, Transform cam)
+        {
+            gomeraCd -= dt;
+            if (!ConGomera) { gomeraApretado = 0; Tension = 0; return; }
+            if (apreta && gomeraCd <= 0)
+            {
+                if (gomeraApretado <= 0) sfx?.Estirar();
+                gomeraApretado += dt; Tension = Gomera.Tension(gomeraApretado);
+            }
+            else if (gomeraApretado > 0)
+            {
+                float t = Tension; gomeraApretado = 0; Tension = 0;
+                if (Gomera.Sale(t)) TirarGomera(t, cam);
+            }
+        }
+
+        public void TirarGomera(float t) => TirarGomera(t, player.cam.transform);
+
+        void TirarGomera(float t, Transform cam)
+        {
+            var desde = cam.TransformPoint(new Vector3(0.04f, -0.05f, 0.5f));
+            var v = (cam.forward + Vector3.up * 0.03f).normalized * Gomera.Velocidad(t) + player.velocity * 0.3f;
+            cotorras?.Tirar(desde, v);
+            viewModel?.Kick(0.25f + 0.35f * t);
+            sfx?.Gomera(t);
+            gomeraCd = Gomera.Recarga; S.piedras++;
         }
 
         // ---------- tienda ----------
@@ -603,9 +2036,62 @@ namespace Cosecha
             if (Economy.Tool(key) != null)
             {
                 if (Tool != before) { viewModel?.SwitchTool(Tool); hud?.Toast(Tool == ToolKind.Aspiradora ? "La aspiradora anda. Clic izquierdo aspira, clic derecho dispara a la tolva." : "Tijeras nuevas. Mantené el clic para cortar la planta entera.", 5); }
-                if (key == "campo") { S.won = true; hud?.Toast($"Fin de la demo. Tiempo de juego: {Economy.Clock(S.time)}.", 8); }
             }
-            if (key.StartsWith("corral")) sfx?.NuevaRaza(); else sfx?.Buy();
+            if (key == "emp") cuadrilla?.Sync(this, true);
+            if (key == Riego.Item)
+            {
+                riego?.Sync(S, true); Saco = Extra.Manguera;
+                fx?.Burst(CanillaPos + Vector3.up * 0.9f, 12, Fx.CoinColors, 2.5f);
+                hud?.Toast("Manguera. Clic izquierdo riega: la planta mojada rebrota al doble. Con 1 volvés a cosechar, con 2 la sacás.", 6);
+            }
+            int asp = Riego.CorralDe(key);
+            if (asp >= 0)
+            {
+                riego?.Sync(S, true);
+                fx?.Burst((riego ? riego.AspersorPos(asp) : CanillaPos) + Vector3.up * 0.7f, 14, Fx.CoinColors, 2.5f);
+                hud?.Toast($"Aspersor en {Razas.Nombres[asp]}: ese corral rebrota más rápido, para siempre.", 5);
+            }
+            if (key == Cotorras.Gomera)
+            {
+                Saco = Extra.Gomera; ClearTargets(); prog = 0;
+                hud?.Toast("Gomera. Mantené el clic para estirar y soltá para tirar. Con 1 volvés a cosechar, con 3 la sacás.", 6);
+                GordoClub()?.DecirDe("gomera", 1.2f);
+            }
+            if (key == Cano.Item || key.StartsWith("corral")) cano?.Sync(S, true, HopClub);
+            if (key == Cano.Item)
+            {
+                fx?.Burst(cano ? cano.Bocas[0] + Vector3.up * 0.4f : HopClub, 14, Fx.CoinColors, 2.5f);
+                hud?.Toast("Caño de vacío. Cada corral tiene su boca al lado de la tranquera: tirale ahí y el caño lo lleva al club.", 6);
+                GordoClub()?.DecirDe("cano", 1.2f);
+            }
+            if (key == AutoGomera.Item)
+            {
+                autoGomera?.Sync(S);
+                if (autoGomera) fx?.Burst(autoGomera.Boca, 16, Fx.CoinColors, 3);
+                hud?.Toast("Gomera automática. Está en un poste entre los corrales y les tira sola a las cotorras. Las plumas que caigan las juntás vos.", 6);
+                GordoClub()?.DecirDe("autogomera", 1.2f);
+            }
+            if (key == Dron.Item)
+            {
+                dron?.Sync(S, true, DronSale);
+                hud?.Toast("El dron junta lo que quede tirado en el pasto y lo lleva a la boca más cercana. Los empleados, al doble.", 6);
+                GordoClub()?.DecirDe("dron", 1.2f);
+            }
+            if (key == AspiRota.Item)
+            {
+                aspiRota?.Sync(S, true);
+                fx?.Burst(Banco + Vector3.up * 0.9f, 12, Fx.CoinColors, 2.5f);
+            }
+            if (key == Tolvas.Item)
+            {
+                tolvaFondo?.Sync(S, true);
+                fx?.Burst(HopFondo, 16, Fx.CoinColors, 3);
+                player.shake = Mathf.Max(player.shake, 0.2f);
+                hud?.Toast("La tolva del fondo anda. Descargá en la que tengas más cerca; los empleados también.", 5);
+            }
+            if (Macetas.Es(key)) Nivel1Compra(key);
+            if (key == Deuda.Key) CuotaPagada();
+            else if (key.StartsWith("corral")) sfx?.NuevaRaza(); else sfx?.Buy();
             S.Save();
             hud?.RefreshShop();
             return true;
@@ -613,13 +2099,131 @@ namespace Cosecha
 
         public void ResetGame()
         {
+            if (EnCasa) { ui.Close(UiPanel.Brujo); ui.Close(UiPanel.Blackjack); fundidoT = -1; alNegro = null; CambiarDeLado(false); ApplyUi(); }
+            if (suenoT >= 0) { suenoT = -1; player.inputBlocked = ui.Any; hud?.Sueno(false); }
+            Bj = new Blackjack(System.Environment.TickCount); BjArmada = 0; BjUltima = 0; bjDicha = -1;
+            casa?.bj?.Vaciar();
+            BrujoRueda = 0; BrujoUltima = null; BrujoApuesta = 0; BrujoArriba = false; brujoMira = 0; brujoSaludo = false; crupierSaludo = false;
             GameState.Wipe(); S = new GameState(); tank.Clear();
-            foreach (var p in field.all) { p.g = 1; p.res = null; p.tug = 0; p.gold = Random.value < Economy.GoldChance; }
-            field.Sync(S, false); corrales?.Sync(S, false);
+            foreach (var p in field.all) { p.g = 1; p.res = null; p.tug = 0; PlantField.Brotar(p, S, Random.value); }
+            field.Sync(S, false); corrales?.Sync(S, false); cuadrilla?.Sync(this, false); tolvaFondo?.Sync(S, false); aspiRota?.Sync(S, false); riego?.Sync(S, false);
+            Saco = Extra.Nada; regando = false; Tension = 0; gomeraApretado = 0; gomeraCd = 0;
+            Bandada = new BandadaReloj(); cotorras?.Vaciar();
+            cano?.Vaciar(); cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
+            if (cueva)
+            {
+                bool abajo = EnCueva || Montado;
+                player.montura = null; subirAlLlegar = false; Mc.Reset(); cueva.Sync(Mc, false, 0);
+                Carga.Reset(); cueva.Carga(0); field.SyncCueva(S); cueva.SyncLamparas(S); cueva.SyncVentilacion(S);
+                foreach (var p in field.cueva) p.moho = 0;
+                if (abajo) player.Teleport(cueva.Centro + new Vector3(0, 0.05f, Cueva.Lado), 0, -0.1f);
+            }
             for (int i = loose.Count - 1; i >= 0; i--) Recycle(i);
             targets.Clear(); prog = 0; fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0;
+            RelojHallazgos = new HallazgoReloj(Random.value); hallazgoVista?.Ocultar();
             viewModel?.SwitchTool(Tool);
             hud?.RefreshShop();
+        }
+
+        // ---------- admin (Admin.cs, HudAdmin.cs): el panel de pruebas, con F1 ----------
+        public bool AdminOpen => ui.IsOpen(UiPanel.Admin);
+        public void OpenAdmin(bool open) { ui.Set(UiPanel.Admin, open); ApplyUi(); }
+        public void ToggleAdmin() => OpenAdmin(!AdminOpen);
+
+        // Una compra de verdad (con sus avisos, su sonido y su tarjeta), pero sin cobrarla.
+        public bool AdminComprar(string key)
+        {
+            if (!Admin.Puede(S, key, out float costo)) return false;
+            float antes = S.money;
+            S.money = Mathf.Max(antes, costo);
+            bool ok = Buy(key);
+            S.money = antes; S.Save();
+            hud?.RefreshShop(); hud?.RefreshAdmin();
+            return ok;
+        }
+
+        public void AdminPlata(float v) { Admin.Plata(S, v); AdminSync(); }
+        public void AdminAlMaximo(string key) { if (Admin.AlMaximo(S, key) > 0) AdminSync(); }
+        public void AdminSaldar() { if (Admin.Saldar(S) > 0) AdminSync(); }
+        public void AdminLlenar() { if (Admin.LlenarCorrales(S) > 0) AdminSync(); }
+        public void AdminCasa() { if (Admin.AbrirCasa(S)) AdminSync(); }
+        public void AdminTodo() { if (Admin.Todo(S) > 0) AdminSync(); }
+        public void AdminHallazgo(Hallazgo h) => PonerHallazgo(h);
+
+        public void AdminMadurar()
+        {
+            foreach (var p in field.plants) p.g = 1;
+            foreach (var p in field.cuevaActivas) p.g = 1;
+        }
+
+        // Deja la cuota en curso a «resta» segundos de vencer (0: se vence ya).
+        public void AdminPlazo(float resta)
+        {
+            if (Deuda.Saldada(S)) return;
+            S.cuotaT = Mathf.Max(S.cuotaT, Deuda.Plazo[Deuda.Pagadas(S)] - Mathf.Max(0, resta));
+            hud?.RefreshAdmin();
+        }
+
+        // Que bajen las cotorras ya (para probar la gomera y la gomera automática).
+        public void AdminCotorras() { Bandada.Llamar(); }
+
+        // Todas las plantas maduras, con el cogollo de arriba dorado o multicolor.
+        public void AdminEspecial(bool arco)
+        {
+            AdminMadurar();
+            foreach (var p in field.plants) { p.gold = true; p.arco = arco; }
+        }
+
+        // Llena lo que llevás encima con la mejor raza abierta.
+        public void AdminTanque()
+        {
+            int raza = 0; for (int c = 0; c < Razas.Count; c++) if (S.Plantas(c) > 0) raza = c;
+            int n = Economy.Capacity(S) - S.bag;
+            if (n > 0) TankAdd(raza, n);
+        }
+
+        // Después de un cambio en bloque: el mundo vuelve a leer la partida, como al cargarla.
+        void AdminSync()
+        {
+            field.Sync(S, false); corrales?.Sync(S, false); cuadrilla?.Sync(this, false); tolvaFondo?.Sync(S, false); aspiRota?.Sync(S, false); riego?.Sync(S, false);
+            cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
+            if (cueva) { cueva.Sync(Mc, Cueva.Abierta(S), 0); field.SyncCueva(S); cueva.SyncLamparas(S); cueva.SyncVentilacion(S); }
+            viewModel?.SwitchTool(Tool);
+            S.Save();
+            hud?.RefreshShop(); hud?.RefreshAdmin();
+        }
+
+        // ---------- opciones (Opciones.cs) ----------
+        public void SetFumar(bool on) { Opciones.Actual.fumar = on; AplicarOpciones(); }
+        public void SetTimba(bool on) { Opciones.Actual.timba = on; AplicarOpciones(); }
+
+        // Los primeros pasos (Tutorial.cs): T los saltea y desde Opciones se vuelven a prender. Va con la partida.
+        public void SaltearTutorial()
+        {
+            if (!Tutorial.Saltear(S)) return;
+            S.Save();
+            hud?.Toast("Salteaste los primeros pasos. Se prenden de nuevo en Opciones.", 4.5f);
+            hud?.RefreshOpciones();
+        }
+
+        public void SetTutorial(bool on)
+        {
+            if (on) Tutorial.Volver(S); else Tutorial.Saltear(S);
+            S.Save();
+            hud?.RefreshOpciones();
+        }
+
+        // Apagar fumar corta el porro y el pegue en el acto; apagar la timba saca la pestaña. Después guarda.
+        void AplicarOpciones()
+        {
+            if (!Opciones.Actual.fumar && (fumada != null || pegueT > 0))
+            {
+                fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0;
+                viewModel?.SwitchTool(Tool);
+            }
+            Opciones.Actual.Save();
+            hud?.RefreshShop();
+            hud?.RefreshOpciones();
         }
     }
 }

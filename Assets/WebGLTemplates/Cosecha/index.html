@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{{ PRODUCT_NAME }}}</title>
+    <style>
+      @font-face { font-family: "Baloo"; font-weight: 800; src: url("TemplateData/Baloo2-800.ttf"); }
+      @font-face { font-family: "Baloo"; font-weight: 600; src: url("TemplateData/Baloo2-600.ttf"); }
+      html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #143826; }
+      #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #143826; outline: none; }
+      #carga {
+        position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: radial-gradient(ellipse at 50% 40%, #2f6a4a 0%, #143826 70%);
+        color: #fff6ec; font-family: "Baloo", system-ui, sans-serif; text-align: center; transition: opacity .4s ease-out;
+      }
+      #carga.listo { opacity: 0; pointer-events: none; }
+      #carga h1 { font-weight: 800; font-size: clamp(56px, 9vw, 112px); line-height: 1; margin: 0 0 8px; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+      #carga p { font-weight: 600; font-size: 19px; color: #d4e8d6; margin: 0; max-width: 34ch; }
+      #barra { width: min(360px, 70vw); height: 14px; margin: 28px 0 12px; border-radius: 7px; background: #0b2618; box-shadow: inset 0 2px 0 rgba(0,0,0,.35); overflow: hidden; }
+      #lleno { height: 100%; width: 0; border-radius: 7px; background: #c42e6a; box-shadow: inset 0 -3px 0 #7e1442; transition: width .2s ease-out; }
+      #pct { font-weight: 600; font-size: 15px; color: #d4e8d6; font-variant-numeric: tabular-nums; }
+      #error { display: none; margin-top: 20px; font-weight: 600; font-size: 17px; color: #ffd65c; max-width: 44ch; }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="carga">
+      <h1>Cosecha</h1>
+      <p>Te endeudaste con el club. El Gordo dice que la deuda se paga cosechando.</p>
+      <div id="barra"><div id="lleno"></div></div>
+      <div id="pct">Cargando…</div>
+      <div id="error"></div>
+    </div>
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      var carga = document.getElementById("carga"), lleno = document.getElementById("lleno"), pct = document.getElementById("pct"), err = document.getElementById("error");
+      function falla(texto) { err.textContent = texto; err.style.display = "block"; }
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        pct.textContent = "";
+        falla("Cosecha se juega con teclado y mouse. Abrilo desde una compu.");
+      } else {
+        createUnityInstance(document.querySelector("#unity-canvas"), {
+          arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+          primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+          secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+          dataUrl: "Build/{{{ DATA_FILENAME }}}",
+#endif
+          frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+          codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+          symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+          productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+          productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+          autoSyncPersistentDataPath: true,   // guarda la partida en el navegador apenas se escribe (sin esto se pierde al cerrar)
+          devicePixelRatio: 1,   // en pantallas retina, dibujar a 1x: mucho más liviano y casi igual de nítido
+        }, function (p) {
+          lleno.style.width = Math.round(p * 100) + "%";
+          pct.textContent = p < 0.9 ? "Cargando… " + Math.round(p * 100) + " %" : "Preparando la chacra…";
+        }).then(function () {
+          carga.classList.add("listo");
+          document.querySelector("#unity-canvas").focus();
+        }).catch(function (m) {
+          falla("No se pudo abrir el juego: " + m);
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -36,6 +36,18 @@ namespace Cosecha.Tests
         }
 
         [Test]
+        public void Esc_en_opciones_vuelve_a_la_pausa()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Pausa);
+            ui.Open(UiPanel.Opciones);
+            var (panel, abierto) = ui.Escape();
+            Assert.AreEqual(UiPanel.Opciones, panel);
+            Assert.IsFalse(abierto);
+            Assert.AreEqual(UiPanel.Pausa, ui.Top);
+        }
+
+        [Test]
         public void Esc_con_la_pausa_sola_la_cierra()
         {
             var ui = new UiStack();
@@ -77,6 +89,59 @@ namespace Cosecha.Tests
             Assert.IsTrue(ui.IsOpen(UiPanel.Mostrador));
             ui.Set(UiPanel.Mostrador, false);
             Assert.IsFalse(ui.IsOpen(UiPanel.Mostrador));
+        }
+
+        // La cuadrilla (12/12): Tab suelta el mouse sobre el HUD; el juego y el HUD siguen a la vista.
+        [Test]
+        public void Con_la_cuadrilla_abierta_el_HUD_se_sigue_viendo()
+        {
+            var ui = new UiStack();
+            Assert.IsTrue(ui.HudVisible);
+            ui.Open(UiPanel.Cuadrilla);
+            Assert.IsTrue(ui.HudVisible);
+            ui.Open(UiPanel.Mostrador);
+            Assert.IsFalse(ui.HudVisible);
+        }
+
+        [Test]
+        public void Tab_abre_y_cierra_la_cuadrilla()
+        {
+            var ui = new UiStack();
+            Assert.IsTrue(ui.Toggle(UiPanel.Cuadrilla));
+            Assert.AreEqual(UiPanel.Cuadrilla, ui.Top);
+            Assert.IsFalse(ui.Toggle(UiPanel.Cuadrilla));
+            Assert.IsFalse(ui.Any);
+        }
+
+        [Test]
+        public void Esc_cierra_la_cuadrilla_sin_pausar()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Cuadrilla);
+            Assert.AreEqual((UiPanel.Cuadrilla, false), ui.Escape());
+            Assert.IsFalse(ui.Any);
+        }
+
+        [Test]
+        public void La_mesa_del_brujo_deja_ver_la_plata_y_Esc_te_levanta_sin_pausar()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Brujo);
+            Assert.IsTrue(ui.HudVisible);
+            Assert.AreEqual((UiPanel.Brujo, false), ui.Escape());
+            Assert.IsFalse(ui.Any);
+        }
+
+        [Test]
+        public void La_mesa_de_blackjack_tambien_deja_ver_la_plata()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Blackjack);
+            Assert.IsTrue(ui.HudVisible);
+            ui.Open(UiPanel.Pausa);
+            Assert.IsFalse(ui.HudVisible);
+            Assert.AreEqual((UiPanel.Pausa, false), ui.Escape());
+            Assert.AreEqual(UiPanel.Blackjack, ui.Top);
         }
     }
 }

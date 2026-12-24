@@ -184,13 +184,14 @@ namespace Cosecha
 
         public static bool Puede(GameState s, out string porQue)
         {
-            porQue = s.papel == 0 ? "Todavía no tenés papel de armar. Pasá por el mostrador."
+            porQue = !Opciones.Actual.fumar ? "Fumar está apagado en las opciones."
+                : s.papel == 0 ? "Todavía no tenés papel de armar. Pasá por el mostrador."
                 : s.bag < 1 ? "Necesitás al menos un cogollo en el tanque."
                 : null;
             return porQue == null;
         }
 
-        public static bool TocaPapel(GameState s, bool cerca) => s.papel == 0 && s.time >= PapelEn && cerca;
+        public static bool TocaPapel(GameState s, bool cerca) => Opciones.Actual.fumar && s.papel == 0 && s.time >= PapelEn && cerca;
 
         // edad: segundos desde que pegó; restante: lo que le queda (cada pitada lo renueva). Sube y baja en 1,5 s.
         public static float Intensidad(float edad, float restante)

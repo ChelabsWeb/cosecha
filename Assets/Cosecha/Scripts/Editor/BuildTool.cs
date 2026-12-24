@@ -33,5 +33,29 @@ namespace Cosecha.EditorTools
             Debug.Log($"[Cosecha] Build {r.summary.result} · {r.summary.totalSize / (1024 * 1024)} MB · {r.summary.totalErrors} errores");
             if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
+
+        // Versión para el navegador (la juega quien tiene Mac): -executeMethod Cosecha.EditorTools.BuildTool.Web
+        // Gzip con descompresión en el loader: anda en cualquier hosting estático, sin configurar Content-Encoding.
+        [MenuItem("Cosecha/Compilar para la web")]
+        public static void Web()
+        {
+            PlayerSettings.productName = "Cosecha";
+            PlayerSettings.companyName = "Chelabs";
+            PlayerSettings.WebGL.template = "PROJECT:Cosecha";
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;   // la segunda vez no vuelve a bajar todo
+            PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { SceneBuilder.ScenePath },
+                locationPathName = OutArg() ?? "Build/Web",
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            };
+            var r = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"[Cosecha] Build web {r.summary.result} · {r.summary.totalSize / (1024 * 1024)} MB · {r.summary.totalErrors} errores");
+            if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
     }
 }

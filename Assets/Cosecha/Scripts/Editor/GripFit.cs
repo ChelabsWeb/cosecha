@@ -21,6 +21,9 @@ namespace Cosecha.EditorTools
         public static Vector3 ScissorsFingers = new Vector3(-0.25f, -0.1f, 1f);
         public static Vector3 ScissorsPalm = new Vector3(-1f, 0f, -0.25f);
         public static Vector3 ScissorsTilt = new Vector3(-22f, -8f, 18f);
+        // La gomera: el puño abajo a la derecha, la horqueta parada y las puntas cerca de la mira.
+        public static Vector3 GomeraGrip = new Vector3(0.17f, -0.27f, 0.5f);
+        public static Vector3 GomeraEuler = new Vector3(-4f, -8f, 0f);
         public static Vector3 HandGrip = new Vector3(0.2f, -0.17f, 0.38f);
         public static Vector3 HandEuler = new Vector3(-6f, -4f, -10f);
         public static float HandCurl = 0f;   // la pose de reposo del FBX ya trae los dedos apenas flexionados
@@ -33,27 +36,11 @@ namespace Cosecha.EditorTools
             var root = vm.transform;
             var palm = MeasurePalm(vm);
 
-            if (vm.vacuum)
-            {
-                var t = vm.vacuum;
-                var grip = MeshPoints(t, "Grip");
-                // En el FBX la goma del mango quedó unida al cuerpo: si no está suelta, se usa su eje tal como lo
-                // traza herramientas.py (Blender (0, y, z) -> Unity (0, z, -y)): de (0,0.071,-0.074) abajo a (0,0.030,0.080) arriba.
-                Vector3 gBot = new Vector3(0, -0.074f, -0.071f), gTop = new Vector3(0, 0.080f, -0.030f);
-                if (grip.Count == 0) for (int k = 0; k <= 8; k++) grip.Add(Vector3.Lerp(gBot, gTop, k / 8f));
-                Vector3 gc = Vector3.Lerp(gBot, gTop, 0.48f);
-                if (MeshPoints(t, "Grip").Count > 0) gc = Mean(grip);
-                Vector3 nose = vm.nozzleTip ? t.InverseTransformPoint(vm.nozzleTip.position) : gc + Vector3.forward;
-                Vector3 body = BoundsCenter(t, "Body");
-                Vector3 fwd = (nose - gc); fwd.y = 0; fwd.Normalize();     // el caño corre horizontal en el modelo
-                Vector3 up = Vector3.ProjectOnPlane(body - gc, fwd).normalized;
-                Vector3 axis = PrincipalAxis(grip, gc); if (Vector3.Dot(axis, up) < 0) axis = -axis;  // del culo del mango hacia el cuerpo
-                Place(t, root, gc, fwd, up, VacuumGrip, VacuumEuler);
-                Vector3 rightW = root.InverseTransformDirection(t.TransformDirection(Vector3.Cross(up, fwd)));
-                Vector3 axisW = root.InverseTransformDirection(t.TransformDirection(axis));
-                vm.vacuumPose = Solve(vm.vacuumPose, palm, VacuumGrip, axisW, -rightW);
-                Debug.Log($"[Cosecha] GripFit aspiradora: boca {Fmt(nose)} cuerpo {Fmt(body)} mango {Fmt(gc)} eje {Fmt(axis)} frente {Fmt(fwd)} arriba {Fmt(up)}");
-            }
+            if (vm.vacuum) vm.vacuumPose = Pistola(vm, vm.vacuum, vm.nozzleTip, palm, vm.vacuumPose, "aspiradora");
+            // la pistola de riego se armó con la misma empuñadura (herramientas.py, build_manguera): la mano la agarra igual
+            if (vm.manguera) vm.mangueraPose = Pistola(vm, vm.manguera, vm.mangueraTip, palm, vm.mangueraPose, "manguera");
+            // la gomera se agarra igual: el mango ("Grip", suelto) en el puño y la horqueta ("Body") para arriba
+            if (vm.gomera) vm.gomeraPose = Pistola(vm, vm.gomera, vm.gomeraTip, palm, vm.gomeraPose, "gomera", GomeraGrip, GomeraEuler);
 
             if (vm.scissors)
             {
@@ -91,6 +78,32 @@ namespace Cosecha.EditorTools
         struct Palm { public Vector3 ctr, axis, normal; }
 
         // Marco de la palma en el espacio local del brazo (raíz del FBX).
+
+        // Herramienta de pistola (aspiradora, manguera): mango abajo, caño horizontal hacia la boca.
+        static ToolPose Pistola(ViewModel vm, Transform t, Transform tip, Palm palm, ToolPose pose, string nombre) =>
+            Pistola(vm, t, tip, palm, pose, nombre, VacuumGrip, VacuumEuler);
+
+        static ToolPose Pistola(ViewModel vm, Transform t, Transform tip, Palm palm, ToolPose pose, string nombre, Vector3 gripPos, Vector3 euler)
+        {
+            var root = vm.transform;
+            var grip = MeshPoints(t, "Grip");
+            // En el FBX la goma del mango quedó unida al cuerpo: si no está suelta, se usa su eje tal como lo
+            // traza herramientas.py (Blender (0, y, z) -> Unity (0, z, -y)): de (0,0.071,-0.074) abajo a (0,0.030,0.080) arriba.
+            Vector3 gBot = new Vector3(0, -0.074f, -0.071f), gTop = new Vector3(0, 0.080f, -0.030f);
+            bool suelta = grip.Count > 0;
+            if (!suelta) for (int k = 0; k <= 8; k++) grip.Add(Vector3.Lerp(gBot, gTop, k / 8f));
+            Vector3 gc = suelta ? Mean(grip) : Vector3.Lerp(gBot, gTop, 0.48f);
+            Vector3 nose = tip ? t.InverseTransformPoint(tip.position) : gc + Vector3.forward;
+            Vector3 body = BoundsCenter(t, "Body");
+            Vector3 fwd = (nose - gc); fwd.y = 0; fwd.Normalize();     // el caño corre horizontal en el modelo
+            Vector3 up = Vector3.ProjectOnPlane(body - gc, fwd).normalized;
+            Vector3 axis = PrincipalAxis(grip, gc); if (Vector3.Dot(axis, up) < 0) axis = -axis;  // del culo del mango hacia el cuerpo
+            Place(t, root, gc, fwd, up, gripPos, euler);
+            Vector3 rightW = root.InverseTransformDirection(t.TransformDirection(Vector3.Cross(up, fwd)));
+            Vector3 axisW = root.InverseTransformDirection(t.TransformDirection(axis));
+            Debug.Log($"[Cosecha] GripFit {nombre}: boca {Fmt(nose)} cuerpo {Fmt(body)} mango {Fmt(gc)} eje {Fmt(axis)} frente {Fmt(fwd)} arriba {Fmt(up)}");
+            return Solve(pose, palm, gripPos, axisW, -rightW);
+        }
         static Palm MeasurePalm(ViewModel vm)
         {
             var arm = vm.arm;

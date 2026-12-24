@@ -1,0 +1,64 @@
+{
+ "Panel_ancho": [
+  2040,
+  1185,
+  70
+ ],
+ "Panel": [
+  1140,
+  759,
+  70
+ ],
+ "Chorreado": [
+  2400,
+  640
+ ],
+ "Titulo_Pistaccio": [
+  829,
+  225
+ ],
+ "Rotulo_Mostrador": [
+  308,
+  60
+ ],
+ "Rotulo_En_pausa": [
+  257,
+  62
+ ],
+ "Rotulo_Opciones": [
+  272,
+  69
+ ],
+ "Rotulo_Raza_nueva": [
+  334,
+  56
+ ],
+ "Rotulo_raza_zorrino": [
+  614,
+  80
+ ],
+ "Rotulo_raza_gasolina": [
+  738,
+  80
+ ],
+ "Rotulo_raza_mandarina": [
+  676,
+  80
+ ],
+ "Rotulo_raza_frutilla": [
+  601,
+  80
+ ],
+ "Rotulo_raza_abuelo": [
+  517,
+  89
+ ],
+ "Rotulo_raza_mono": [
+  638,
+  88
+ ],
+ "Mascota": [
+  470,
+  470
+ ]
+}

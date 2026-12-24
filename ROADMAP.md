@@ -52,7 +52,7 @@ Hecho el 10/12. Suite de 109 tests en verde y build en `Build/Fumar`, el más nu
   - Mandarina Tóxica, «Mundo cítrico»: el mundo cambia de tono.
   - Cof Cof Frutilla, «Cof cof»: viñeta rosada y toses que vuelven solas.
   - Abuelo Sigma, «Película vieja»: sepia con grano, y el Gordo se ve cabezón.
-  - Volver al Mono, «Bailan las plantas»: las plantas bailan y la cámara se ladea.
+  - Mono con Navaja, «Bailan las plantas»: las plantas bailan y la cámara se ladea.
 - La primera vez que probás cada raza sale su nota de cata. El HUD muestra el pegue con su tiempo, el Gordo lo comenta y la pausa suma la tecla G.
 - Modelo: `cosecha-assets/blender/porro.py` → `Porro.fbx`. Capturas: `-autoshot-fumar` → `Capturas/fumar/`.
 
@@ -63,8 +63,50 @@ Hecha el 10/12 (`Runtime/Timba.cs`, 8 tests). Es una cuarta pestaña del mostrad
 - El Gordo comenta cada tirada, y debajo se lleva la cuenta de tiradas y del neto. Lo ganado en la timba no suma a la plata ganada en la chacra.
 - Capturas: `-autoshot-ui` → `ui_4f` a `ui_4i`, en `Capturas/timba/`.
 
-## 6. Empleado parodia de Stephen Curry
-El usuario dijo «vemos después». Sin tocar.
+## 5b. Opciones: apagar fumar y la timba
+Hecho el 11/12 (`Runtime/Opciones.cs`, 8 tests en `OpcionesTests.cs`; suite 139/139). En la pausa, debajo de los controles, hay una tarjeta «Opciones» con dos interruptores:
+- **Fumar**: apagado, la G no hace nada, el Gordo no te da papel y la G desaparece de la lista de controles. Si lo apagás con el porro en la mano o con el pegue encima, se corta en el acto.
+- **Timba**: apagada, la pestaña no aparece y Tab la saltea. Si estaba abierta, el mostrador vuelve a Herramientas.
+- Se guardan en `cosecha-opciones.json`, aparte de la partida: «Empezar de cero» no las borra. Las capturas automáticas arrancan con todo prendido.
+- Capturas: `-autoshot-ui` → `ui_4j_timba_apagada` y `ui_4k_pausa_opciones_apagadas`, en `Capturas/opciones/`. Exe en `Build/Opciones`.
+
+## Versión web (WebGL)
+11/12: para que se pueda jugar desde Mac o cualquier compu sin instalar nada. `BuildTool.Web` (menú Cosecha → Compilar para la web) compila a `Build/Web` con la plantilla `Assets/WebGLTemplates/Cosecha` (pantalla de carga con la estética del juego, pantalla completa, aviso en celulares). Gzip con descompresión en el loader: anda en cualquier hosting estático. En el navegador, Esc suelta el mouse sin llegar al juego, así que perder el mouse jugando abre la pausa (`Game.lockVisto`, solo en WebGL).
+
+11/12 (noche): el build web salió (55 MB, carga en ~3 s en local, 60 FPS en Chromium). Usa la calidad Mobile (escala 0,8). El aviso de URP «Edge Adaptive Spatial Upsampling… PostProcessing render passes will not execute» solo apaga el reescalado FSR: el resto del posproceso se ve igual que en Windows. Trampa: sin `autoSyncPersistentDataPath: true` en `createUnityInstance` la partida queda en memoria y se pierde al cerrar la pestaña (las opciones entraban de casualidad); ya está en la plantilla. Se prueba con `Build/Web` servido por `python -m http.server`.
+
+## 6. Empleados y el Chef Curri
+11/12, a pedido del usuario. Los modelos salen de `cosecha-assets/blender/peones.py` (`Peon.fbx` y `Curri.fbx`): piezas rígidas con pivote, como el Gordo, y animación procedural en `Runtime/Cuadrilla.cs`.
+- **Peones.** Hay uno por nivel de Empleados: Rubén, Chiquito, Washington, El Pocho, Nacho y Tito. Cada uno tiene boina, sombrero de paja o gorra, bigote o no, y su propia camisa, pantalón y gorro, teñidos con `MaterialPropertyBlock`. Van a la planta madura que más paga por metro, sin amontonarse, y saltan las vallas de un brinco. Cosechan 3 plantas, las llevan en el canasto a la tolva y cobran sin corte justo.
+- **Chef Curri** (la 30, vincha y muñequeras; pide 2 empleados). Cosecha al doble y no camina hasta la tolva: tira cada planta en arco desde donde esté. Grita «¡De tres!» o «¡Desde la mitad de la cancha!» según la distancia. Antes de que la pelota entre ya se dio vuelta y festeja con los brazos en V. Erra el 8 % («Ladrillo»), y lo errado queda en el piso para aspirarlo.
+- Lógica pura en `Runtime/Peones.cs`, con 15 tests en `PeonesTests.cs` y 2 en `TiendaTests.cs`; la suite da 174/174.
+- Sonidos nuevos en `Sfx`: swish, red y ladrillo. El Gordo tiene frases para cada contratación y para Curri.
+- El exe está en `Build/Peones` y las capturas en `Capturas/peones` (`-autoshot-peones`).
+- El «noche, noche» de verdad, con codos, se hizo el 24/12: ver §8.27. Falta que el usuario opine.
+
+## 6b. Salto, guante visible y Tostadero (11/12)
+- **Zapatillas con resorte** ($450): con Espacio frente a una valla de corral la saltás en arco y caés con envión ×1,5 que se apaga en 1,4 s (`Salto.cs`, 9 tests).
+- **Guante visible**: malla inflada desde la piel de `ArmR` (`Guante.cs`, 5 tests): dedos y palma verde pistacho, dorso de tela y puño frambuesa.
+- **Tostadero** (5 niveles, $500 ×3,2): +10 % al precio de todas las razas por nivel. La segunda zona pasó a $750.000.
+- Concepto de marca **Pistaccio** en `PISTACCIO.md` y en la tarjeta «Marca» del artifact. Falta que el usuario elija la fuente y confirme los nombres de las razas antes de aplicarlo.
+
+## 6c. Menú de crema y hallazgos (11/12 noche, decidido por el usuario)
+- **Menú:** la dirección A (banda de crema que chorrea, `previews/ui/ui_chorreado.png`) «quedó muy bien»; la dirección B (crema untada como fondo del panel, `ui_mancha.png`) le gusta como dirección. Se usan las dos: A como borde de arriba y B como fondo de los paneles grandes del centro. B rehecha el 11/12 (19:50): verde pistacho `#9cc65e`, labio redondeado y centro liso (`crema.py -- rapido mancha`; la v1 quedó en `crema_v1.py`). Maqueta de la pantalla de inicio en `cosecha-assets/previews/ui/maqueta_inicio.png` (`tools/maqueta_inicio.py`): A arriba, B al centro, título en DynaPuff (`cosecha-assets/fuentes/`), botón Jugar celeste y los otros chocolate, mascota abajo a la izquierda. Falta su opinión.
+- **Hallazgos:** la barra Dubai (`ui_barra.png`) y el copo de crema (`ui_copo.png`, «la caca») pasan a ser cosas que te encontrás en la chacra. Cada una se puede **comer por un power up** o **vender**.
+- Números (APROBADOS por el usuario el 11/12 ~20:10, junto con la maqueta del inicio y la mascota v2):
+  - aparece uno a la vez, cada 2 a 3 min, entre las plantas de un corral comprado; si no lo agarrás en 60 s se derrite;
+  - el copo es lo común (80 %) y la barra lo raro (20 %);
+  - comer el copo: «Azúcar», velocidad ×1,4 por 30 s;
+  - comer la barra: «Subidón Dubai», cosecha doble por 20 s;
+  - vender: el copo vale 15 pistachos de la mejor raza desbloqueada y la barra 40, con el Tostadero encima.
+- **Hechos en el juego el 11/12 (noche)**, en `Build/Hallazgos/Cosecha.exe`, con capturas en `Capturas/hallazgos/` (`-autoshot-hallazgos`):
+  - lógica pura en `Runtime/Hallazgos.cs` (`Hallazgos` + `HallazgoReloj`) con 21 tests en `Tests/EditMode/HallazgosTests.cs`; la suite da 195/195;
+  - la escena usa `Runtime/HallazgoVista.cs`: el hallazgo entra con un salto, gira, brilla y en los últimos 15 s se aplasta hasta desaparecer;
+  - modelos: `cosecha-assets/blender/hallazgos.py` → `Hallazgo_Copo.fbx` y `Hallazgo_Barra.fbx` (barra con envoltorio dorado y crema que se escapa por la punta mordida); material nuevo `M_Hallazgo_Choco`;
+  - cae en el medio entre una planta comprada y su vecina más cercana del mismo corral (`Hallazgos.Lugar`), así nunca queda en la valla;
+  - **decisión mía, a confirmar con el usuario:** se vende ahí mismo con **R** (el Gordo te lo compra) y se come con **E**. La alternativa era guardarlo en el bolsillo y venderlo en el mostrador;
+  - HUD: indicación «Copo de crema · E comer (más rápido por 30 s) · R vender $15» y fichas con cuenta atrás debajo del pegue («Azúcar · 23 s», «Subidón Dubai · 12 s»), que titilan los últimos 3 s;
+  - Subidón Dubai duplica los cogollos que larga cada planta que cosechás vos (no los de los peones). Azúcar multiplica la velocidad de las Zapatillas.
 
 ## 7. Capítulo 2: indoor en una cueva
 Propuesta escrita el 10/12 en `CAPITULO2.md`, solo con mecánicas y ambiente: luz en vez de sol, humedad y moho, el ascensor como tolva, encargos del NPC y la cama de la casa. Al final del archivo están las decisiones que le tocan al usuario. La historia la escribe él.
@@ -85,3 +127,763 @@ Propuesta escrita el 10/12 en `CAPITULO2.md`, solo con mecánicas y ambiente: lu
   - Anillos de rebrote sobre las plantas que vuelven a crecer (`Hud.RingsTick`): segundos hasta 6 m, solo anillo hasta 14 m, se apartan de la mira y no se pisan.
   - `Game.Buy` devuelve bool. Falta: la opinión del usuario y pasar el build a `Build/Windows`.
 - 10/12 (cierre de la noche): lógica del HUD sacada a `Runtime/HudLogic.cs` (pura: `Tramos`, `GordoFrase`, `RingAlpha`, `RingSegundos`, `RingTapado`) con 17 tests en `Tests/EditMode/HudLogicTests.cs`; suite 80/80. La captura `ui_8_cobro` ahora mira a la tolva y se ve el «+$144 ×1,5» (`Capturas/ui_hud/`). `Build/Prueba` recompilado; las capturas salen iguales a las de `ui_verde`.
+
+## 8. Pedido del 11/12 (noche): lista entera, para priorizar
+Mostrador v2 aprobado («aplicar esto para todo»); la X se corrió adentro del panel (`maqueta_mostrador.py`, ya regenerada).
+
+**Interfaz**
+- Llevar el formato del mostrador (panel ancho a pantalla completa, DynaPuff, celeste + chocolate) a todos los menús: pausa, opciones, raza nueva, cartel, venta, timba.
+
+**3D y personajes**
+- Rehacer al Gordo, a los peones y a Curri con el 3D estilizado nuevo (tipo Slime Rancher 2). Hecho el 24/12: §8.25.
+- Buscar repos y herramientas que ayuden a hacer ese 3D estilizado (generadores de personajes, shaders toon, addons de Blender).
+- Modelar lo que se tira según la venta por mayor: cogollo (1), bolsita (5), paquete (25), y seguir subiendo con los escalones de arriba. Cambia la tabla de `ECONOMIA.md`, donde 5 era «puñado».
+- Animación del tiro de un cogollo a la tolva.
+
+**Empleados**
+- El primer empleado es Curri (el que mirás y te da risa). Los demás, cada uno con un remate propio, por ejemplo «Lionel Pesci».
+- Asignar un empleado a un corral fijo.
+- Empleados en el HUD: se pueden cliquear, se mejoran en algún aspecto y muestran cuánta plata hacen por segundo.
+
+**Timba**
+- Blackjack con el Gordo, en el mostrador.
+- Adentro de la casa, una mesa de D&D en 3D con un Gordo brujo enfrente y una bandeja para tirar. Los dos tiran d20 y gana el más alto (el empate es de la casa). Las cuentas de abajo dan un 95 % de retorno, como la timba de hoy:
+  - normal: ganás el 47,5 % de las veces y pagás ×2;
+  - con ventaja (tirás dos y te quedás con el mejor): 64 %, paga ×1,5;
+  - con desventaja (tirás dos y te quedás con el peor): 31 %, paga ×3. Con ×10 el jugador se lleva el triple de lo que pone y la casa quiebra;
+  - para el «×10» que pedía el usuario, una cuarta opción: «a todo o nada», solo gana con 20 natural (5 %) y paga ×18.
+- Más juegos para la casa: a decidir.
+
+**Mundo**
+- Reparar una tolva del otro lado, para descargar ahí cuando los corrales del fondo quedan lejos.
+- La aspiradora existe en el mundo como objeto físico y la tenés que ir a comprar ahí.
+
+### 8.1 Menús en el estilo crema (12/12, hecho)
+Inicio, pausa, opciones, mostrador (las 4 pestañas) y raza nueva ya están en Unity con el formato del mostrador v2. El exe está en `Build/Crema`, las capturas en `Capturas/crema` (`-autoshot-ui`) y la lámina en `Capturas/crema/L_menus_crema.png`.
+- Las piezas que UI Toolkit no dibuja salen de `cosecha-assets/tools/ui_unity.py` → `Assets/Cosecha/UI/Crema/`:
+  - los paneles de crema con su sombra horneada, el chorreado, el título Pistaccio, los rótulos (Mostrador, En pausa, Opciones y el nombre de cada raza) y la mascota;
+  - DynaPuff en pesos fijos (600 y 700), porque Unity toma la instancia por defecto de la fuente variable;
+  - Baloo 2 con el interlineado achicado (`-junta`, de 1,6 a 1,28 em).
+- El inicio y la pausa son la misma pantalla con dos caras: el juego arranca en el inicio; «Salir al inicio» vuelve ahí y «Salir» cierra (en la web no aparece). Opciones es un panel nuevo de la pila (`UiPanel.Opciones`): Esc vuelve a la pausa (test en `UiStackTests`).
+- Con un menú abierto se esconde el HUD (`Hud.ShowHud`). Suite: 196/196.
+- Falta: la opinión del usuario.
+
+### 8.2 HUD en el estilo crema (12/12, hecho)
+- La plata es la píldora de chocolate del mostrador; el canasto, el pegue, los power ups, los avisos, el subtítulo del Gordo y las indicaciones son píldoras de papel con canto. Se usa DynaPuff en lo que se lee de reojo y Baloo 2 `-junta` en el texto corrido. Lo que flota en el mundo (cobro, rebrote) conserva el contorno oscuro.
+- El cartel del corral pasó de renglón a tarjeta: foto de la raza, qué se compra («Planta nueva · 9 de 16», «Abrir el corral», «Corral lleno»), el precio en celeste (gris si no alcanza, con «Te faltan») y la E.
+- El pegue y los power ups van apilados bajo el canasto (`.hud-izq`), sin hueco cuando no hay pegue.
+- Exe: `Build/HudCrema`. Capturas: `Capturas/hud_crema` (+ `ha/` y `fu/`), lámina `L_hud_crema.png`. Suite 196/196.
+
+### 8.3 Empleados: Curri primero, corral fijo y cuadrilla en el HUD (12/12, hecho)
+- **Plantel nuevo** (`Peones.Plantel`, uno por nivel de Empleados): Chef Curri, Leo Pepsi (hasta el 24/12, Lionel Pesci), Diego Porlán, Edinson Canabbani, Lebrote James y Usain Bong. Cada uno tiene una frase de remate en la ficha. Usain Bong camina ×1,4.
+- **Curri ya no se compra aparte:** es el primer empleado. Las partidas viejas que lo tenían suman un nivel de Empleados (`GameState.FromJson`). Ya no cosecha al doble: lo que lo distingue es que no camina hasta la tolva.
+- **Corral fijo:** cada empleado está en «Libre» (va a la planta que más paga) o fijo en un corral abierto. Si su corral no tiene nada maduro, espera adentro, al lado de la tranquera. Desde el 23/12 la zona puede tener varios corrales (§8.22).
+- **Ritmo:** es una mejora por empleado de 5 niveles. Cada nivel cosecha ×0,8 y camina ×1,08. Cuesta 120 × 2^índice × 2,2^nivel.
+- **Cuadrilla en el HUD:**
+  - Arriba a la derecha hay una píldora por empleado con su $/s de los últimos 60 s (`Tasa`) y la foto del corral si está fijo.
+  - Tab suelta el mouse sin pausar (`UiPanel.Cuadrilla`); las píldoras se cliquean y se abre la ficha.
+  - La ficha muestra el $/s, lo hecho en total, el ritmo con «Mejorar» y la elección de corral.
+- Tests: `EquipoTests` (30) y 3 más en `UiStackTests`. Suite: 227/227.
+- Exe en `Build/Cuadrilla`, capturas en `Capturas/cuadrilla` (`-autoshot-peones`; pe_10 a pe_13 son las del HUD).
+- Falta:
+  - que el usuario opine;
+  - ¿«remate» era solo el chiste del nombre, o cada uno tiene que cerrar distinto, por ejemplo Pesci que patea de tiro libre?
+  - los peones nuevos todavía usan el modelo viejo con otra ropa.
+
+### 8.3b Cada empleado remata a su manera (12/12, hecho)
+Pedido del usuario: «que cada uno haga algo en específico»; Canabbani de volea y un séptimo de otro deporte, Novak, que saca.
+- Chef Curri: tira de tres planta por planta, desde donde esté (como antes).
+- Leo Pepsi: junta el canasto, lo apoya y la mete de tiro libre con comba (zurda), desde unos 16 m.
+- Diego Porlán: bombazo de media distancia; en el aire la pelota se mueve (bamboleo tipo Jabulani), desde unos 20 m.
+- Edinson Canabbani: tira el canasto para arriba y le pega de volea, desde unos 12 m. Festeja con el arquero.
+- Lebrote James: camina hasta la tolva y la vuelca de volcada; se queda colgado un toque.
+- Usain Bong: corre (paso ×1,4), vuelca, hace la pose del rayo y se sienta 3 s.
+- Novak Porrovic (nuevo, séptimo, $16.000): con raqueta; tira para arriba y saca desde unos 24 m. «Ace» o «Doble falta».
+- Pueden errar (salvo la volcada y el pique): cae al lado de la tolva y la podés aspirar.
+- Código: `Peones.Golpe`, `Alcance`, `VueloDe`, `Comba`, `Bamboleo`, `Entra`; `Game.Preparar` y `Game.Golpear`; fases `Prepara`, `Volcada`, `Pose` y `Sienta` en `Peon`. Tests en `RemateTests.cs` (247/247).
+- Build en `Build/Remates`, capturas en `Capturas/remates` (`-autoshot-remates`).
+
+### 8.4 Mundo, tanda 1: bultos por escalón e inicio sin crema chorreada (12/12, hecho)
+El usuario respondió «sí a todo»: la tolva rota del otro lado, los nombres por escalón y el inicio sin la crema chorreada.
+- Escalones renombrados: Cogollo (1), Bolsita (5), Paquete (25), Ladrillo (100), Fardo (500). `ECONOMIA.md` actualizado.
+- Modelos en `cosecha-assets/blender/bultos.py`: bolsita de nylon atada (transparente, con cogollos adentro), paquete de papel madera con hilo y sello, ladrillo prensado en cinta de embalar con una esquina rota y fardo de arpillera con tres sogas.
+- `Economy.Bulto(n)` elige el modelo según cuántos lleva el tiro; vale para el jugador, los remates de los empleados y Curri. Lo pesado gira menos y no se entierra al caer.
+- El inicio ya no muestra `Chorreado.png`.
+- Ojo: los modelos nuevos necesitan reconstruir la escena (`SceneBuilder.BuildBatch`) antes de compilar.
+- Build en `Build/Bultos`, capturas en `Capturas/bultos`. 260/260 tests.
+- Falta del punto 3: la segunda tolva (rota, se arregla) cerca de los corrales del fondo, la aspiradora como objeto físico y la animación del tiro.
+
+### 8.5 Mundo, tanda 2: la tolva rota del fondo (12/12, hecho)
+- **Dónde:** al final del camino central, en (0, 24), entre los dos corrales del fondo. El camino de tierra ahora sigue hasta ahí y deja un claro alrededor (`GroundShape.PathMask`).
+- **Rota:** el embudo está vencido hacia un poste partido, abollado y con un agujero de óxido. Faltan tablas, que están tiradas en el pasto, el caño está suelto, salen yuyos secos y tiene un cartón que dice «No anda».
+- **Arreglo:** al lado aparece la tarjeta del cartel («Tolva rota · Arreglala y descargá acá», $2.500 desde el 14/12, E). No está en el mostrador. Al pagar aparece la tolva arreglada con un rebote: tiene una tabla nueva sin pintar, el poste entablillado, un parche remachado, el caño a un tacho y un cartel de «Vendé acá».
+- **Después:** el jugador tira en la que tenga más cerca. Cada peón y Curri eligen la tolva andando más cercana cuando salen a descargar. Los cogollos sueltos van a la boca más cercana.
+- Modelo: `cosecha-assets/blender/tolva_rota.py` → `TolvaRota.fbx`, con las piezas de `club.py`: `Rota`, `Arreglada`, `HopperMouth` y `Frente`. Escena: `SceneBuilder.BuildTolvaFondo` y `Runtime/TolvaFondo.cs`. Lógica pura en `Runtime/Tolvas.cs` (`Cercana`, `FrenteARota`), con 9 tests en `TolvasTests.cs`. Suite: 269/269.
+- De paso: el subtítulo del Gordo se corre arriba de la indicación cuando la tarjeta es alta. Antes tapaba el nombre del cartel del corral con «Te faltan».
+- Build en `Build/Tolva`, capturas en `Capturas/tolva` (`-autoshot-tolva`). En la prueba entró un fardo y la cuadrilla de los corrales del fondo cobró 4 veces ahí.
+- Precio: era $6.000 provisorio; el 14/12, con la economía rehecha, quedó en **$2.500** (ver `ECONOMIA.md`).
+
+### 8.6 Mundo, tanda 3: la aspiradora rota en un banco (12/12, hecho)
+- **Dónde:** en un banco de taller delante del club, del lado opuesto a la tolva, entre la puerta y las macetas. Lo eligió el usuario («junto al mostrador»). Ya no está en el mostrador.
+- **Rota:** sobre un tablón con dos caballetes. Es la misma `Aspiradora.fbx` de la primera persona, acostada de costado, vacía y sin la boquilla, que quedó tirada en el piso. Arriba hay cinta, destornillador, tornillos sueltos, una aceitera, un trapo y una mancha de aceite. Abajo, un cajón con chatarra y un cartón que dice «Se arregla».
+- **Arreglo:** al lado aparece la tarjeta del cartel («Aspiradora rota · El Gordo te la arregla», $300, E). Sin tijeras, dice «Primero comprá las tijeras» y no muestra la E. Si el mostrador también queda al alcance, gana el más cercano. Al pagar, la aspiradora y la boquilla vuelan a la mano achicándose, el cartón desaparece y el banco queda con las herramientas.
+- **El Gordo:** cuando lo próximo que conviene es la aspiradora, en el mostrador te manda al banco («Está en el banco, al costado del club»). `Tienda.Proximo` también mira lo que se compra en el mundo.
+- Modelo: `cosecha-assets/blender/aspi_rota.py` → `AspiradoraRota.fbx`, con las piezas de `club.py`: `Banco`, `Cartel`, `Apoyo`, `Boquilla` y `Frente`. Escena: `SceneBuilder.BuildAspiRota`, que desarma el prefab de la aspiradora para soltar la boquilla, y `Runtime/AspiRotaVista.cs`. Lógica pura en `Runtime/AspiRota.cs`, con 7 tests en `AspiRotaTests.cs`. Suite: 276/276.
+- Trampa: en batch, `Renderer.bounds` no se actualiza después de mover un objeto. Para apoyar cosas, `SceneBuilder.Limites` calcula la caja desde las mallas.
+- Build en `Build/Aspi`, capturas en `Capturas/aspi` (`-autoshot-aspi`, y `aspi_banco` / `aspi_lado` del CaptureTool).
+- Falta: que el usuario opine. Pendiente aparte: rehacer la economía.
+
+### 8.7 Mundo, tanda 4: la animación del tiro a la tolva (13/12, hecho; con esto se cierra el punto 3)
+El usuario escribió «seguí» sin elegir entre esto y rehacer la economía, así que fue esto. Lo que se ve, en tres tiempos:
+- **Salida:** el cogollo (o el bulto) asoma de la boquilla a la mitad de su tamaño, se pasa un 12 % y se asienta en 0,22 s. La boquilla escupe un soplido de aire con dos hojitas, y el retroceso del brazo crece con el bulto.
+- **Vuelo:** durante los primeros 0,6 s va soltando una estela de hojitas (doradas, si el cogollo es dorado). Solo en los tiros del jugador.
+- **Llegada:** se cobra al entrar, como antes, pero el cogollo ya no desaparece de golpe. La tolva se lo traga en 0,14 s achicándolo y bajándolo a la garganta. La tolva se aplasta, se ensancha y rebota con un resorte. Un cogollo suelto se nota poco; un fardo la aplasta mucho más. Con una ráfaga queda hundida «comiendo», y cada golpe empuja menos cuanto más hundida está. Vale para las dos tolvas y también para los remates, Curri y los peones que descargan.
+- Código: lógica pura en `Runtime/Tiro.cs` (`Salida`, `ConEstela`, `TragoEscala`, `TragoAvance`, `Fuerza(n)`, `Escala(x)` y el struct `Resorte`), con 9 tests en `TiroTests.cs`. Suite: 285/285. `Runtime/TolvaGolpe.cs` mete en tiempo de juego la malla `Hopper` del club y el FBX de la tolva del fondo dentro de un pivote apoyado en la base (`Game.ArmarGolpes`). `Fx.Soplido` y `Fx.Estela`. En `LooseBud` se agregaron `mio`, `trago` y `esc` (la escala con la que vuela).
+- Capturas en cámara lenta con `-autoshot-tiro` en `Capturas/tiro`; `lamina_tiro.png` compara la tolva cuadro a cuadro. Build en `Build/Tiro`.
+- Lo que decidió Claude: los tiempos, cuánto se aplasta la tolva y que la estela sea solo del jugador. Falta que el usuario opine.
+
+### 8.8 Economía rehecha (14/12)
+El usuario escribió «seguí con todo lo siguiente» sin decir qué no le cerraba de la economía, así que se rehízo la simulación con lo que el juego tiene hoy y se fijaron los precios pendientes. Detalle en `ECONOMIA.md` (sección «Rehecha el 14/12»).
+- `sim/economia.py` ahora usa las distancias reales de los corrales (12,5 · 20,1 · 27,8 m) y la tolva del fondo (21,3 · 13,7 · 6,7 m), y modela a los 7 empleados como en `Peones.cs`: Curri tira desde donde está, cada peón camina hasta el alcance de su remate y la mejora de ritmo entra entre las compras.
+- La tolva del fondo pasa de $6.000 provisorio a **$2.500** (`Tolvas.Costo`, test actualizado). Con ese precio el bot la arregla en el min 21, apenas abre Abuelo Sigma. Probado de $1.500 a $9.000: no mueve el final, sirve para caminar menos.
+- Duración sin cambios: 29 min el jugador bueno y 42 el lento. Ningún otro precio cambió.
+- Falta: que el usuario diga si algo no le cierra (ritmo, precios o duración). Las palancas están en `ECONOMIA.md`.
+
+### 8.9 Blackjack con el Gordo (14/12; reemplazado por §8.11: la pestaña del mostrador ya no existe)
+- Nueva pestaña **Blackjack** en el mostrador, al lado de Timba. Se abre y se apaga con ella (`Tienda.Visible`).
+- Reglas: un mazo de 52 que se mezcla en cada mano. El Gordo pide hasta 17 y se planta con 17 blando. El blackjack de entrada paga 3 a 2 y, si el Gordo tiene blackjack, perdés enseguida. Se dobla solo con las dos primeras cartas, y no se separa. El retorno da alrededor del 98-99 %, verificado en un test con 40.000 manos.
+- Paño verde con la mano del Gordo (una tapada) y la tuya. Las cartas entran volando una atrás de otra, la tapada se da vuelta y el Gordo saca de a una cada 0,6 s (`Game.BjTick`). El resultado va en una línea al pie del paño. Lo que dice el Gordo, en su globo (`Hud.BjDice`). Los palos se dibujan con Painter2D, porque la fuente no trae ♠♥♦♣.
+- Código: `Runtime/Blackjack.cs` (puro), `Game.Bj*`, `Hud.BlackjackTab`, estilos `.bj-*` y `.carta*` en `Hud.uss`, y `Sfx.Carta` / `BjFin`. `GameState.bj` / `bjNeto` llevan la cuenta.
+- Tests: `BlackjackTests.cs` (16). Suite: 301/301.
+- Build en `Build/Blackjack`, capturas en `Capturas/blackjack` (`-autoshot-bj`).
+
+### 8.10 Mesa del brujo en la casa (14/12, HECHA; falta opinión)
+- Lógica: `Runtime/Brujo.cs` (puro), con los 4 modos: normal ×2 (47,5 %), con ventaja ×1,5 (64,1 %), con desventaja ×3 (30,9 %) y a todo o nada ×18 (5 %). En «a todo o nada» el 20 natural gana aunque el Gordo también saque 20. El empate es de la casa y el retorno va del 90 al 96 %. Tests en `BrujoTests.cs`.
+- La sala sale de Blender (`cosecha-assets/blender/casa.py` → `Casa.fbx`, `GorroBrujo.fbx`, `D20.fbx`): piso de tablas, paredes ciruela con zócalo, techo con vigas, ventana en arco con luna, biblioteca, alfombra redonda, mesa con cuero y costura, bandeja con paño verde, sillón alto, banqueta, apliques y candelabro con velas, bola de cristal, caldero y ramas colgadas. Los empties (Entrada, Salida, Silla, BrujoSpot, Bandeja, Luz_*) dicen dónde va cada cosa. Va abajo del campo (`Casa.Origen` = (0, −40, 2)): no toca el límite del jugador. Adentro se apagan el sol y la niebla, la cámara corta a 25 m y la luz es de 4 puntuales que titilan (`CasaVista`).
+- El brujo es una copia del Gordo con túnica violeta (`M_BrujoTunica`) y gorro cónico colgado de la cabeza (`GorroBrujo.fbx` se importa con `preserveHierarchy`). `Gordo.brujo` lo separa del de afuera: solo habla el que está del lado del jugador (frases `brujo_entra`, `brujo_sienta`, `brujo_quieto` y `Brujo.Frase` después de cada tirada).
+- La puerta del club: «E · Entrar a la casa» con fundido a negro (`Casa.Negro`) y teletransporte. Cerrada hasta que abre la timba («La casa del Gordo · todavía no te invitó»). Con el banco de la aspiradora al lado gana el que mirás. Adentro, «E · Sentarse con el brujo» en la banqueta y «E · Salir al campo» mirando la puerta.
+- Sentado: la cámara baja a 1,18 m, se esconde la mano y abajo queda un panel chico (`UiPanel.Brujo`, `HudBrujo.cs`) con los 4 modos (teclas 1-4), las apuestas de `Timba.Apuestas` (clic tira, Espacio repite), la chance y el resultado. Los d20 caen en la bandeja, suenan al rebotar, y arriba de cada uno queda su número: dorado el que gana, gris el descartado. Desde el 24/12 caen con física de verdad (§8.24).
+- `-autoshot-brujo` hace 13 capturas en `Capturas/brujo`. Build en `Build/Brujo`. Suite 321/321.
+- La puerta de salida, que quedaba oscura, tiene su aplique desde el 24/12 (§8.27).
+- Para después: el gorro tapa un poco las orejas; el Gordo de afuera sigue en el mostrador mientras el brujo está adentro (son dos copias).
+
+### 8.11 Blackjack en 3D en la casa del Gordo (15/12, HECHO; falta opinión)
+Pedido del usuario: «el blackjack estaría bueno que sea 3D y tenga la lógica completa y correcta de blackjack y tengas fichas de casino». Eligió hacerlo en la casa del Gordo y con la plata a la vista: las fichas son tu plata, sin caja para cambiar.
+- **Reglas de casino** (`Runtime/Blackjack.cs`, puro):
+  - Zapato de 6 mazos con carta de corte al 75 % (±8 cartas); se mezcla antes de la ronda siguiente.
+  - El Gordo se planta con 17 blando y espía la carta tapada cuando muestra As o 10.
+  - Seguro 2 a 1 por la mitad de la apuesta; pago parejo si tenés blackjack contra un As.
+  - Blackjack 3 a 2.
+  - Se separan pares del mismo valor (10 con K vale) hasta 4 manos. Los Ases separados reciben una carta y no se vuelven a separar, y 21 en una mano separada no es blackjack.
+  - Se dobla con cualquier par de cartas, también después de separar.
+  - Rendición tardía (devuelve la mitad).
+  - Si todas tus manos se pasaron o te rendiste, el Gordo no saca.
+  - Mesa de $10 a $25.000.
+  - El test de estrategia básica (200.000 rondas) da una ventaja de la casa de entre −1 % y 2 %.
+- **Fichas** (`Fichas` en `Blackjack.cs`): $5, $10, $50, $250, $1.000 y $5.000. La de $5 solo sirve para pagar el 3 a 2 y el seguro; se apuesta desde la de $10.
+- **El ala del blackjack** (`casa.py`):
+  - La sala se estira a la derecha pasando un arco con el cartel «Blackjack».
+  - Mesa de media luna con baranda acolchada y paño impreso: «Blackjack paga 3 a 2», «Seguro paga 2 a 1» y «El Gordo pide con 16 y se planta con 17».
+  - Círculo de apuesta, bandeja de fichas con 6 compartimentos, zapato, descarte, banqueta, lámpara verde colgante, cartel en la pared y aparador con botellas.
+  - Los empties `BJ_*` dicen dónde va cada cosa.
+- **Texturas** (`cosecha-assets/texturas/casino.py`): `Cartas.png` es el atlas de las 52 cartas más el dorso frambuesa con hoja; `Fichas.png` lleva la cara y el canto de cada ficha.
+- **Vista 3D** (`BlackjackVista.cs` + `MesaBJ.cs` puro):
+  - Las mallas de cartas y fichas se hacen en código.
+  - Las cartas salen del zapato de a una (0,2 s), vuelan y se dan vuelta. La tapada se da vuelta en su lugar, la del doble va atravesada y al terminar van al descarte.
+  - Las fichas se calculan cada cuadro a partir del estado:
+    - tu plata en pilas a la izquierda (hasta 20 por valor);
+    - lo armado en el círculo;
+    - apuesta, doble, premio y seguro por mano;
+    - la bandeja del Gordo.
+  - Lo que perdés vuela a la bandeja; lo que ganás sale de la bandeja y, después de 1,6 s, vuelve a tus pilas.
+  - Cartas un 25 % más grandes que las reales para que se lean sentado.
+- **El Gordo atiende las dos mesas** (hasta el 23/12; desde §8.22 cada mesa tiene su dueño): al sentarte en la otra, un fundido lo cambiaba de lugar. Detrás del blackjack queda a la altura del sillón (no tiene piernas). Frases nuevas `bj_sienta`.
+- **Jugar**: «E · Sentarse a la mesa de blackjack» (`UiPanel.Blackjack`).
+  - Al apostar: teclas 1-5 ponen fichas ($10 … $5.000), Borrar las saca y Espacio reparte (sin fichas, repite la última).
+  - Con el seguro: 1 sí, 2 no.
+  - Jugando: 1 pedir, 2 plantarse, 3 doblar, 4 separar, 5 rendirse.
+  - E te levanta, pero no en mitad de una mano: ahí Esc pausa.
+  - El Gordo juega cuando las cartas quedaron quietas.
+- **Interfaz** (`HudBlackjack.cs`):
+  - Panel chico abajo con lo que se puede hacer en cada momento y la tarjeta de pino con el resultado.
+  - Píldoras en la mesa: puntos de cada mano (celeste la activa, dorado si ganó, rosa si perdió), los del Gordo en violeta y lo apostado en el círculo.
+  - Sentado a la mesa, el subtítulo del Gordo va arriba.
+  - El globo del Gordo ya no se corta arriba.
+- La pestaña Blackjack del mostrador se sacó (`Tienda`: Herramientas, Razas, Venta, Timba).
+- **Tests**: `BlackjackTests` y `MesaBJTests` (layout y recortes de textura). Suite 345/345.
+- **Capturas**: `-autoshot-bj` saca 17 capturas en `Capturas/blackjack3d` con cartas cargadas: reparto, Gordo que se pasa, separar con doble, seguro que salva, blackjack, de costado y vuelta al brujo. Build en `Build/Blackjack3D`.
+- La banqueta del Gordo detrás de la mesa se hizo el 24/12 (§8.27).
+
+### 8.12 Opinión del 15/12 y lo que sigue
+Sobre la casa, el usuario dijo: «me encantó». Pidió tres cosas:
+- ver bien las cartas;
+- un tope más alto;
+- dados de verdad para el brujo: un d20 con las 20 caras numeradas, tirado con física y visto de arriba. **Hecho el 24/12, ver §8.24.**
+
+**Hecho el 15/12:**
+- Mesa de $10 a **$100.000**, con la ficha nueva de **$25.000** en frambuesa (tecla 6).
+- La bandeja del Gordo tiene 7 compartimentos (`casa.py`), y el atlas `Fichas.png` pasa a 3584×640 (`casino.py`).
+- **Tab** pone la vista de arriba: la cámara se para sobre tu lado del paño y mira casi a pique (`MesaBJ.Arriba*`, `PlayerController.arriba`, `Game.BjArribaTick`). Otra vez Tab vuelve a la vista sentada.
+- Se arregló el bug que no dejaba ver la séptima ficha: `Array.Clear(…, 6)` estaba fijo.
+- Tests: 345/345.
+- Capturas `bj_5b_arriba` y `bj_9b_separadas_arriba` en `Capturas/blackjack3d`.
+- Exe: `Build/Blackjack3D`.
+
+**Lo que sigue (decidido el 15/12, ver `PROGRESION.md`):**
+- Llenar el pozo de después de la aspiradora con las cuatro líneas: manguera y aspersores, bici y cuatriciclo, cotorras y gomera, caño de vacío y dron.
+- Metas a la vista: la deuda con el Gordo en cuotas, más encargos.
+- La cueva se abre al terminar la chacra y reemplaza a «la quebrada».
+- El nivel 3 (tu propio club) queda para más adelante.
+
+### 8.13 Tanda 1 de PROGRESION.md: manguera y aspersores (15/12)
+Qué hay:
+- **La canilla**: está al lado del corral 1, mirando a la tolva (`Riego.Canilla`). Tiene el rollo de manguera colgado y la pistola en el gancho. Con E comprás la manguera ($150, pide las tijeras). Después de comprarla, el rollo y la pistola desaparecen.
+- **La manguera en la mano**: es una pistola de riego verde con dial amarillo y usa la misma empuñadura que la aspiradora. GripFit las acomoda a las dos con `Pistola()`.
+  - Con 2 o la rueda del mouse la sacás.
+  - Con 1, la rueda o el clic derecho la guardás.
+  - Mientras está afuera no cosechás ni tirás a la tolva.
+  - Con el clic izquierdo o F sale el chorro. Moja las plantas que agarra la mira, hasta 7 m: cada una rebrota al doble durante un minuto y medio (eran 20 s hasta el 23/12, §8.22). Al pie le queda un charco oscuro y su anillo se pone celeste.
+  - Salpica donde pega el chorro y tiene un siseo propio en loop.
+- **El aspersor**: se compra con R en el cartel del corral. La tarjeta suma el renglón «R · Aspersor $X». Cuesta $150 × 3^corral y pide la manguera y el corral abierto.
+  - Aparece en el medio del corral con un saltito.
+  - Gira a los golpecitos y tira un chorro que barre. Ese corral rebrota ×4/3 para siempre.
+  - El cartel avisa «Con aspersor · rebrota más rápido».
+- **El Gordo** recomienda la manguera («cuelga de la canilla») y los aspersores («se pide con R en el cartel»).
+
+Dónde está el código y los modelos:
+- Modelos:
+  - `herramientas.py` → `build_manguera` (`Manguera.fbx`);
+  - `riego.py` → `Canilla.fbx` y `Aspersor.fbx`.
+- Código:
+  - lógica y vistas: `Riego.cs`, `RiegoVista.cs`;
+  - jugador y mano: `Game.RiegoTick`/`SacarManguera`, ViewModel (`manguera`);
+  - efectos: `Fx.Chorro`/`Salpicar`/`Rociar`, `Sfx.SetAgua`;
+  - planta: `PlantField.Mojar`/`CharcoTick`.
+
+Verificación:
+- 358 tests, entre ellos 13 nuevos en `RiegoTests`.
+- Capturas con `-autoshot-riego` en `Capturas/riego` (16 capturas).
+- El exe está en `Build/Riego`.
+
+Falta la opinión del usuario. La tanda 2 (bici y cuatriciclo) quedó postergada a pedido del usuario; se siguió con la 3.
+
+
+### 8.14 Tanda 3 de PROGRESION.md: cotorras y gomera (15/12)
+La bici y el cuatriciclo se saltearon a pedido del usuario. Sin ellos, el sim (`sim/cosas.py`) da:
+- Jugador bueno: fin a los 27 min y la gomera a los 14:37.
+- Jugador lento: fin a los 41,7 min.
+
+**Las cotorras** (`cotorras.py`) son verdes con pecho gris, como las de acá. Tienen la cabeza y las alas sueltas para animarlas.
+- **Cuándo vienen**:
+  - Aparecen cuando abrís Mandarina, el corral 2.
+  - La primera bandada llega a los 25 s; después, cada 70 a 110 s.
+  - Son 5 y eligen un corral con 3 plantas maduras o más. Cuantas más maduras tiene un corral, más chance de que lo elijan.
+  - Avisan con un cartel («Cotorras en Mandarina Tóxica…») y el Gordo las comenta.
+- **Qué hacen**:
+  - Llegan volando del monte en arco y cada una se posa arriba de una planta distinta.
+  - Picotean 6,5 s y se comen la planta: queda en cero y, si era dorada, pierde el dorado. Después saltan a otra.
+  - Si pasás a menos de 3 m, la cotorra se corre a la planta libre más lejos tuya y empieza de nuevo.
+  - A los 30 s se van solas, o antes si se quedan sin comida.
+- **La gomera** cuesta $1.500 en el mostrador. Aparece cuando abrís Mandarina.
+  - Se saca con 3 o con la rueda. El 1, la rueda o el clic derecho la guardan.
+  - Se estira manteniendo el clic o F: la bolsa viene hacia la cara, la mano apunta y tiembla al tope.
+  - Al soltar sale la piedra, que cae con gravedad (14 a 34 m/s según cuánto estiraste). La bolsa se pasa y rebota.
+  - Recarga en 0,35 s.
+- **La pedrada**:
+  - Si le das a una cotorra, da una vuelta en el aire, suelta una pluma y se va toda la bandada. Tardan 35 s más en volver.
+  - Si la piedra cae a menos de 1,8 m de una cotorra, también se van, pero sin pluma.
+  - La pluma baja hamacándose y en el piso brilla y gira. Se levanta pasando por arriba y paga 12 × el valor de tu mejor raza, con el tostado. Dura 45 s.
+- **El HUD**: tiene una pista mientras usás la gomera («Mantené el clic para estirar · 1 guarda la gomera»). En controles aparece «Manguera · gomera · volver: 2 3 1».
+- **El Gordo** tiene líneas nuevas para cuando llegan las cotorras (con y sin gomera), para la gomera y para la pluma.
+- **El estado** cuenta comidas, piedras, pedradas, espantadas y plumas.
+
+Dónde está el código y los modelos:
+- Modelos: `cotorras.py` → `Cotorra.fbx`, `Pluma.fbx` y `Gomera.fbx`.
+- Lógica pura:
+  - `Cotorras.cs`: `Cotorras`, `Gomera`, `Extras`, `BandadaReloj`.
+  - `Extras` maneja lo que tenés en la mano: nada, manguera o gomera.
+- Vista: `CotorrasVista.cs`.
+- Juego:
+  - `Game.CotorrasTick`, `GomeraTick`, `Pedrada`, `LevantarPluma`, `Sacar(Extra)`.
+  - La manguera pasó al mismo sistema de `Extra`.
+- La mano en primera persona:
+  - ViewModel (`gomera`). Las gomas son dos LineRenderer atados a las puntas de la malla de la bolsa.
+  - `GripFit` (`GomeraGrip`/`GomeraEuler`).
+- Sonido: `Sfx.Cotorras`, `Picotazo`, `Estirar`, `Gomera`, `Piedra`, `Pedrada`, `Pluma`.
+
+Verificación:
+- 375 tests, entre ellos 17 nuevos en `CotorrasTests`.
+- Capturas con `-autoshot-cotorras` en `Capturas/cotorras` (14 capturas). La piedra pega de verdad, no es forzada.
+- El exe está en `Build/Cotorras`.
+
+Falta la opinión del usuario. Sigue la tanda 4: caño de vacío y dron.
+
+### 8.15 Tanda 4 de PROGRESION.md: caño de vacío y dron (15/12)
+Los precios son los del sim y no se tocó la economía: el caño cuesta $9.000 y el dron, $9.000.
+
+**El caño de vacío** (`cano_dron.py` → `Boca.fbx`, `Arco.fbx`, `CanoPico.fbx`):
+- **Cuándo y dónde se compra**:
+  - En el mostrador, cuando abrís el cuarto corral (Cof Cof Frutilla).
+  - Aparece una **boca** en cada corral abierto, y en los que abrís después.
+- **Cómo es la boca**:
+  - Un embudo galvanizado con el labio rojo, contra la tranquera, del lado del fondo. El cartel queda del lado del club.
+  - Detrás sube el caño por un poste de madera.
+- **Por dónde va el caño**:
+  - De cada boca sale un ramal que cruza al medio del camino.
+  - El tronco corre colgado a 3,4 m de unos arcos en los pasillos entre corrales.
+  - Dobla 2,4 m antes del club y baja con una campana de goma sobre la tolva del club.
+  - El caño es una malla hecha en Unity (`Tubo.Malla`), con codos redondeados y cuplas cada 2,6 m.
+- **Cómo se usa**:
+  - Le tirás con el clic derecho como a una tolva y cobrás en el acto. La indicación dice «Tirá al caño».
+  - El embudo se aplasta, suena un chupón y un **bulto** viaja por el caño a 15 m/s. Tarda unos 2 s.
+  - Al llegar, la tolva del club se aplasta y larga hojitas.
+  - Los tiros seguidos viajan en el mismo bulto, que engorda.
+- **Quién lo usa**: solo vos y el dron. Los empleados siguen con las tolvas, así no cambia la economía del sim.
+- **Los arcos**: se sacó el que iba en el tramo hacia la tolva, porque tapaba el mostrador.
+
+**El dron** (`Dron.fbx`):
+- **Cómo es**: casco crema y frambuesa, cuatro hélices con aro, cúpula con cámara y una garra de tres dedos colgada de un cable.
+- **Qué hace**:
+  - Sigue duplicando el ritmo de los empleados.
+  - Desde ahora se ve: sale de arriba del club y da vueltas a 4,6 m sobre los corrales abiertos.
+  - Cuando un cogollo o un ladrillo de Curri queda quieto 3 s en el pasto, a más de 4 m tuyo, va a buscarlo:
+    1. Viaja alto.
+    2. Se para a 1,8 m encima.
+    3. Baja la garra con el cable.
+    4. Engancha.
+    5. Sube.
+    6. Lo suelta 1,5 m arriba de la boca más cercana (una tolva o el caño).
+  - No toca el canasto que un peón tiene apoyado para el remate.
+- **Cómo se mueve**: se inclina para donde acelera, las hélices giran y la garra se hamaca y se cierra cuando lleva algo.
+- **Sonido**: zumba según la distancia.
+- **El Gordo** tiene dos líneas para el caño y dos para el dron.
+- **El mostrador**: entró a la demo, porque ya tiene modelo.
+
+Dónde está el código:
+- Lógica pura:
+  - `Cano.cs`: `Cano` (lugares, tronco, ramal, ruta y arcos) y `Tubo` (redondear, largo, punto a distancia, malla).
+  - `Dron.cs`: `Dron` (elegir, volar, ronda, inclinación) y `DronPiloto` (fases Ronda, Va, Baja, Sube, Lleva y Suelta).
+- Vistas: `CanoVista.cs`, `DronVista.cs`.
+- Juego:
+  - `Game.HopPara` es la boca más cercana para tus tiros e incluye las del caño.
+  - `LooseBud` tiene flags nuevos: `boca`, `dron`, `quieto`.
+  - Métodos nuevos: `DronBuscar`, `DestinoDron`, `DronEngancha`, `DronSuelta` y `SoltarSuelto` (para las capturas).
+- Sonido: `Sfx.Chupon`, `CanoLlega`, `Enganche` y el loop `SetDron`.
+- El estado cuenta `canos` y `dronados`.
+- Materiales: `M_Cano`, `M_CanoPintura`, `M_CanoMadera`, `M_DronCasco`, `M_DronLuz`, `M_DronCable`.
+
+Verificación:
+- 394 tests, entre ellos 19 nuevos en `CanoDronTests`. Se cambió el de la tienda, porque el dron ya entra.
+- Capturas con `-autoshot-cano` en `Capturas/cano`:
+  - 4 tiros por el caño.
+  - El bulto se ve en el tronco.
+  - El dron juntó 3 cogollos tirados; metió 2 por el caño y 1 en la tolva.
+- Las rutas `-autoshot-tiro` y `-autoshot-tolva` siguen dando bien.
+- El exe está en `Build/Cano`.
+
+Falta la opinión del usuario. Sigue la tanda 5: cuotas de la deuda y encargos del Gordo.
+
+### 8.16 Tanda 5 de PROGRESION.md: cuotas de la deuda y encargos del Gordo (15/12, HECHA; falta opinión)
+El usuario eligió: la última cuota cierra la chacra (la quebrada salió de la tienda), las cuotas dan historia y un adorno, y los encargos tienen una multa chica. Los textos son de trabajo hasta que el usuario escriba la historia.
+
+**La deuda** (`Deuda.cs`, pizarrón de `deuda.py` → `Pizarron.fbx` y `Recibo.fbx`):
+- **Cuánto y en cuántas cuotas**: $750.000 en 8 cuotas: $100 · $200 · $350 · $700 · $2.000 · $8.000 · $30.000 · $708.650. Con el jugador bueno, el sim las da cada 3 min, más o menos.
+- **Dónde se paga**: en el mostrador, en la sección «La deuda», que está arriba de todo en Herramientas.
+- **Qué no cambia**: la cuota no entra en lo que recomienda el Gordo como «lo próximo», que sigue siendo una compra. No tiene plazo.
+- **En el HUD**: debajo del tanque va la píldora «Cuota 3 de 8», con una barra celeste que se llena con tu plata y el monto en chocolate. Si hay multa, el monto se pone rojo.
+- **El pizarrón de la deuda**:
+  - Está parado al costado del banco de la aspiradora, girado hacia el camino.
+  - Arriba dice «Deuda» en tiza y tiene 8 lugares numerados.
+  - Cada cuota pagada clava un recibo con el sello rojo y la chinche: entra grande y se bambolea.
+- **Qué pasa al pagar**: el texto de la cuota sale en el aviso y el Gordo dice una línea (categoría «cuota»).
+- **La última cuota** marca `won`, corta los encargos y muestra «Fin de la chacra». La cueva queda para la tanda 6.
+
+**Los encargos** (`Encargos.cs`):
+- **Cuándo aparecen**: el primero al minuto de tener la aspiradora. Después, uno cada 2 min, contados desde que termina el anterior.
+- **Qué piden**: una raza abierta al azar (no repite la anterior, salvo que haya una sola).
+- **Cuánto piden**:
+  - Lo que juntás en 40 s a tu ritmo, medido como media exponencial de 90 s, redondeado a 5.
+  - Como mínimo, 10.
+  - Nunca más del 60 % de lo que da ese corral en el plazo.
+- **Plazo**: 2 min. En la casa, el reloj se frena.
+- **Qué cuenta**: los cogollos de esa raza que tirás vos a una tolva o al caño, y los que mete el dron. Los de los peones no cuentan. En un tiro mezclado, cuentan solo los de la raza pedida.
+- **Qué pagan**: un premio de 1,5 veces lo que vale lo pedido en la tolva, arriba de lo que cobrás ahí.
+- **Si se vence**: la mitad del premio se suma a la cuota en curso, o sea que la deuda crece. No te saca plata.
+- **En el HUD**: debajo de la cuota va la foto de la raza, «Traeme 30 de Zorrino Default», 12/30 con una barra verde y el reloj, que se pone rojo en los últimos 20 s.
+- **El aviso**: el Gordo lo grita y suena una campanita. Hay sonidos distintos para el cumplido y para el vencido, y el Gordo tiene líneas en «encargo_bien» y «encargo_mal».
+
+**Calibración**: en el sim, solo las cuotas alargaban el juego a 31,7-32 min (bueno) y a 47,5-48,7 (lento). Con los encargos (+20 % de ingreso) vuelve a 28,0-28,2 y 42,8-43,5. La capa de cuotas y encargos del sim no está en `economia.py`: es un script aparte, igual que el ajuste de la multa con el ritmo propio.
+
+**Pruebas**: `DeudaEncargosTests.cs` (20 tests) y dos tests viejos ajustados (la quebrada). En total, 413/413. La ruta de capturas es `-autoshot-deuda` (`Capturas/deuda`, `resumen.png`). Dio: un encargo de 30 cumplido (+$45), uno vencido (multa de $68 sobre un premio de $135) y las 8 cuotas pagadas. La ruta `-autoshot-tiro` sigue bien. El exe está en `Build/Deuda`.
+
+### 8.17 Tanda 6 de PROGRESION.md: la cueva, greybox y montacargas (16/12, HECHA; falta opinión)
+El usuario eligió: la cueva va en la misma escena, abajo de la chacra, y el montacargas baja de verdad. Hay moho (para la tanda 4 de la cueva), el capítulo entra en la demo y el NPC lo escribe él después.
+
+**Cómo se entra:**
+- Al costado del club, en (-7,4, -13,5), hay una trampilla de dos tapas con un castillete de mina encima: patas en A y rueda de rayos.
+- Tiene candado hasta pagar la última cuota (`Deuda.Saldada`). Al saldar la deuda, el aviso dice que la trampilla ya no tiene candado.
+- Sin usar, la jaula queda guardada 3 m abajo, con las tapas cerradas: no se ve.
+- Con una sola E, la jaula sube, las tapas se abren, te subís y baja. Si te alejás más de 3,5 m, se vuelve a guardar.
+- Abajo, E junto a la jaula para subir. Si la dejaste arriba, la misma E la llama.
+
+**El montacargas** (`Cueva.cs`, lógica pura con tests):
+- Baja 60 m en 6 s, con aceleración y frenada (velocidad máxima 15 m/s), más 0,45 s para acomodarte en el centro.
+- Mientras viajás, mirás para todos lados pero no caminás.
+- Las tapas están abiertas solo mientras la jaula pasa por la boca, en sus primeros 6 m.
+- Al llegar suena la campana.
+
+**La cueva** (`cueva.py` → `Cueva.fbx`, `Montacargas.fbx`, `Trampilla.fbx`):
+- El pozo tiene entibado de madera: dos guías y un anillo octogonal cada 4 m, que pasan rápido al bajar. Tiene 5 focos.
+- Abajo está la parada, con su foco y el cartel «Nivel 1».
+- Después vienen un paso y una sala grande con 15 macetas vacías en 3 grupos, cada grupo bajo una lámpara de sodio colgante.
+- Hay estalactitas y estalagmitas redondeadas, raíces que cuelgan, 12 grupos de hongos celestes que brillan y un rincón con cajones donde va a ir la casa.
+- En Unity, la roca y el piso se cortan en trozos de 6 m por el límite de luces por objeto. Ese límite pasó de 4 a 8 en `PC_RPAsset`. Hay 15 luces puntuales, apagadas en la superficie.
+
+**La luz al bajar** (`Cueva.Hundido`):
+- Entre la boca y los 14 m bajan el sol, el ambiente y la distancia de dibujado, y entra una niebla azul oscura.
+- Abajo el fondo es color liso.
+- Al subir vuelve todo.
+- Abajo suenan gotas con eco.
+
+**Abajo no anda lo de la superficie**: `Abajo = EnCasa || EnCueva || Montado` apaga tolvas, tienda, cotorras, encargos, el Gordo y el dron.
+
+**Pruebas**: `CuevaTests.cs` (15 tests); en total, 428/428. La ruta de capturas es `-autoshot-cueva` (`Capturas/cueva`, 18 tomas). Dio:
+- subido a los 1,7 s y llegada abajo a los 8,2 s;
+- al subir otra vez, el sol vuelve a 1,65;
+- alejado, la jaula queda guardada y las tapas cerradas.
+
+El exe está en `Build/Cueva`.
+
+**Lo que sigue en la cueva** (CAPITULO2): 2 macetas con lámparas y rebrote por luz · 3 el montacargas como tolva · 4 humedad, moho y ventiladores · 5 casa, cama y NPC (la historia la escribe el usuario).
+
+### 8.18 La cueva, tandas 2 y 3: macetas con lámparas y montacargas que vende (16/12)
+
+Decisiones del usuario (16/12): la raza se elige por grupo; la meta de abajo es abrir los niveles 2 y 3; las compras van en un tablero eléctrico abajo; las tandas 2 y 3 van juntas.
+
+**Las macetas** (`Macetas.cs`, lógica pura con tests):
+- Hay 15 macetas en 3 grupos de 5. Cada grupo tiene su lámpara; sin lámpara, abajo no crece nada.
+- La lámpara tiene 3 niveles: sodio (rebrote como arriba), LED de cultivo (×2 y +1 cogollo por planta) y sol de bolsillo (×3,5 y +2).
+- Cada grupo cultiva una de las razas abiertas, que se elige en el tablero y se puede cambiar. Al cambiarla, la planta arranca de cero. La primera lámpara pone la mejor raza abierta.
+- Los grupos se prenden en orden.
+- La luz se ve: sodio naranja, LED lila y sol blanco cálido, cada una con su intensidad y alcance. Las bombitas brillan y las palancas del tablero se levantan cuando su grupo tiene lámpara.
+
+**El tablero** (`cueva.py`: caja verde con la puerta abierta, 3 palancas, pilotos y fusibles; al lado de la parada):
+- Se abre con E y usa el menú crema del mostrador en modo «Tablero», sin pestañas.
+- Tiene dos secciones. «Lámparas»: por grupo, los pips del nivel, las 6 razas como fichas (las cerradas, apagadas) y la compra. «Montacargas»: la capacidad de la jaula y «Abrir el nivel 2» (se ve, pero dice «Próxima tanda»).
+- Cuando exista el NPC, el tablero pasa a ser su tienda.
+
+**El montacargas como tolva**:
+- Abajo se cosecha con la aspiradora como arriba y se tira a la jaula. Los cogollos entran a la carga (`Carga`) y en la jaula se apilan ladrillos.
+- R junto a la jaula la manda arriba sola (no con vos arriba). Llega, vende, avisa «El montacargas vendió n cogollos arriba: +$v» y vuelve.
+- Capacidad 40 → 120 → 300 → 800 cogollos por viaje.
+
+**Precios (provisorios, sin pasar por el sim)**:
+- Lámparas: grupo 1 $60.000 / $400.000 / $2.000.000; grupo 2 $120.000 / $700.000 / $3.000.000; grupo 3 $240.000 / $1.100.000 / $4.500.000.
+- Jaula: $150.000 / $600.000 / $2.000.000.
+- Niveles 2 y 3: $12.000.000 y $40.000.000 (todavía no se pueden comprar).
+
+**Arreglos de paso**: el globo del Gordo ya no queda colgado al bajar; el botón de precio se ensancha para los millones; en el modo tablero no aparece la tecla Tab.
+
+**Pruebas**: `MacetasTests.cs` (13 tests); en total, 441/441. La ruta de capturas es `-autoshot-macetas` (`Capturas/macetas`, 16 tomas, resumen en `resumen.png`). Dio:
+- primera lámpara: raza 5 y 5 plantas activas; con las tres, 15;
+- aspiró 25 cogollos, tiró 55 a la jaula ($31.888), la mandó, cobró $31.888 y la jaula volvió.
+
+El exe está en `Build/Macetas2`. El primero (`Build/Macetas`) tenía un bug: la casa del brujo está a -40 m y por altura contaba como cueva, así que la E no te sacaba de la casa. `Cueva.Dentro` ahora excluye la casa (test `La_casa_del_brujo_no_cuenta_como_cueva`, 442 tests).
+
+**Lo que sigue en la cueva**: 4 humedad, moho y ventiladores · 5 casa, cama y NPC (la historia la escribe el usuario) · construir los niveles 2 y 3.
+
+### 8.19 La cueva, tanda 4: humedad, moho y ventilación (16/12)
+
+Decisiones del usuario (16/12, las tres recomendadas):
+- El moho no mata: parte de los cogollos sale con moho y vale la mitad.
+- Se combate con un ventilador por grupo, que después se mejora a extractor.
+- Los cogollos con moho se venden igual, a la mitad.
+
+**La humedad** (`Humedad.cs`, lógica pura con tests):
+- Cada grupo tiene su medidor (`GameState.humedad`). Sube mientras el grupo tiene lámpara y raza, y seca según la ventilación.
+- El medidor tiende a un equilibrio = sube[lámpara] / seca[ventilación]. Se calcula con la fórmula exacta, así un paso de 200 s da lo mismo que 400 de 0,5 s (pensado para la cama de la tanda 5). Corre aunque estés arriba.
+- Valores: sube 0,004 / 0,006 / 0,009 por segundo (sodio / LED / sol); seca 0,005 / 0,012 / 0,03 (sin nada / ventilador / extractor).
+- Cada lámpara nueva pide mejor ventilación:
+  - sodio sin nada tiende al 80 % y pasa el umbral recién a los ~4½ min;
+  - con ventilador, el sodio queda en 33 % y el LED en 50 %, pero el sol en 75 %;
+  - con extractor, el sol queda en 30 %.
+- Umbral: 60 %. Pasado el umbral, cada cogollo que madura sale con moho con probabilidad 0,6 × (h − 0,6) / 0,4, hasta 6 de cada 10. La planta madura sin cosechar se sigue mohoseando de a uno (con el medidor lleno, en unos 40 s).
+- El cogollo dorado nunca sale con moho.
+- Al comprar una lámpara que deja el grupo pasado del umbral, un aviso dice que ventiles.
+
+**El moho en el juego**:
+- En la planta, el cogollo con moho se ve gris ceniza (material `M_BudMoho`) y larga esporas que suben lento (`Fx.Espora`).
+- Al cosecharlo sale una nube de esporas. La primera vez, un aviso explica que vale la mitad y que en el tablero hay ventiladores.
+- En el tanque los cogollos con moho se cuentan aparte, como los dorados (`GameState.moho`, `Humedad.Acotar`). En cada tiro salen al azar y valen ×0,5.
+- Un paquete con más de la mitad mohosa se ve gris. La jaula y la tolva pagan con `Humedad.Valor`.
+
+**La ventilación** (`ventilacion.py` → `Ventilacion.fbx`):
+- Ventilador de pie verde agua con jaula de alambre, y extractor galvanizado en un caballete amarillo con caño corrugado que sube a la roca. Las aspas son piezas sueltas y giran sobre el eje que da el empty de frente.
+- `CuevaVista.ArmarVentilacion` lo ubica al arrancar, al costado de su grupo. Prueba 24 direcciones con rayos y elige la que tiene aire alrededor sin quedar en el medio del paso. Lo gira para que sople a las macetas y le pone un choque.
+- Se prende el modelo que compraste y las aspas arrancan y frenan de a poco.
+
+**El HUD**:
+- En la cueva, una píldora «Humedad» en la columna izquierda, con un renglón por grupo prendido: barra con la raya del umbral y porcentaje. Pasado el umbral la barra se pone gris moho y dice «moho».
+- En el tablero hay una sección nueva, «Ventilación»: una tarjeta por grupo con el efecto («la humedad va a 80 % → 33 %»), el medidor y la compra. El Gordo del tablero avisa qué grupo está pasado.
+
+**Precios (provisorios)**: ventilador / extractor: grupo 1 $90.000 / $600.000; grupo 2 $160.000 / $950.000; grupo 3 $300.000 / $1.500.000.
+
+**Pruebas**: `HumedadTests.cs` (18 tests); en total, 460/460. La ruta de capturas es `-autoshot-humedad` (`Capturas/humedad`, 9 tomas, resumen en `resumen.png`). Dio:
+- humedad 42 / 78 / 97 %, con 28 a 30 cogollos con moho en las plantas;
+- con ventilación 1 / 1 / 2, los equilibrios quedan en 0,33 / 0,50 / 0,30;
+- del grupo del sol se aspiraron 30 cogollos, entre 17 y 20 con moho; se tiraron los 30 a la jaula.
+
+El exe está en `Build/Humedad`.
+
+**Lo que sigue en la cueva**: 5 casa, cama y NPC (la historia la escribe el usuario) · construir los niveles 2 y 3 · pasar los precios de abajo por el sim.
+
+### 8.20 La cueva, tanda 5: el rancho, la cama y los pedidos del pizarrón (16/12)
+
+Decisiones del usuario (16/12, las tres recomendadas):
+- Casa y cama ya, NPC después. Los pedidos van en un pizarrón del rancho, que después pasa a ser el mostrador del NPC.
+- Dormir pasa una noche fija (5 min de juego de una vez), con fundido a negro.
+- Los pedidos vencen por noches dormidas, no por minutos.
+
+**El rancho** (`rancho.py` → `Rancho.fbx`):
+- Un rancho de tablas gastadas, con algunas tablas pintadas y techo de chapa (una chapa oxidada, con una cubierta y ladrillos encima).
+- Adentro: catre de hierro con frazada a rayas, mesa con mate, termo, radio y vela, estante, cajón, banqueta y felpudo, y una bombita colgada.
+- Afuera: el pizarrón verde a la derecha de la puerta, y un farol colgado del alero que lo alumbra y deja ver el rancho desde la galería.
+- `cueva.py` busca el lugar con rayos: un rincón con lugar para el rancho, lejos de las macetas y de la sala del montacargas. Se ensanchó el rincón y se sacaron los cajones viejos. Quedó al fondo, mirando a la galería.
+- La "Casa" del juego ya era la del brujo, así que en el código esta se llama Rancho (`Rancho`, `RanchoVista`, `HudRancho`).
+
+**Los pedidos** (`Rancho.cs`, lógica pura con tests):
+- El pizarrón se abre cuando hay un grupo de macetas prendido. El primer pedido llega solo, con aviso y campanita. Los demás llegan a la mañana: uno por vez.
+- Pide una raza de las que tenés prendidas abajo (no repite la anterior si hay otra). Cantidad: lo que dan 2 cosechas de un grupo con la mejor lámpara que tengas, redondeado a 5, mínimo 10.
+- Cuenta cada cogollo de esa raza que tirás a la jaula, sin moho (los cogollos con moho no cuentan). Se ve en la píldora «Pedido» del HUD, en el pizarrón y en el cartel frente al pizarrón.
+- Al completarlo paga aparte de la jaula 1,5 × la cantidad × el valor del cogollo de esa raza (provisorio).
+- Plazo de 2 noches. Si vence, se borra sin multa y a la mañana hay otro.
+
+**La cama**:
+- Parado al lado de la cama, E: «Dormir hasta mañana». Fundido a negro con «Pasa la noche en el rancho», y a la mañana aparecés en la puerta mirando a la galería.
+- La noche son 300 s de juego en pasos de 1 s (`PlantField.Adelantar`): las plantas de arriba y de abajo crecen y la humedad sube con sus reglas. Si te dormís con lámparas fuertes sin ventilar, a la mañana hay moho.
+- Guarda la partida. Un aviso cuenta qué maduró y cuánto moho hay. Los peones, las cotorras y la deuda de arriba no avanzan con la noche.
+
+**Pruebas**: `RanchoTests.cs` (15 tests); en total, 475/475. La ruta de capturas es `-autoshot-rancho` (`Capturas/rancho`, 9 tomas, resumen en `resumen.png`). Dio:
+- primer pedido «50 de Volver al Mono», con premio $43.484;
+- cada vuelta de aspirar y tirar suma 4, y la última completa el pedido;
+- la primera noche maduraron 6 macetas, con 25 cogollos con moho, y trajo un pedido nuevo;
+- dos noches después ese pedido venció y llegó otro.
+
+El exe está en `Build/Rancho`.
+
+**Lo que sigue en la cueva**: el NPC (cuando el usuario escriba su historia; el pizarrón ya está donde iría su mostrador) · construir los niveles 2 y 3 · pasar los precios de abajo y el premio de los pedidos por el sim.
+
+### 8.21 Arreglo del agarre: cogollos que quedaban en el piso (23/12)
+
+Lo que reportó el usuario: con el corte justo, y en general, el agarre flaqueaba y quedaban cogollos en el piso, con la aspiradora y con las otras herramientas.
+
+**Lo que medí antes de tocar nada** (`-autoshot-agarre`, Build/Agarre0):
+- Aspiradora con corte justo: los 2 cogollos de cada corte al piso, siempre. El corte justo corta al soltar el botón, y la aspiradora solo atraía lo cortado mientras estaba apretado.
+- Levantar del pasto: con la mano y las tijeras, nada; con la aspiradora, nada de lo que está a los pies (solo atraía lo que estaba en la mira).
+- Además, en el código: lo cortado con la mano o las tijeras que en 3 s no llegaba (trabado contra el club o el mostrador) se caía; a pocos cuadros por segundo un cogollo podía saltar por encima de la boca; y con el tanque lleno, un cogollo del pasto que llegaba a la boca se borraba sin contarse.
+
+**El arreglo** (`Agarre.cs`, lógica pura con tests; aplicado en `Game.cs`):
+- Lo que cortás viene siempre a vos, con cualquier herramienta, aunque sueltes el botón o te des vuelta. Si en 2,5 s no llegó, entra igual. No rebota contra el club mientras viene.
+- Del pasto: apretando el botón, lo que está a menos de 1,6 m de tus pies viene aunque no lo mires; de más lejos hay que apuntarle, como antes.
+- Entra si en el cuadro pasó por la boca, no solo si terminó adentro.
+- Con el tanque lleno, lo del pasto no entra ni se borra: queda ahí.
+
+**Después del arreglo** (Build/Agarre): en las 16 pruebas de corte (mano, tijeras, aspiradora y motoaspiradora con rinde, normal y justo, quieto, soltando enseguida y dándose vuelta) entraron al tanque todos los cogollos. Del pasto: a los pies 6 de 6 con las tres herramientas; adelante, 6 de 6 con la aspiradora y 5 de 6 con la mano o las tijeras (el más lejano quedó fuera de su alcance). `AgarreTests.cs` (7 tests); en total, 482/482.
+
+### 8.22 Tres pedidos del 23/12: zona del empleado, dos personas en la casa y manguera más larga
+
+**La zona del empleado.** Pedido: «que le puedas asignar una zona al empleado». El usuario eligió que la zona sean varios corrales.
+- En la ficha (Tab, clic en el empleado) el renglón «Zona» tiene «Libre» y un botón por corral abierto. Cada corral se marca y se desmarca por separado; «Libre» los desmarca a todos.
+- Con zona, el empleado solo cosecha en sus corrales y elige la planta que más rinde por metro entre esas. Si no hay nada maduro, espera adentro del corral marcado que le queda más cerca.
+- La píldora del HUD muestra la foto de cada corral de su zona (más chicas cuando son tres o más).
+- La ficha lo dice con nombres: «Fijo en X», o «Su zona: X, Y y Z».
+- Se guarda en `GameState.zonaDe` (un bit por corral, 0 = libre). Las partidas con el corral fijo de antes (`corralDe`) pasan solas a una zona de ese corral.
+- Código: `Peones.Zona`, `Marcado`, `Alternar`, `Asignar`, `CorralDeEspera`, `ZonaTexto`; `Game.AlternarZona`; `Cuadrilla.Buscar`; ficha y píldoras en `Hud.cs`.
+
+**Dos personas en la casa.** Pedido: «que haya dos personas en la mesa, el Gordo en una y en la otra el primo del Gordo o algo de eso».
+- La mesa de los dados es del **primo del Gordo**, el brujo: el mismo cuerpo con túnica y gorro, y colorado, con barba larga (`cosecha-assets/blender/primo.py` → `BarbaBrujo.fbx`; el pelo, las cejas y el bigote toman el mismo color con `M_CasaBarba`).
+- La mesa de blackjack es del **Gordo**, tal cual atiende el mostrador (es lo que dice el paño). Está siempre parado detrás de la mesa: ya no hay fundido para cambiarlo de lugar al sentarte.
+- Habla uno solo, el del lado de la sala en el que estás (`Casa.Habla`, `Casa.LadoBJ`, con 0,4 m de margen para que la frase no se corte al cruzar el arco). La primera vez que cruzás el arco el Gordo te recibe.
+- Frases nuevas, provisorias hasta que el usuario escriba las suyas: `bj_entra` y `bj_quieto` del Gordo, y dos más en `brujo_quieto` donde cada uno habla del otro.
+- Código: `Puesto` y `Casa.Atiende` en `Casa.cs`; `Gordo.puesto`; `CasaVista.gordo` y `Quien`; `SceneBuilder.GordoDeCasa` y `Colgar`.
+
+**La manguera.** Pedido: «que el efecto de la manguera se quede activo por un rato, como 1 min o más».
+- Lo mojado dura **90 s** (eran 20). El mostrador lo dice con `Riego.DuraTexto` («1 min y medio»).
+- `sim/economia.py` sigue con los números de antes para la manguera (rebrote ×0,8 por el 4 % del tiempo): la economía está esperando la opinión del usuario.
+
+**Revisado en el exe (24/12).** Capturas en `Capturas/zona_casa` (`-autoshot-bj`: `dos_0_los_dos`, `dos_1_primo`, `dos_2_gordo_recibe`) y `Capturas/zona_peones` (`-autoshot-peones`: `pe_11b` y `pe_11c`).
+- El globo y el subtítulo llevan el nombre del que habla (`Casa.Nombre`): «Gordo» o «El primo». El nombre del primo es provisorio.
+- Los textos de la zona cierran con punto.
+- El build con todo esto es `Build/Tutorial` (el de `Build/Zona` es de antes de estos dos retoques). Suite: 506/506.
+- Falta: que el usuario opine de los tres pedidos.
+
+### 8.23 Los primeros pasos: un tutorial que se saltea (24/12, hecho; falta opinión)
+Pedido del usuario: «Tutorial que se pueda skipear».
+- **Qué es:** una tarjeta de papel en la columna izquierda del HUD, debajo de la cuota. Dice por cuál paso va («Paso 2 de 6»), qué hay que hacer, la tecla dibujada con una línea de ayuda y, si el paso es de juntar plata, «Te faltan $13».
+- **Los seis pasos**, cada uno se cumple jugando:
+  1. Arrancá cogollos (clic izquierdo).
+  2. Tiralos a la tolva (clic derecho).
+  3. Comprá en el mostrador (E).
+  4. Comprá las tijeras.
+  5. Pagá la primera cuota.
+  6. Arreglá la aspiradora.
+- **Saltear:** la T, que está siempre dibujada al pie de la tarjeta. Avisa «Salteaste los primeros pasos. Se prenden de nuevo en Opciones.»
+- **Volver a verlo:** Opciones › Juego › «Primeros pasos». Vuelve en el paso que toca. Con los seis hechos, la fila dice «Ya hiciste todos los pasos».
+- **Al terminar:** la tarjeta se va con el aviso «Ya sabés lo básico. Lo demás se descubre jugando.»
+- **Cómo sabe por cuál va:** el paso se lee de la partida (`Tutorial.Paso`), así una partida avanzada de antes no ve la tarjeta y una a medio camino arranca donde le toca. Lo único que se guarda es el salteo (`GameState.tutoFuera`). «Empezar de cero» lo muestra de nuevo.
+- El guion sale de «Los primeros diez minutos» del doc de diseño, puesto al día con la deuda y el banco de la aspiradora. Los textos son de trabajo.
+- Código: `Runtime/Tutorial.cs` (lógica pura), `Runtime/HudTutorial.cs` (la tarjeta), `Game.SaltearTutorial` y `SetTutorial`, fila en `Hud.BuildOpciones`, estilos `.tuto*` en `Hud.uss`. Tests: `TutorialTests.cs` (10). Suite: 506/506.
+- Build en `Build/Tutorial`, capturas en `Capturas/tutorial` (`-autoshot-tutorial`).
+
+### 8.24 Dados de verdad en la mesa del brujo (24/12, hecho; falta opinión)
+Pedido del usuario (15/12): «dados de verdad para el brujo: un d20 con las 20 caras numeradas, tirado con física y visto de arriba».
+- **Física de verdad.** Los tres d20 (los dos tuyos y el del brujo) son cuerpos rígidos que caen, rebotan en el paño y en los bordes, y chocan entre ellos. El número ya no se sortea antes: sale la cara que queda arriba cuando el dado se apoya.
+- **La tirada.** Al apretar, los dados de la tirada anterior se levantan de la bandeja. A los 0,28 s salen los tuyos desde tu borde hacia el brujo y 0,25 s después sale el de él, de enfrente. En 60 tiradas de prueba tardan 1,6 s en promedio y 2,3 s la más larga.
+- **Visto de arriba.** La cámara sube sola sobre la bandeja mientras ruedan, se queda 1,6 s con el resultado y vuelve a la vista sentada, donde el brujo comenta. Con **Tab** se queda arriba («quedarte arriba» / «vista sentada» en el pie del panel), igual que en el blackjack.
+- **Las caras numeradas se leen.** Los números del modelo estaban espejados desde el 14/12 y en el juego se veía solo el canto. `casa.py` ahora los apoya con un giro (`right = up × n`) y un 30 % más grandes. `casa.py -- d20` exporta solo `D20.fbx`; el anterior quedó en `cosecha-assets/backup/D20_espejado.fbx`.
+- **Parejo.** En 1.500 dados simulados cada cara sale entre 58 y 93 veces (se esperan 75); chi² de 16 con 19 grados de libertad. Las chances de `Brujo.cs` siguen valiendo.
+- **Casos raros.** Un dado montado sobre un canto, contra el borde o arriba de otro recibe un golpecito (hasta tres). Si a los 6 s sigue sin apoyarse, gira lo que le falta hasta apoyar la cara que ya tiene arriba. En las 1.560 tiradas de los tests no hizo falta ninguna vez.
+- **Cómo está armado:**
+  - `Runtime/DadoFisico.cs`: `DadoFisico` (pura: la cara de arriba, si está apoyado, la malla de choque sacada de las 20 caras) y `BandejaDados` (el cajón invisible sobre el paño con piso, cuatro paredes y tapa, y los dados con `Rigidbody`).
+  - Los dados y el cajón van en la capa 2 y solo chocan entre ellos (`excludeLayers`): la mesa y lo demás de la sala no los tocan.
+  - Mientras ruedan, `Physics.bounceThreshold` baja de 2 a 0,6 m/s para que reboten; al terminar vuelve a su valor. Con menos de 0,2 el dado apoyado queda dando saltitos y no se duerme.
+  - `CasaVista` arma la bandeja con los empties `CaraNN` del FBX y la avanza en `FixedUpdate`. `Game.BrujoTick` espera a que queden quietos y resuelve con lo que salió. `Game.ArribaTick` maneja la cámara de arriba de las dos mesas.
+  - Se fue la animación armada (`Dado` en `Casa.cs`) con sus 3 tests.
+- Tests: `DadoFisicoTests.cs` (4) y `BandejaDadosTests.cs` (8, corren la física a mano con `Physics.Simulate`), más uno de la cámara en `CasaTests.cs`. Suite: 516/516.
+- Build en `Build/Dados`. Capturas en `Capturas/dados` (`-autoshot-brujo`): `brujo_7_camara_sube`, `brujo_7b_rodando_arriba`, `brujo_8_resultado_arriba`, `brujo_8b_resultado_sentado`, `brujo_8c_arriba_en_el_aire`, `brujo_8f_arriba_numeros`.
+- A decidir por el usuario: si la cámara sube sola en cada tirada o solo con Tab, y el ritmo (hoy una tirada entera lleva unos 2 s más los 1,6 s de mirar el resultado).
+
+### 8.25 Personajes rehechos: el Gordo, el primo, los peones y Curri (24/12, hecho; falta opinión)
+El punto de «3D y personajes» del pedido del 11/12. Son los mismos personajes, con las mismas piezas y la misma animación; lo que cambia es cómo está hecha la malla.
+- **Volúmenes fundidos.** Antes cada personaje era un montón de bolas y tubos apoyados unos contra otros y se veía la junta. Ahora cada pieza es un campo de distancia donde las formas se funden con un radio (la panza con el pecho, el hombro con el brazo, el cachete con la cara) y de ahí sale una sola piel.
+- **El Gordo** (`gordo.py`): ojos con blanco, iris, brillo y párpado; cejas y bigote con volumen; orejas con hueco; puño con dedos y nudillos; la mano del mate envuelve la calabaza; la musculosa es una tela de 7 mm sobre la piel, con el borde liso y canto; la cadena cuelga del cuello y la medalla apoya en el pecho; hombros colorados por el sol. 29.600 triángulos (antes 20.400).
+- **El primo** usa el mismo modelo, así que cambia con él. La barba (`primo.py`) es nueva: tres mechones gordos en vez de una lengua lisa. El gorro (`casa.py`) calza igual porque el cráneo conserva las medidas de la versión 1.
+- **Los peones** (`peones.py`): camisa, cinto y pantalón pintados por zonas sobre una misma forma, sin escalón entre uno y otro; manga arremangada, bombacha metida en la bota, botas con suela; manos con cuatro dedos y pulgar; cara con ojos, cejas, nariz y cachetes colorados; pelo en casquete con patillas; boina, sombrero de paja con cinta y gorra con visera; canasto de mimbre con las vueltas en relieve. 18.800 triángulos el archivo entero, unos 15.000 a la vista (un solo sombrero).
+- **Curri**: camiseta sin mangas con ribete en el escote y las sisas, short con elástico, dobladillo y franja al costado, muñequeras, medias, zapatillas con suela, barba recortada con canto, vincha y el 30 apoyado sobre la tela curva. 17.300 triángulos.
+- **El retrato del mostrador** (`UI/Gordo.png`) se rehízo desde la captura nueva, a 512 px (antes 256).
+- **Cómo está armado:**
+  - `cosecha-assets/blender/_sdf.py`, la caja de herramientas: primitivas (`ellip`, `capsule`, `chain`, `torus`), unión fundida (`U(..., k=)`), mallado por «surface nets» con numpy, proyección de los vértices a la superficie, normales sacadas del gradiente del campo, decimado a un presupuesto de triángulos (`tris=`), sombra de recovecos horneada en el color por vértice (`occlusion`) y recorte exacto de triángulos (`clip`, con canto para la tela).
+  - `Figure` y `Part`: un personaje y sus piezas animables. `Part.sdf` malla una forma con un material; `Part.multi` pinta una misma forma por zonas (camisa / pantalón, zapatilla / suela) con cortes seguidos.
+  - En las juntas que se mueven (hombro, cadera) las normales y la sombra salen del campo fundido con el vecino (`seam_normals`): en reposo no se ve corte ni sombra de contacto, y la bola del brazo tapa la del cuerpo al girar.
+  - Borrador rápido con `GORDO_H=2` o `PEON_H=2` (no exporta). Cada script tarda alrededor de medio minuto.
+  - En Unity no cambió código: mismos nombres de piezas, pivotes y materiales. Solo se sumó `M_EyeWhite` a `MaterialLibrary.cs`.
+- Las versiones anteriores quedaron en `cosecha-assets/backup` (`Gordo_v1.fbx`, `BarbaBrujo_v1.fbx`, `Peon_v1.fbx`, `Curri_v1.fbx`, `Gordo_retrato_v1.png`) y los scripts en `gordo_v1.py`, `primo_v1.py` y `peones_v1.py`.
+- Lámina de antes y después: `cosecha-assets/previews/antes_despues_personajes.png`.
+- Build en `Build/Personajes`. Capturas del juego en `Capturas/gordo2` (mostrador, casa, menús) y `Capturas/personajes` (`-autoshot-peones`, `-autoshot-remates`). Suite: 516/516.
+
+### 8.26 El plantel con cara propia: cada empleado se parece a su deportista (24/12, hecho; falta opinión)
+Pedido del usuario después de ver los personajes nuevos: «los otros players también tienen que ser como ellos en serio, y es Leo Pepsi». Hasta acá solo Curri tenía modelo propio; los otros seis eran el mismo peón teñido.
+- **Leo Pepsi** es el nombre del segundo empleado (antes Lionel Pesci), en el plantel, en el mostrador y en los tests.
+- **Seis modelos nuevos**, uno por empleado, hechos con el molde de Curri (`cosecha-assets/blender/plantel.py`, función `hacer_atleta`):
+  - **Leo Pepsi** (`Pepsi.fbx`): el más petiso, barba castaña rojiza, camiseta a rayas celestes y blancas con la 10, short negro, medias blancas con vuelta celeste y brazalete de capitán.
+  - **Diego Porlán** (`Porlan.fbx`): melena rubia con vincha fina negra, celeste con cuello en V blanco y la 10, short y medias negras, botines amarillos.
+  - **Edinson Canabbani** (`Canabbani.fbx`): melena negra hasta los hombros con vincha blanca, barba de dos días, celeste con la 21.
+  - **Lebrote James** (`Lebrote.fbx`): el más alto y ancho, barba larga, entradas y vincha violeta, musculosa dorada con ribete violeta y la 23, muñequera.
+  - **Usain Bong** (`Bong.fbx`): alto y flaco, rapado, musculosa amarilla con ribete verde, calza verde, dorsal blanco con el nombre y clavos dorados.
+  - **Novak Porrovic** (`Porrovic.fbx`): chomba blanca con cuello azul, short blanco con franja, muñequeras y la raqueta modelada (marco, cuello en V, encordado y cuerdas), que antes se armaba con cilindros.
+- Todos llevan el nombre en la espalda arriba del número, sonríen (los dientes siguen la curva de la boca) y cargan el mismo canasto de mimbre. Cada uno tiene su altura: Pepsi 0,90 de la de Curri y Lebrote 1,09. Entre 18.100 y 20.800 triángulos cada uno.
+- **El molde** recibe los rasgos sueltos: ancho, grosor de brazos y piernas, cintura, mangas o sisas, escote redondo o en V, cuello de chomba, rayas, dorsal, peinado (corto con línea de pelo propia, con jopo, o melena con mechones), barba, vincha, medias con vuelta, botines o zapatillas, número, nombre y brazalete.
+- **Color.** Blender guarda el color del material en lineal y Unity lo lee como sRGB: en el juego el celeste salía azul fuerte y la piel más oscura. `plantel.py` exporta los materiales de estos seis con el valor sRGB, así se ven como en la lámina. Curri y el peón genérico siguen exportándose como antes.
+- **En Unity:**
+  - `Aspecto.Modelo` dice qué FBX usa cada empleado; `Cuadrilla.modelos` tiene un prefab por empleado y `Cuadrilla.PrefabDe` cae en el peón genérico (`Peon.fbx`) si a alguno le falta el suyo.
+  - La raqueta viene en el modelo y se cuelga del brazo derecho.
+  - **Retratos en el HUD:** el punto de color de cada empleado ahora es su cara (`UI/Emp_<Modelo>.png`, clase `emp-pic--<Modelo>` en `Hud.uss`), de 36 px en la lista y 72 px en la ficha.
+  - `-autoshot-plantel` forma a los siete en el camino y saca la fila, cada uno de cerca y la fila de espaldas (`Peon.Posar`).
+- Tests nuevos en `EquipoTests.cs`: Leo Pepsi en el plantel, un modelo distinto por empleado, cada FBX con las piezas que anima la cuadrilla y el canasto, la raqueta en el modelo, el retrato de cada uno y el prefab de repuesto.
+- Láminas en `cosecha-assets/previews`: `plantel_fila.png`, `plantel_dorso.png`, `plantel_caras.png` y `retrato_<id>.png`. Borrador rápido con `PLANTEL_H=2`; uno solo con `PLANTEL_SOLO=pepsi`.
+- **Estado:** segunda pasada corrida el 24/12 a las 13 h: `Build/Plantel` (Build Succeeded, 217 MB, 0 errores) y `Capturas/plantel` ya tienen el color corregido, la vincha violeta de Lebrote y los retratos en el HUD. Suite: 521/521. Mirado en `pl_0_fila`, `pl_8_espaldas`, `pl_1_Curri` y `pe_10_cuadrilla_curri`: el celeste es celeste, las pieles salen como en la lámina y las caras se leen a 36 px. La misma corrección de color quedó aplicada a Curri y al peón genérico (`peones.py`, `cerrar`; los FBX anteriores están en `cosecha-assets/backup/*_antes_color.fbx`): Curri sale con la piel y el verde más claros, igual que su retrato. El Gordo y el primo siguen exportando el color sin corregir (ver el último punto).
+- Lámina para mostrar: `cosecha-assets/previews/plantel_lamina.png` (frente, espalda y retratos).
+- **Curri con la ropa de los Warriors (24/12, 13:55; pedido del usuario: «está perfecto, solo le falta la ropa de los Warriors»).** Camiseta y short azul (`#1d428a`), ribetes, franja, suela y el 30 en dorado (`#ffc72c`), sin escudo ni letras; vincha, muñequeras y medias siguen blancas. Cambios: colores `M_Curri*` en `peones.py` (los dientes pasaron al material blanco, porque usaban el del número), `Aspecto` de Curri en `Peones.cs` y el retrato `UI/Emp_Curri.png` (el `retrato_curri` de Blender sobre el azul, a 256 px). `Build/Warriors` es el build vigente (Build Succeeded, 0 errores; 521/521 tests); capturas en `Capturas/warriors`. Lo anterior quedó en `cosecha-assets/backup/Curri_verde.fbx` y `Emp_Curri_verde.png`. La lámina `plantel_lamina.png` ya lo muestra de azul (24/12, 15:30).
+- **El Gordo y el primo, probados con el color corregido y vueltos atrás (24/12, 13:20).** Corregido, el Gordo queda pálido, pierde el bronceado de los hombros y el bigote pasa de casi negro a gris pardo; al primo se le aclara la piel. La lámina con la que se aprobaron los personajes (`antes_despues_personajes.png`) está hecha con capturas del juego, o sea con el color sin corregir: ese es el Gordo aprobado. El proyecto quedó con el FBX de antes (captura `gordo_cerca` idéntica píxel a píxel, 521/521 tests). La prueba se puede ver en `Build/Color` y en `cosecha-assets/previews/color_gordo_antes_despues.png`, `color_primo_antes_despues.png` y `color_mostrador_antes_despues.png` (izquierda el aprobado, derecha el corregido); capturas en `Capturas/color`. El FBX corregido está en `cosecha-assets/backup/Gordo_color_corregido.fbx` y `gordo.py` lo vuelve a sacar con `GORDO_SRGB=1`. `Build/Plantel` sigue siendo el build vigente.
+
+### 8.27 Retoques del 24/12 a la tarde: los codos de Churri, el «noche, noche», la salida con luz y la banqueta del Gordo (hecho; falta opinión)
+El usuario escribió «seguí» sin opinar del plantel, así que se hicieron los retoques que el ROADMAP tenía anotados «para después» y que no dependían de su opinión. En el medio pidió una cosa: **el apellido es Churri**.
+- **Chef Churri.** Es el nombre a la vista (plantel, HUD, aviso al contratarlo y tests). Por dentro los archivos y el código siguen diciendo `Curri` (`Curri.fbx`, `EsCurri`, `M_Curri*`, `Emp_Curri.png`).
+- **Codos.** El brazo de Churri se parte en el codo (`peones.py`, `hacer_curri`): `BrazoL/R` es del hombro al codo y `AnteL/R` trae el antebrazo, la mano y la muñequera, con el origen en el codo. Las dos mitades comparten la bola del codo y las normales salen del brazo entero, así que en reposo se ve un solo brazo. 18.300 triángulos.
+- **Párpados.** Una pieza nueva, `Parpados`: un párpado sobre cada ojo con la línea de las pestañas. Unity la cuelga de la cabeza y la prende solo mientras duerme.
+- **El «noche, noche».** Las dos palmas juntas contra el cachete izquierdo, la cabeza apoyada encima y los ojos cerrados, de espaldas a la tolva. El brazo derecho cruza el pecho y el izquierdo cierra por afuera.
+  - Cuándo: desde la mitad de la cancha, siempre; de más cerca, una de cada cinco (es una de las cinco frases). Si erra, festeja con los brazos en V como antes. La frase se elige al soltar la pelota, porque decide la pose (`Peones.FestejoCurri`, `Peones.Duerme`).
+  - Los ángulos están en `Peones.PoseNoche` y se probaron con renders antes de llevarlos a Unity: `peones.py` con `PEON_POSE=noche` hace la misma cuenta que `Cuadrilla.Aplicar` y saca `previews/curri_pose_*.png` (con `PEON_H=2 PEON_SOLO=curri` tarda segundos).
+- **Los codos en el resto.** En reposo quedan apenas doblados, al caminar acompañan el paso, al cosechar se doblan, y el tiro sube con el codo cargado y lo estira al soltar.
+- **En Unity:**
+  - `Peones.Pose` (brazo adelante, al costado, giro sobre su eje, codo y cabeza) con `Pose.Lerp`, y `Peones.Giro`.
+  - `Peon.Aplicar(pose)` pone brazos, antebrazos y cabeza; `Animar` suaviza la pose entera y la aplica. Los modelos sin antebrazo ignoran el codo y el giro.
+  - `Cuadrilla.Codos` nombra las piezas que trae solo Churri. `Peon.Durmiendo` dice si está en la pose; `Peon.FestejoFijo` es para las capturas.
+- **La salida de la casa** tiene un aplique con vela a la izquierda de la puerta (`casa.py`, `rincones`) y su luz (`Luz_Salida` en `SceneBuilder`): antes las otras luces le pegaban de costado y la puerta quedaba casi negra. La casa pasa a 7 luces y 7 llamas.
+- **La banqueta del Gordo** en la mesa de blackjack (`casa.py`, `ala_bj`): ancha, con almohadón verde, cuatro patas y aro de metal. De costado y de atrás se lo ve sentado.
+- **Tests nuevos** (527/527):
+  - `PeonesTests`: desde la mitad de la cancha siempre duerme; de cerca, una de cada cinco.
+  - `EquipoTests`: Churri trae codos y párpados y arranca con los ojos abiertos; en la pose las dos manos quedan juntas, contra la cara, del lado donde cae la cabeza y arriba de los hombros (medido sobre el FBX); al que no tiene codos la pose no lo rompe.
+  - `CasaTests`: la salida tiene su luz.
+- **Build vigente:** `Build/Codos` (Build Succeeded, 217 MB, 0 errores). Capturas en `Capturas/codos`: `pe_7_curri_noche_noche`, `pe_7b_curri_noche_noche_de_cerca`, `brujo_11_salida`. El registro de las capturas dice «Curri durmiendo True».
+- **Láminas** en `cosecha-assets/previews`: `curri_noche_noche_lamina.png` (Blender de cerca y de costado, y el juego), `casa_retoques_lamina.png` (la salida antes y después, y el Gordo en su banqueta), `casa_crupier.png` y `casa_salida.png` (las saca `casa.py -- render`).
+- **Vuelta atrás:** `cosecha-assets/backup/Curri_warriors_sin_codos.fbx`, `peones_antes_codos.py`, `Casa_antes_retoques.fbx`, `casa_antes_retoques.py` y `plantel_lamina_curri_verde.png`.
+- **Para después:** los otros seis del plantel siguen con el brazo rígido (el molde de `plantel.py` es aparte); el gorro del primo tapa un poco las orejas.
+- **Revisión del código de la tanda (24/12, 17:30).** Se revisaron `Peones.cs`, `Cuadrilla.cs`, las capturas de peones de `AutoShot.cs` y los tres tests. El festejo, los codos y los párpados quedaron como estaban. Tres arreglos:
+  - **El brinco de la valla termina siempre.** Un peón que dejaba de caminar en medio del brinco (le sacaban la planta, o se le cumplían los 2,5 s yendo a esperar a su corral) quedaba congelado en el aire hasta volver a caminar. Ahora cae donde está (`Peon.Brincar`; la altura es `Peones.Brinco`, con su test). Venía de §8.22. Verificado con tests y con las capturas de peones; el caso justo del congelado no se buscó en el juego.
+  - **Sin antebrazo no hay giro del brazo sobre su eje**: `Peon.Aplicar` ahora hace lo que decía el comentario (test en `EquipoTests`).
+  - Limpieza: dos campos sin uso en `Peon` y `Errado`/`Erra` de vuelta junto a los festejos.
+  - 528/528 tests. **Build vigente: `Build/Brinco`** (Build Succeeded, 217 MB, 0 errores); capturas en `Capturas/brinco`, el registro dice «Curri durmiendo True». Las de la casa siguen siendo las de `Capturas/codos`.
+
+### 8.28 Comentarios del 24/12 a la tarde: prueba del hermano del usuario (hecho; falta opinión)
+El usuario aprobó todo lo del 24/12 («todo lo de hoy la verdad que es un éxito»; «me encantó este nuevo tipo de animación», por los codos y el «noche, noche»). Su hermano está probando el juego y mandó comentarios. Pedidos, en el orden en que se hacen:
+1. **Panel de admin para testear** (pedido del usuario): avanzar el nivel, desbloquear tal cosa, desbloquear tal otra.
+2. **Los pistachos que erran Churri y Pepsi no se meten abajo del mostrador.**
+3. **Lo que tirás a la tolva no pasa el borde** (o se agranda la barrera).
+4. **Dorados:** algo que suba la probabilidad, como un fertilizante; y uno **multicolor que vale ×20**, muy raro.
+5. **Auto gomera.**
+6. **La deuda más presente:** un reloj para la cuota, o que pase algo si tardás mucho en pagarla.
+7. **Otro nombre para «Volver al Mono»** («es medio raro»).
+
+Para más adelante (idea del usuario, sin fecha): **elegir y armar tu personaje** («medio rastafari, en ese sentido») y **tercera persona**.
+
+Los siete están hechos (24/12, noche). Build vigente: `Build/Torreta3` (revisión del 24/12 a las 21 h, §8.30, y limpieza, §8.31; el punto 3 se rehízo a las 18:45 y la gomera automática tiene modelo propio desde las 20:00, ver abajo y §8.29). 583 tests.
+
+Confirmado por el usuario (24/12, 18:30): el nombre queda **«Mono con Navaja»**.
+
+- **1 · Panel de admin (F1).** `Admin.cs` (lógica) + `HudAdmin.cs` (panel crema) + bloque admin en `Game.cs`. Se abre y se cierra con **F1** en cualquier momento del juego. Secciones: Plata (+$100 a +$100.000), Avance (pagar la cuota o saldar todo, reloj de la cuota a 1:05 o vencida, abrir el próximo corral, llenar los corrales, venta por mayor, casa del Gordo, desbloquear todo), En el momento (madurar todo, llamar a las cotorras, plantas doradas o multicolores, llenar el tanque, hallazgos), Herramientas, Mejoras, Aspersores y La cueva. Cada compra del panel pasa por la compra de verdad sin cobrar, así que salen los mismos carteles y cambios que jugando.
+- **2 · Errados.** El punto donde cae un tiro errado se elige en pasto libre (`Peones.Errada` gira alrededor del aro hasta salir del club y del mostrador) y el choque de los cogollos sueltos saca al cogollo por la cara por donde entró (`Bloqueos.Sacar`). Prueba en el juego: 60 errados contra el mostrador y el club, de frente, de costado y en globo; metidos adentro, 0.
+- **3 · El borde del mapa.** Lo que pedía el hermano no era el borde de la tolva: era el **muro invisible que achica el mapa**. Los pistachos lo cruzaban y no se podían juntar. La causa: la tolva del fondo está a 22 m del centro y el jugador camina hasta 24,5 m, así que un tiro que se pasa de largo (o un errado de un empleado, que cae hasta a 3,4 m del aro) quedaba del otro lado. Ahora:
+  - Los cogollos sueltos **rebotan en el borde** (`Bloqueos.Cerco`, una pared redonda sin techo a 24,1 m del centro, `GroundShape.BudLim`, 40 cm más adentro que el tope del jugador, `GroundShape.PlayLim`). Vuelven con el 45 % de lo que traían hacia afuera y sale un soplido de hojas donde pegan. No vale para lo que viene aspirado a la mano ni para la cueva.
+  - Los errados de los empleados apuntan siempre adentro del borde (`Peones.Errada` + `Bloqueos.EnCerco`).
+  - Prueba en el juego (`-autoshot-admin`, `Capturas/borde`, `ad_4h` y `ad_4i`): 60 tiros desde la tolva del fondo hacia afuera, rasantes y en globo; rebotaron los 60 y del otro lado del borde quedaron 0. Tests: 7 nuevos en `BloqueosTests.cs`.
+  - El embudo de abajo se hizo antes, leyendo mal el pedido; queda porque ayuda a embocar.
+- **3b · Embudo de la tolva.** Arriba de la boca de cada tolva hay un embudo invisible de 1,1 m de radio y 2,2 m de alto (`Tiro.Embudo`): lo que tirás vos y pasa por ahí cae adentro. Prueba en el juego: 5 tiros desde 9 m pasando un metro por arriba de la boca, entraron los 5; el de control, 3 m al costado, siguió de largo.
+- **4 · Dorados y multicolor.** Mejora nueva en el mostrador, **Abono dorado** (5 niveles, desde $400, ×2,5 por nivel): lleva la chance de un cogollo especial de 2,5 % a 10 %. De cada diez especiales, uno sale **multicolor**: vale ×20 (`Economy.ArcoMult`), va cambiando de color en la planta, en el aire y en el piso, y tiene su cartel al aspirarlo. Sin abono es 1 planta cada 400; con todo el abono, 1 cada 100. Precios provisorios (el abono está fuera del sim).
+- **5 · Gomera automática.** Ítem nuevo, $5.000, aparece en el mostrador cuando ya tenés la gomera. Es un poste al borde del camino, entre los corrales de adelante y los del medio, con la gomera en grande arriba. Cuando las cotorras se posan, a los 3,5 s estira y tira: la bandada se va igual que con una pedrada tuya y, cuando además le pega, cae la pluma, que juntás vos. Prueba en el juego: 1 tiro, bandada espantada, 0 plantas comidas, 1 pluma. El modelo de primera pasada (la gomera de la mano agrandada sobre un poste de piezas simples) se cambió por uno propio: §8.29.
+- **6 · Plazo de la cuota.** Cada cuota tiene reloj (9, 8, 7, 7, 7, 7, 8 y 10 min de juego; más o menos el doble de lo que tarda el jugador bueno del sim). Se ve en la píldora de la deuda, al lado de «Cuota N de 8»; en el último minuto se pone rojo y el Gordo avisa. Vencida, el Gordo le suma el 10 % de la cuota, y otro 10 % cada 2 minutos, hasta 5 veces. Pagar reinicia todo. Números provisorios; el sim de economía quedó como estaba.
+- **7 · Nombre.** «Volver al Mono» pasó a **«Mono con Navaja»** (rótulo regenerado con `cosecha-assets/tools/rotulo_mono.py`; el anterior quedó en `cosecha-assets/backup/`). Elección propia; otras opciones en el mismo tono: «Cerebro de Mono», «Mono Tití», «Neurona Solitaria», «King Kongollo».
+- Capturas: `Capturas/comentarios` (`-autoshot-admin`).
+
+### 8.29 Gomera automática: modelo propio y el tiro que erra (24/12, 20 h; hecho, falta opinión)
+El usuario dejó elegir qué seguía («lo que vos recomiendes»). Se eligió el único modelo provisorio que quedaba de la tanda del hermano.
+
+- **Modelo** (`cosecha-assets/blender/auto_gomera.py` → `AutoGomera.fbx`, 8.180 triángulos, con el kit de piezas de `club.py`): una torreta casera.
+  - **Base:** poste de tronco con pie en cruz y cuatro jabalcones, dos flejes, la copa de chapa donde apoya la rótula, el cajón de piedras con algunas caídas en el pasto y un cartel clavado al poste que dice «Cotorras no» y mira al camino.
+  - **Torreta** (gira entera desde la rótula): viga con la horqueta grande adelante, en la madera clara de la gomera de mano para que se lea de lejos; ataduras de goma; el gancho que traba la bolsa cuando está estirada; torno con soga, manija y engranaje; una lata de tomates con piedras de contrapeso; y una cola de veleta pintada del verde del club.
+  - **Bolsa** y **Piedra** sueltas, y los vacíos `PuntaI`, `PuntaD`, `BolsaI`, `BolsaD`, `GomeraTip` y `Frente`. Las gomas las sigue dibujando Unity con dos líneas.
+  - Trampa del FBX: un vacío colgado de una malla que cuelga de otra malla sale girado. Por eso `BolsaI` y `BolsaD` van como hermanos de la Bolsa y `SceneBuilder.BuildAutoGomera` los cuelga de ella al armar la escena.
+- **Unity:** `SceneBuilder.BuildAutoGomera` rehecho. Crea el pivote `Cabeza` en la rótula con +Z hacia donde sale la piedra y le cuelga la torreta; `AutoGomeraVista` no cambió. Lámina en `cosecha-assets/previews/auto_gomera_*.png`; capturas en `Capturas/torreta` (`ad_4j` a `ad_4l` con el campo despejado, `ad_10*` tirando).
+- **Bug encontrado y arreglado: el tiro que erra no espantaba.** La bandada se iba solo si la piedra *caía* a menos de 1,8 m de una cotorra. El tiro de la torreta es tendido: la piedra que erra por hasta 70 cm sigue de largo y cae entre 4 y 5,5 m más allá, así que no espantaba y las cotorras seguían comiendo (una corrida de la prueba: 2 tiros, 0 sustos, 5 plantas comidas). Ahora la piedra de la torreta espanta cuando *pasa* a menos de un susto (`AutoGomera.Roza`, `CotorrasVista.RozaAlguna`). La gomera de la mano queda igual: ahí errar es errar.
+  - Prueba en el juego: 3 tiros errando por lo máximo, 3 bandadas espantadas, ninguna pedrada (dos corridas iguales). Tests: 2 nuevos en `AutoGomeraTests.cs`.
+- **Barrido de tiros** (`-autoshot-admin`, con todo desbloqueado): un tiro simulado desde la torreta a cada una de las 96 plantas. Con ángulo, las 96. Tapadas, 2, las dos por un arco del caño de vacío. Queda así.
+
+### 8.30 Revisión de la tanda del borde y la torreta (24/12, 21 h; hecho)
+`/code-review` sobre §8.28 punto 3 y §8.29. Dos hallazgos, los dos arreglados con test primero. Build vigente: `Build/Torreta2`. 589 tests.
+
+- **La torreta ya no le pegaba a ninguna cotorra.** El susto «al pasar» (§8.29) saltaba 1,8 m antes de que la piedra llegara; la bandada pasaba a huir y a las que huyen no se les pega, así que no caía nunca una pluma. Ahora el susto del roce se guarda hasta que la piedra pasa de largo o termina (`AutoGomera.Roce` en `Cotorras.cs`, usado en `CotorrasVista.PiedrasTick`); si antes pega, es una pedrada con pluma. Prueba en el juego: apuntada justo, 3 tiros, 2 pedradas y 2 plumas (la tercera dio en el borde de arriba de la valla); errando por lo máximo, 3 tiros, 3 bandadas espantadas. Tests: 4 nuevos en `AutoGomeraTests.cs`.
+- **El rebote en el borde tenía un salto.** Un tiro tuyo no veía el borde en sus primeros 0,22 s: tirando hacia afuera desde cerca del borde volaba hasta 3 m del otro lado y aparecía de golpe en el muro. Ahora `Bloqueos.Cerco` recibe dónde estaba el cogollo: lo que cruza queda contra el borde, y lo que ya estaba afuera (parado contra el tope la boquilla asoma) se da vuelta donde está, sin moverse. Ya no hay ventana de tiempo. Prueba en el juego (`Game.saltoBorde`): 40 tiros pegados al borde hacia afuera, 40 rebotes, corrimiento máximo 0,60 m (un cuadro de avance), 0 del otro lado. Tests: 3 nuevos y 1 cambiado en `BloqueosTests.cs`.
+- Capturas y log: `Capturas/torreta2`, `Logs/shots_torreta2.log`.
+- `/simplify` se aplicó después: §8.31.
+
+### 8.31 Limpieza de la tanda del borde y la torreta (24/12, 22 h; hecho)
+Lo que encontró `/simplify` sobre §8.29 y §8.30. Nada de esto cambia lo que se siente al jugar, salvo la pluma (punto 4).
+1. **Una sola bolsa de gomera.** El resorte de la bolsa y el afinado de la goma estaban copiados en la gomera de mano y en la automática. Ahora son `Gomera.Resorte` y `Gomera.Afina` (`Cotorras.cs`), con tests; las usan `ViewModel.GomeraTick` y `AutoGomeraVista.Tick`. En `SceneBuilder` las gomas de las dos salen del mismo `Goma(nombre, padre, ancho)`; el ancho de la de mano es `ViewModel.AnchoGoma` y el de la torreta `AutoGomeraVista.anchoGoma` (0,034, un solo lugar).
+2. **Las piedras, más cortas** (`CotorrasVista.PiedrasTick`): `Tirable(ave)` y `Pecho(ave)` en vez del mismo filtro cuatro veces; la distancia a la más cercana se mide una vez por choque y decide el susto (se fue `CercaDeAlguna`); el susto se llama desde un solo lugar. `UltimoChoque` arma su texto recién cuando las capturas lo piden.
+3. **Fuera `Game.saltoBorde`**: medía lo mismo que ya cubren los tests de `Bloqueos.Cerco`. El registro de las capturas sigue diciendo rebotes y cuántos quedaron del otro lado.
+4. **La pluma cae adentro.** La de una cotorra golpeada en vuelo del otro lado del borde quedaba donde no se llega. `Bloqueos.AlCerco(p, margen)` trae el punto adentro sin tocarle la altura; `SoltarPluma` lo usa con medio metro de margen. Test en `BloqueosTests`.
+5. Comentarios al día con `AutoGomera.Roce`.
+- **Verificación:** 592/592 tests EditMode. `Build/Torreta3` (Build Succeeded, 218 MB, 0 errores). Capturas de admin sin excepciones (`Capturas/torreta3`, `Logs/shots_torreta3.log`): tolva del fondo 60 tiros, 60 rebotes, 0 del otro lado; pegado al borde 40 tiros, 40 rebotes, 0 del otro lado; torreta apuntada justo 3 tiros, 3 pedradas, 3 plumas; errando por lo máximo 3 tiros, 3 bandadas espantadas.
+- **Build vigente: `Build/Torreta3`.**
+- **Queda una pregunta para el usuario:** hoy la piedra de la gomera de mano espanta solo si cae a menos de 1,8 m de una cotorra, y como tira tendido casi nunca pasa. La torreta además espanta al pasar cerca. ¿La de mano también, o «errar es errar»?
+- **Sin tocar, a propósito:** juntar los tres rebotes (cajas, borde, piso) en uno y los cuatro «adentro del círculo»: mucho movimiento para poco, y unificar los rebotes cambia cómo pican.

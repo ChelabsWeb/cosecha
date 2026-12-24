@@ -34,6 +34,7 @@ Tipografía: Baloo 2 (800 para títulos, nombres y botones; 600 para texto corri
 - **Ficha de raza** (`.item--raza`): foto + nombre + estado (abierta, a la venta, bloqueada).
 - **Escalera** (`.ladder`): los escalones de venta por mayor como puntos unidos por una línea (hecho, actual, siguiente, bloqueado); las líneas van detrás de los puntos.
 - **Raza nueva** (`.nueva`): pantalla sobre `scrim--fuerte` con la foto de 220 px, «Raza nueva · N de 6», nombre en `titulo-grande`, tres datos y «Seguir» (Enter, E o Esc también siguen).
+- **Primeros pasos** (`.tuto`, `HudTutorial.cs`): tarjeta de papel en la columna izquierda, debajo de la cuota. Etiqueta de chocolate con «Paso 2 de 6», título, tecla dibujada con una línea de ayuda, «Te faltan» en `--falta` y, al pie, la T de saltear. Late al pasar de paso.
 - **Pegue** (`.pegue`): píldora arriba a la izquierda, debajo del tanque. Con el porro en la mano muestra la foto de la raza, el nombre y las pitadas que quedan, más «G pitar» y «Clic tirar». Después muestra el nombre del pegue con los segundos que quedan y «G cortar». Aparece y se va fundida.
 
 ## Reglas

@@ -41,6 +41,17 @@ namespace Cosecha.EditorTools
             var player = BuildPlayer(out var cam, out var vm);
             var game = BuildGame(player, cam, field, vm, hopper, shopSpot);
             game.corrales = corrales;
+            game.tolvaFondo = BuildTolvaFondo();
+            game.aspiRota = BuildAspiRota(hopper);
+            game.riego = BuildRiego();
+            game.cotorras = BuildCotorras();
+            game.autoGomera = BuildAutoGomera();
+            game.cano = BuildCano();
+            game.dron = BuildDron();
+            game.deuda = BuildDeuda();
+            game.casa = BuildCasa(club.transform);
+            game.cueva = BuildCueva();
+            game.rancho = BuildRancho(game.cueva);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -147,6 +158,9 @@ namespace Cosecha.EditorTools
                 for (int i = 0; i < nx - 1; i++)
                 {
                     int a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+                    // la boca del pozo de la cueva (ROADMAP §8.17): sin suelo adentro del cuadrado de la trampilla
+                    float cx = (xs[i] + xs[i + 1]) * 0.5f - Cueva.Trampilla.x, cz = (zs[j] + zs[j + 1]) * 0.5f - Cueva.Trampilla.y;
+                    if (Mathf.Abs(cx) < Cueva.Lado * 0.5f && Mathf.Abs(cz) < Cueva.Lado * 0.5f) continue;
                     tris.Add(a); tris.Add(c); tris.Add(b); tris.Add(b); tris.Add(c); tris.Add(d);
                 }
             var mesh = new Mesh { name = "Terreno", indexFormat = IndexFormat.UInt32 };
@@ -189,6 +203,7 @@ namespace Cosecha.EditorTools
                     for (int b = 0; b < count; b++)
                     {
                         float x = tx + R() * tile, z = tz + R() * tile;
+                        if (Mathf.Abs(x - Cueva.Trampilla.x) < 1.9f && Mathf.Abs(z - Cueva.Trampilla.y) < 1.7f) continue;   // la trampilla
                         float m = GroundShape.GrassMask(x, z);
                         float patch = GroundShape.Fbm(x * 0.25f + 5, z * 0.25f, 3);
                         if (R() > m * Mathf.SmoothStep(0.25f, 0.55f, patch + 0.15f)) continue;
@@ -271,6 +286,7 @@ namespace Cosecha.EditorTools
         {
             if (GroundShape.FieldMask(x, z, 0.01f) > 0 || (x > GroundShape.Field.xMin - pad && x < GroundShape.Field.xMax + pad && z > GroundShape.Field.yMin - pad && z < GroundShape.Field.yMax + pad)) return true;
             if (x > -7 - pad && x < 7 + pad && z < -5.5f + pad && z > -17 - pad) return true;   // club
+            if (Mathf.Abs(x - Cueva.Trampilla.x) < 2.6f + pad && Mathf.Abs(z - Cueva.Trampilla.y) < 2.1f + pad) return true;   // trampilla y castillete
             if (GroundShape.PathMask(x, z) > 0.2f) return true;
             return false;
         }
@@ -567,9 +583,9 @@ namespace Cosecha.EditorTools
             return vista;
         }
 
-        static Material TextoMaterial(Font font)
+        static Material TextoMaterial(Font font, string nombre = "M_TextoCartel")
         {
-            string path = "Assets/Cosecha/Materials/M_TextoCartel.mat";
+            string path = $"Assets/Cosecha/Materials/{nombre}.mat";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!m) { m = new Material(Shader.Find("Cosecha/Texto")); AssetDatabase.CreateAsset(m, path); }
             m.mainTexture = font.material.mainTexture; EditorUtility.SetDirty(m);
@@ -619,6 +635,804 @@ namespace Cosecha.EditorTools
             return root.gameObject;
         }
 
+        // La tolva del fondo (TolvaRota.fbx): al final del camino, con el frente mirando al club. Trae la rota y la arreglada.
+        static TolvaFondo BuildTolvaFondo()
+        {
+            var f = Tolvas.Fondo;
+            var root = new GameObject("TolvaFondo").transform;
+            root.position = new Vector3(f.x, GroundShape.Height(f.x, f.y), f.y);
+            var tf = root.gameObject.AddComponent<TolvaFondo>();
+            var pf = Prefab(Models + "TolvaRota.fbx", "M_Metal");
+            if (!pf) { Debug.LogWarning("[Cosecha] Falta TolvaRota.fbx"); return tf; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
+            go.transform.localPosition = Vector3.zero;
+            var frente = PlantField.FindDeep(go.transform, "Frente");
+            if (frente)
+            {
+                Vector3 d = frente.position - root.position; d.y = 0;
+                go.transform.RotateAround(root.position, Vector3.up, Vector3.SignedAngle(d, Vector3.back, Vector3.up));
+            }
+            tf.rota = PlantField.FindDeep(go.transform, "Rota")?.gameObject;
+            tf.arreglada = PlantField.FindDeep(go.transform, "Arreglada")?.gameObject;
+            tf.boca = PlantField.FindDeep(go.transform, "HopperMouth");
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            Box(root, "ColTolvaFondo", new Vector3(0, 0.65f, 0), new Vector3(1.2f, 1.3f, 1.2f));
+            if (tf.arreglada) tf.arreglada.SetActive(false);
+            Debug.Log($"[Cosecha] Tolva del fondo en {root.position} · boca {(tf.boca ? tf.boca.position : Vector3.zero)}");
+            return tf;
+        }
+
+        // El banco de la aspiradora rota (AspiradoraRota.fbx), delante del club del lado opuesto a la tolva, mirando al campo.
+        // Encima va la misma Aspiradora.fbx de la primera persona: acostada con el tanque arriba, vacía y sin la boquilla,
+        // que queda suelta al lado.
+        const float AspiEscala = 1.5f;
+        static AspiRotaVista BuildAspiRota(Transform hopper)
+        {
+            var l = AspiRota.Lugar(hopper ? hopper.position.x : 4.4f);
+            var root = new GameObject("AspiRota").transform;
+            root.position = new Vector3(l.x, GroundShape.Height(l.x, l.y), l.y);
+            var vista = root.gameObject.AddComponent<AspiRotaVista>();
+            var pf = Prefab(Models + "AspiradoraRota.fbx", "M_Wood");
+            if (!pf) { Debug.LogWarning("[Cosecha] Falta AspiradoraRota.fbx"); return vista; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
+            go.transform.localPosition = Vector3.zero;
+            var frente = PlantField.FindDeep(go.transform, "Frente");
+            if (frente)
+            {
+                Vector3 d = frente.position - root.position; d.y = 0;
+                go.transform.RotateAround(root.position, Vector3.up, Vector3.SignedAngle(d, Vector3.forward, Vector3.up));
+            }
+            vista.cartel = PlantField.FindDeep(go.transform, "Cartel")?.gameObject;
+            var apoyo = PlantField.FindDeep(go.transform, "Apoyo");
+            var boqSpot = PlantField.FindDeep(go.transform, "Boquilla");
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            Box(root, "ColBanco", new Vector3(0, 0.4f, 0), new Vector3(1.4f, 0.8f, 0.6f));
+
+            var vc = Prefab(Models + "Aspiradora.fbx", "M_Casing");
+            if (vc && apoyo)
+            {
+                var v = (GameObject)PrefabUtility.InstantiatePrefab(vc, root);
+                PrefabUtility.UnpackPrefabInstance(v, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);   // para poder soltar la boquilla
+                v.name = "AspiradoraRota";
+                v.transform.localScale = Vector3.one * AspiEscala;
+                v.transform.SetPositionAndRotation(apoyo.position, Quaternion.identity);
+                var noz = PlantField.FindDeep(v.transform, "Nozzle"); var fill = PlantField.FindDeep(v.transform, "TankFill");
+                if (fill) fill.gameObject.SetActive(false);   // vacía
+                {
+                    // acostada de costado: el largo (Z del modelo) a lo largo del banco, un poco cruzado; el tanque (arriba en el
+                    // modelo) mira al que llega por el frente y el mango queda atrás, acostado sobre el tablón
+                    Vector3 eje = Quaternion.AngleAxis(-14f, Vector3.up) * -go.transform.right;
+                    v.transform.rotation = Quaternion.LookRotation(eje, Vector3.ProjectOnPlane(Vector3.forward, eje));
+                }
+                if (noz)
+                {
+                    noz.SetParent(root, true);
+                    noz.rotation = Quaternion.Euler(0, 125f, 0);   // caída en el piso, acostada
+                    vista.boquilla = noz.gameObject;
+                }
+                Apoyar(v.transform, apoyo.position);
+                if (noz && boqSpot) Apoyar(noz, boqSpot.position);
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                if (noz) foreach (var r in noz.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                vista.aspi = v;
+            }
+            Debug.Log($"[Cosecha] Banco de la aspiradora en {root.position}");
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ riego (riego.py, PROGRESION.md tanda 1)
+        // La canilla en su poste al lado del corral 1, con la misma Manguera.fbx de la primera persona colgada del gancho,
+        // y un aspersor de impacto en el medio de cada corral, apagado hasta que lo comprás.
+        const float CanillaEscala = 1.3f, PistolaEscala = 1.7f, AspersorEscala = 1.25f;
+        static RiegoVista BuildRiego()
+        {
+            var root = new GameObject("Riego").transform;
+            var vista = root.gameObject.AddComponent<RiegoVista>();
+            var c = Riego.Canilla;
+            var can = new GameObject("Canilla").transform; can.SetParent(root, false);
+            can.position = new Vector3(c.x, GroundShape.Height(c.x, c.y), c.y);
+            vista.canilla = can;
+            var pf = Prefab(Models + "Canilla.fbx", "M_Metal");
+            if (pf)
+            {
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, can);
+                go.transform.localPosition = Vector3.zero; go.transform.localScale = Vector3.one * CanillaEscala;
+                // de frente a la tolva: el que viene a vender la ve de frente
+                var frente = PlantField.FindDeep(go.transform, "Frente");
+                Vector3 quiero = new Vector3(Corrales.Tolva.x - c.x, 0, Corrales.Tolva.y * 0.5f - c.y);
+                if (frente)
+                {
+                    Vector3 d = frente.position - can.position; d.y = 0;
+                    go.transform.RotateAround(can.position, Vector3.up, Vector3.SignedAngle(d, quiero, Vector3.up));
+                }
+                vista.rollo = PlantField.FindDeep(go.transform, "Rollo")?.gameObject;
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                Box(can, "ColCanilla", new Vector3(0, 0.6f, 0), new Vector3(0.4f, 1.2f, 0.4f));
+                var spot = PlantField.FindDeep(go.transform, "Pistola");
+                var mg = Prefab(Models + "Manguera.fbx", "M_MangueraCuerpo");
+                if (mg && spot)
+                {
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(mg, can);
+                    PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    m.name = "MangueraColgada";
+                    PlantField.FindDeep(m.transform, "Hose")?.gameObject.SetActive(false);   // la manguera ya es el rollo
+                    m.transform.localScale = Vector3.one * PistolaEscala;
+                    // colgada del gancho con la boca para abajo y el lomo hacia afuera
+                    Vector3 afuera = spot.position - can.position; afuera.y = 0;
+                    m.transform.SetPositionAndRotation(spot.position, Quaternion.LookRotation(Vector3.down, afuera.normalized));
+                    foreach (var r in m.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                    vista.pistola = m;
+                }
+            }
+            else Debug.LogWarning("[Cosecha] Falta Canilla.fbx");
+
+            int n = Razas.Count;
+            vista.aspersores = new Transform[n]; vista.cabezas = new Transform[n]; vista.bocas = new Transform[n]; vista.escala = AspersorEscala;
+            var ap = Prefab(Models + "Aspersor.fbx", "M_Pot");
+            for (int i = 0; ap && i < n; i++)
+            {
+                var cc = Corrales.CentroDe(i);
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(ap, root);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                a.name = "Aspersor" + i;
+                a.transform.SetPositionAndRotation(new Vector3(cc.x, GroundShape.Height(cc.x, cc.y), cc.y), Quaternion.Euler(0, 35f + 90f * i, 0));
+                a.transform.localScale = Vector3.one * AspersorEscala;
+                var cab = PlantField.FindDeep(a.transform, "Cabeza"); var boca = PlantField.FindDeep(a.transform, "Boca");
+                if (cab && boca) boca.SetParent(cab, true);
+                foreach (var r in a.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                vista.aspersores[i] = a.transform; vista.cabezas[i] = cab; vista.bocas[i] = boca;
+                a.SetActive(false);
+            }
+            Debug.Log($"[Cosecha] Canilla en {can.position}");
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ cotorras (cotorras.py, PROGRESION.md tanda 3)
+        // La bandada se arma en tiempo de juego (CotorrasVista): acá van los modelos y una piedra apagada de molde.
+        static CotorrasVista BuildCotorras()
+        {
+            var root = new GameObject("Cotorras");
+            var vista = root.AddComponent<CotorrasVista>();
+            vista.cotorraPrefab = Prefab(Models + "Cotorra.fbx", "M_Cotorra");
+            vista.plumaPrefab = Prefab(Models + "Pluma.fbx", "M_Pluma");
+            if (!vista.cotorraPrefab) Debug.LogWarning("[Cosecha] Falta Cotorra.fbx");
+            var p = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            p.name = "PiedraMolde"; p.transform.SetParent(root.transform, false);
+            Object.DestroyImmediate(p.GetComponent<Collider>());
+            p.transform.localScale = new Vector3(0.05f, 0.042f, 0.046f);
+            p.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("M_GomeraPiedra");
+            p.SetActive(false);
+            vista.piedraMolde = p;
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ la gomera automática (Cotorras.cs: AutoGomera, 24/12)
+        // Una torreta al borde del camino, en el hueco entre los corrales de adelante y los del medio (AutoGomera.fbx,
+        // auto_gomera.py): un poste con pie en cruz, el cajón de piedras y un cartel que mira al camino; arriba, sobre
+        // una rótula, la viga con la horqueta, que gira entera para apuntar. Apagada hasta que la comprás.
+        static readonly Vector3 AutoGomeraPos = new Vector3(1.15f, 0, 7.15f);
+        // Una goma de gomera: una línea de dos puntos que la vista estira cada cuadro (la de mano y la automática).
+        static LineRenderer Goma(string n, Transform padre, float ancho)
+        {
+            var go = new GameObject(n); go.transform.SetParent(padre, false);
+            var lr = go.AddComponent<LineRenderer>();
+            lr.useWorldSpace = true; lr.positionCount = 2; lr.widthMultiplier = ancho; lr.numCapVertices = 2;
+            lr.sharedMaterial = MaterialLibrary.Get("M_GomeraGoma");
+            lr.shadowCastingMode = ShadowCastingMode.Off; lr.receiveShadows = false;
+            lr.alignment = LineAlignment.View;
+            return lr;
+        }
+
+        static AutoGomeraVista BuildAutoGomera()
+        {
+            var root = new GameObject("AutoGomera").transform;
+            root.position = new Vector3(AutoGomeraPos.x, GroundShape.Height(AutoGomeraPos.x, AutoGomeraPos.z), AutoGomeraPos.z);
+            var vista = root.gameObject.AddComponent<AutoGomeraVista>();
+            var col = root.gameObject.AddComponent<CapsuleCollider>();
+            col.center = new Vector3(0, 1.15f, 0); col.height = 2.3f; col.radius = 0.16f;
+            var pf = Prefab(Models + "AutoGomera.fbx", "M_Wood");
+            if (!pf)
+            {
+                Debug.LogWarning("[Cosecha] Falta AutoGomera.fbx para la gomera automática");
+                root.gameObject.SetActive(false);
+                return vista;
+            }
+            var m = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
+            PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            m.transform.localPosition = Vector3.zero;
+            Transform F(string n) => PlantField.FindDeep(m.transform, n);
+            var frente = F("Frente");
+            if (frente)
+            {
+                // el cartel mira al camino
+                Vector3 d = frente.position - root.position; d.y = 0;
+                m.transform.RotateAround(root.position, Vector3.up, Vector3.SignedAngle(d, new Vector3(-AutoGomeraPos.x, 0, 0), Vector3.up));
+            }
+            var torreta = F("Torreta"); var tip = F("GomeraTip");
+            vista.puntaI = F("PuntaI"); vista.puntaD = F("PuntaD"); vista.bolsa = F("Bolsa"); vista.piedra = F("Piedra");
+            vista.bolsaI = F("BolsaI"); vista.bolsaD = F("BolsaD");
+            if (torreta && tip && vista.bolsa && vista.puntaI && vista.puntaD)
+            {
+                // la cabeza: un pivote en la rótula con +Z hacia donde sale la piedra; la torreta entera cuelga de él
+                Vector3 f = tip.position - vista.bolsa.position; f.y = 0;
+                var cabeza = new GameObject("Cabeza").transform;
+                cabeza.SetParent(root, false);
+                cabeza.SetPositionAndRotation(torreta.position, Quaternion.LookRotation(f.normalized, Vector3.up));
+                torreta.SetParent(cabeza, true);
+                vista.cabeza = cabeza;
+                // la piedra y las puntas de la bolsa viajan con la bolsa (en el FBX vienen sueltas)
+                foreach (var t in new[] { vista.piedra, vista.bolsaI, vista.bolsaD }) if (t) t.SetParent(vista.bolsa, true);
+                LineRenderer Tensa(string n, Transform punta, Transform enBolsa)
+                {
+                    var lr = Goma(n, cabeza, vista.anchoGoma);
+                    lr.SetPosition(0, punta.position); lr.SetPosition(1, (enBolsa ? enBolsa : vista.bolsa).position);
+                    return lr;
+                }
+                vista.gomaI = Tensa("GomaI", vista.puntaI, vista.bolsaI); vista.gomaD = Tensa("GomaD", vista.puntaD, vista.bolsaD);
+            }
+            else Debug.LogWarning("[Cosecha] A AutoGomera.fbx le faltan piezas (Torreta, GomeraTip, Bolsa, PuntaI o PuntaD)");
+            foreach (var r in m.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
+            Debug.Log($"[Cosecha] Gomera automática en {root.position} · rótula {(vista.cabeza ? vista.cabeza.position : Vector3.zero)} · boca {vista.Boca}");
+            root.gameObject.SetActive(false);
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ caño de vacío y dron (cano_dron.py, PROGRESION.md tanda 4)
+        // Las bocas, los arcos y el caño se arman en tiempo de juego (CanoVista) según los corrales abiertos; acá van los modelos,
+        // el material del caño y una esfera apagada de molde para el bulto que viaja por adentro.
+        static CanoVista BuildCano()
+        {
+            var root = new GameObject("Cano");
+            var vista = root.AddComponent<CanoVista>();
+            vista.bocaPrefab = Prefab(Models + "Boca.fbx", "M_Cano");
+            vista.arcoPrefab = Prefab(Models + "Arco.fbx", "M_Cano");
+            vista.picoPrefab = Prefab(Models + "CanoPico.fbx", "M_Cano");
+            vista.material = MaterialLibrary.Get("M_Cano");
+            if (!vista.bocaPrefab) Debug.LogWarning("[Cosecha] Falta Boca.fbx");
+            var b = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            b.name = "BultoMolde"; b.transform.SetParent(root.transform, false);
+            Object.DestroyImmediate(b.GetComponent<Collider>());
+            b.GetComponent<Renderer>().sharedMaterial = vista.material;
+            b.SetActive(false);
+            vista.bultoMolde = b;
+            return vista;
+        }
+
+        static DronVista BuildDron()
+        {
+            var root = new GameObject("DronRaiz");
+            var vista = root.AddComponent<DronVista>();
+            vista.dronPrefab = Prefab(Models + "Dron.fbx", "M_DronCasco");
+            vista.cableMaterial = MaterialLibrary.Get("M_DronCable");
+            if (!vista.dronPrefab) Debug.LogWarning("[Cosecha] Falta Dron.fbx");
+            root.SetActive(false);
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ el pizarrón de la deuda (deuda.py, tanda 5)
+        // Parado al costado del banco de la aspiradora, girado entre el camino y el mostrador; un recibo por lugar, apagado.
+        static readonly Vector3 PizarronPos = new Vector3(6.4f, 0, -8.6f);
+        static readonly Vector3 PizarronMira = new Vector3(-0.55f, 0, 0.83f);
+        static DeudaVista BuildDeuda()
+        {
+            var root = new GameObject("Deuda").transform;
+            root.position = new Vector3(PizarronPos.x, GroundShape.Height(PizarronPos.x, PizarronPos.z), PizarronPos.z);
+            var vista = root.gameObject.AddComponent<DeudaVista>();
+            var pf = Prefab(Models + "Pizarron.fbx", "M_DeudaMadera");
+            var rf = Prefab(Models + "Recibo.fbx", "M_DeudaPapel");
+            if (!pf || !rf) { Debug.LogWarning("[Cosecha] Falta Pizarron.fbx o Recibo.fbx"); return vista; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
+            go.transform.localPosition = Vector3.zero;
+            var frente = PlantField.FindDeep(go.transform, "Frente");
+            if (frente)
+            {
+                Vector3 d = frente.position - root.position; d.y = 0;
+                go.transform.RotateAround(root.position, Vector3.up, Vector3.SignedAngle(d, PizarronMira.normalized, Vector3.up));
+            }
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            var normal = new GameObject("Normal").transform; normal.SetParent(root, false);
+            normal.rotation = Quaternion.LookRotation(PizarronMira.normalized, Vector3.up);
+            vista.frente = normal;
+            var rnd = new System.Random(5);
+            vista.recibos = new Transform[Deuda.Cuotas];
+            for (int i = 0; i < Deuda.Cuotas; i++)
+            {
+                var lugar = PlantField.FindDeep(go.transform, "Lugar" + i);
+                if (!lugar) { Debug.LogWarning("[Cosecha] Pizarron.fbx sin Lugar" + i); continue; }
+                var rec = (GameObject)PrefabUtility.InstantiatePrefab(rf, root);
+                rec.name = "Recibo" + i;
+                // torcido apenas, cada uno a su manera, sobre la cara del pizarrón
+                var tuerce = Quaternion.AngleAxis((float)(rnd.NextDouble() * 9 - 4.5), PizarronMira.normalized);
+                rec.transform.SetPositionAndRotation(lugar.position, tuerce * go.transform.rotation);
+                foreach (var r in rec.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                rec.SetActive(false);
+                vista.recibos[i] = rec.transform;
+            }
+            var col = new GameObject("ColPizarron"); col.transform.SetParent(normal, false);
+            var bc = col.AddComponent<BoxCollider>(); bc.center = new Vector3(0, 0.9f, 0); bc.size = new Vector3(1.6f, 1.8f, 0.5f);
+            Debug.Log($"[Cosecha] Pizarrón de la deuda en {root.position}");
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ la casa del Gordo (casa.py, ROADMAP §8.10)
+        // Una sala cerrada abajo del campo (Casa.Origen) con la mesa del brujo. Los empties de Casa.fbx dicen dónde
+        // entrás, dónde te sentás y dónde va el brujo; la puerta de afuera es la del club (la pieza Door de Club.fbx).
+        static CasaVista BuildCasa(Transform club)
+        {
+            var root = new GameObject("Casa").transform;
+            root.position = Casa.Origen;
+            var vista = root.gameObject.AddComponent<CasaVista>();
+            vista.puertaClub = PuertaDelClub(club);
+            var pf = Prefab(Models + "Casa.fbx", "M_CasaMadera");
+            if (!pf) { Debug.LogWarning("[Cosecha] Falta Casa.fbx"); return vista; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
+            go.transform.localPosition = Vector3.zero;
+            Transform F(string n) => PlantField.FindDeep(go.transform, n);
+            vista.entrada = F("Entrada"); vista.salida = F("Salida"); vista.silla = F("Silla"); vista.bandeja = F("Bandeja");
+            var brujoSpot = F("BrujoSpot");
+            if (!vista.entrada || !vista.salida || !vista.silla || !vista.bandeja || !brujoSpot) { Debug.LogWarning("[Cosecha] Casa.fbx sin sus empties"); return vista; }
+
+            // ejes de la sala (los de Blender): y hacia el brujo, x a la derecha mirándolo
+            Vector3 fy = brujoSpot.position - vista.silla.position; fy.y = 0; fy.Normalize();
+            var ejes = Quaternion.LookRotation(fy, Vector3.up);
+            vista.bandeja.rotation = ejes;
+            foreach (var t in new[] { vista.entrada, vista.salida, vista.silla }) t.rotation = ejes;
+
+            // colisiones: piso, paredes, mesa, sillón, biblioteca, la mesita de la bola y el caldero (la banqueta no).
+            // La sala sigue a la derecha pasando el arco (x = 2.8) hasta x = 6.6: el ala del blackjack (ROADMAP §8.11).
+            var col = new GameObject("Colisiones").transform; col.SetParent(root, false); col.rotation = ejes;
+            var bjMesa = F("BJ_Mesa");
+            // x de Blender → x local de las colisiones: se mide con la mesa de blackjack (está en x = 4.7)
+            float ladoX = bjMesa ? Mathf.Sign(col.InverseTransformPoint(bjMesa.position).x) : 1f;
+            void Caja(string n, float x, float y, float z, float sx, float sy, float sz) => Box(col, n, new Vector3(x * ladoX, z, y), new Vector3(sx, sz, sy));
+            Caja("ColPiso", 1.9f, 0, -0.05f, 9.8f, 6.6f, 0.1f);
+            Caja("ColParedIzq", -2.86f, 0, 1.4f, 0.12f, 6.2f, 2.8f); Caja("ColParedDer", 6.66f, 0, 1.4f, 0.12f, 6.2f, 2.8f);
+            Caja("ColParedFondo", 1.9f, 3.06f, 1.4f, 9.6f, 0.12f, 2.8f); Caja("ColParedPuerta", 1.9f, -3.06f, 1.4f, 9.6f, 0.12f, 2.8f);
+            Caja("ColTecho", 1.9f, 0, 2.85f, 9.6f, 6.2f, 0.1f);
+            Caja("ColArcoAtras", 2.8f, 2.42f, 1.4f, 0.24f, 1.2f, 2.8f); Caja("ColArcoAdelante", 2.8f, -2.42f, 1.4f, 0.24f, 1.2f, 2.8f);
+            Caja("ColMesaBJ", 4.7f, 0.45f, 0.4f, 2.2f, 1.2f, 0.8f);
+            Caja("ColCrupier", 4.7f, 2.0f, 0.6f, 2.6f, 1.9f, 1.2f);   // detrás de la mesa: el lugar del Gordo y el aparador
+            Caja("ColMesa", 0, 0.25f, 0.4f, 1.5f, 1.5f, 0.8f);
+            Caja("ColSillon", 0, 1.35f, 0.6f, 1.0f, 0.75f, 1.2f);
+            Caja("ColBiblioteca", 0, 2.8f, 1.2f, 2.6f, 0.42f, 2.4f);
+            Caja("ColBola", 2.0f, 2.05f, 0.45f, 0.6f, 0.6f, 0.9f);
+            Caja("ColCaldero", -2.05f, -2.2f, 0.3f, 0.75f, 0.75f, 0.6f);
+
+            // las llamas titilan sueltas y no hacen sombra; una luz puntual por fuente
+            var llamas = new List<Transform>();
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                if (r.name.StartsWith("Llama_")) llamas.Add(r.transform);
+            }
+            vista.llamas = llamas.ToArray();
+            var luces = new List<Light>();
+            void Luz(string n, Color c, float range, float intensity)
+            {
+                var e = F(n); if (!e) return;
+                var l = new GameObject(n).AddComponent<Light>(); l.transform.SetParent(root, false); l.transform.position = e.position;
+                l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None;
+                luces.Add(l);
+            }
+            Luz("Luz_Mesa", new Color(1f, 0.7f, 0.42f), 6f, 2.6f);
+            Luz("Luz_Izq", new Color(1f, 0.66f, 0.38f), 4.5f, 1.6f);
+            Luz("Luz_Der", new Color(1f, 0.66f, 0.38f), 4.5f, 1.6f);
+            Luz("Luz_BJ", new Color(1f, 0.84f, 0.6f), 3.6f, 3.2f);
+            Luz("Luz_BJDer", new Color(1f, 0.66f, 0.38f), 4.5f, 1.5f);
+            Luz("Luz_Bola", new Color(0.72f, 0.6f, 1f), 2.4f, 1.1f);
+            Luz("Luz_Salida", new Color(1f, 0.66f, 0.38f), 3.2f, 1.5f);      // el aplique al lado de la puerta: sin él quedaba negra
+            vista.luces = luces.ToArray();
+
+            // el brujo es el primo del Gordo (§8.22): el mismo modelo, sentado del otro lado de la mesa, con túnica violeta,
+            // gorro, y colorado: barba (primo.py) y el pelo, las cejas y el bigote del mismo color
+            var primo = GordoDeCasa(root, "Brujo", brujoSpot.position, -fy, Puesto.Brujo);
+            if (primo)
+            {
+                Material tunica = MaterialLibrary.Get("M_BrujoTunica"), pelo = MaterialLibrary.Get("M_CasaBarba");
+                foreach (var r in primo.GetComponentsInChildren<Renderer>())
+                {
+                    var ms = r.sharedMaterials;
+                    for (int i = 0; i < ms.Length; i++)
+                    {
+                        if (!ms[i]) continue;
+                        if (ms[i].name.StartsWith("M_GordoTank")) ms[i] = tunica;
+                        else if (ms[i].name.StartsWith("M_Hair")) ms[i] = pelo;
+                    }
+                    r.sharedMaterials = ms;
+                }
+                vista.brujo = primo;
+                Colgar(primo, "GorroBrujo.fbx", "Gorro", "M_CasaGorro");
+                Colgar(primo, "BarbaBrujo.fbx", "Barba", "M_CasaBarba");
+            }
+
+            // los d20: el tuyo (y una copia para tirar con ventaja o desventaja) y el del brujo
+            var dpf = Prefab(Models + "D20.fbx", "M_DadoTuyo");
+            if (dpf)
+            {
+                var d = (GameObject)PrefabUtility.InstantiatePrefab(dpf, root);
+                PrefabUtility.UnpackPrefabInstance(d, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                var tuyo = PlantField.FindDeep(d.transform, "D20Tuyo"); var suyo = PlantField.FindDeep(d.transform, "D20Brujo");
+                if (tuyo && suyo)
+                {
+                    tuyo.SetParent(root, true); suyo.SetParent(root, true);
+                    var otro = Object.Instantiate(tuyo.gameObject, root); otro.name = "D20Tuyo2";
+                    vista.dadoA = tuyo; vista.dadoB = otro.transform; vista.dadoBrujo = suyo;
+                    foreach (var t in new[] { tuyo, otro.transform, suyo })
+                        foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+                Object.DestroyImmediate(d);
+            }
+            // la mesa de blackjack: las cartas y las fichas las arma BlackjackVista en código
+            if (bjMesa)
+            {
+                Transform sillaBJ = F("BJ_Silla"), crupier = F("BJ_Crupier"), descarte = F("BJ_Descarte");
+                foreach (var t in new[] { bjMesa, sillaBJ, crupier, descarte }) if (t) t.rotation = ejes;
+                var bv = new GameObject("Blackjack").AddComponent<BlackjackVista>();
+                bv.transform.SetParent(root, false);
+                bv.mesa = bjMesa; bv.silla = sillaBJ; bv.crupier = crupier; bv.zapato = F("BJ_Zapato"); bv.descarte = descarte;
+                bv.matCartas = MaterialLibrary.Get("M_BJCartas"); bv.matFichas = MaterialLibrary.Get("M_BJFichas");
+                vista.bj = bv; vista.sillaBJ = sillaBJ; vista.crupier = crupier;
+                // el Gordo, de crupier, tal cual atiende el mostrador (§8.22). Queda a la altura del sillón del brujo:
+                // no tiene piernas y la mesa le tapa la panza
+                if (crupier) vista.gordo = GordoDeCasa(root, "GordoCrupier", new Vector3(crupier.position.x, brujoSpot.position.y, crupier.position.z), -fy, Puesto.Crupier);
+            }
+            else Debug.LogWarning("[Cosecha] Casa.fbx sin la mesa de blackjack (BJ_Mesa)");
+            Debug.Log($"[Cosecha] Casa en {root.position} · lado x {ladoX} · puerta del club en {(vista.puertaClub ? vista.puertaClub.position : Vector3.zero)} · {luces.Count} luces, {llamas.Count} llamas");
+            return vista;
+        }
+
+        // ------------------------------------------------------------------ la cueva (cueva.py, ROADMAP §8.17)
+        // Todo cuelga de un punto: el eje del pozo a ras del suelo, al costado del club. La roca y el piso vienen en una
+        // malla cada uno y acá se cortan en trozos de 6 m (12 m de alto en el pozo), así cada trozo toma sus cuatro luces
+        // más cercanas (el render es forward, con tope de 4 luces por objeto).
+        static CuevaVista BuildCueva()
+        {
+            float suelo = GroundShape.Height(Cueva.Trampilla.x, Cueva.Trampilla.y);
+            var root = new GameObject("Cueva").transform;
+            root.position = new Vector3(Cueva.Trampilla.x, suelo, Cueva.Trampilla.y);
+            var vista = root.gameObject.AddComponent<CuevaVista>();
+            vista.suelo = suelo;
+            var cpf = Prefab(Models + "Cueva.fbx", "M_CuevaRoca");
+            var mpf = Prefab(Models + "Montacargas.fbx", "M_CuevaMetal");
+            var tpf = Prefab(Models + "Trampilla.fbx", "M_CuevaMadera");
+            if (!cpf || !mpf || !tpf) { Debug.LogWarning("[Cosecha] Falta Cueva.fbx, Montacargas.fbx o Trampilla.fbx"); return vista; }
+
+            // --- la cueva
+            var cueva = (GameObject)PrefabUtility.InstantiatePrefab(cpf, root);
+            PrefabUtility.UnpackPrefabInstance(cueva, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            cueva.transform.localPosition = Vector3.zero; cueva.transform.localRotation = Quaternion.identity;
+            Transform F(string n) => PlantField.FindDeep(cueva.transform, n);
+            int trozos = 0;
+            foreach (var n in new[] { "CuevaRoca", "CuevaPiso" }) { var t = F(n); if (t) trozos += Trocear(t, 6f, 12f); }
+            foreach (var r in cueva.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+            // choques: macetas (una cápsula por boca), cajones y estalagmitas (su malla)
+            var col = new GameObject("Colisiones").transform; col.SetParent(root, false);
+            foreach (Transform t in cueva.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("Maceta") && !t.name.StartsWith("Macetas"))
+                {
+                    var cc = new GameObject("Col" + t.name).AddComponent<CapsuleCollider>(); cc.transform.SetParent(col, false);
+                    cc.transform.position = t.position - Vector3.up * 0.15f; cc.radius = 0.27f; cc.height = 0.6f;
+                }
+                else if ((t.name.StartsWith("Cajons_") || t.name.StartsWith("Estalagmitas_")) && t.GetComponent<MeshFilter>())
+                    t.gameObject.AddComponent<MeshCollider>().sharedMesh = t.GetComponent<MeshFilter>().sharedMesh;
+            }
+
+            // --- las luces de abajo: una por empty (arrancan apagadas; CuevaVista las prende al bajar)
+            var luces = new List<Light>();
+            Light Luz(Transform e, string nombre, Color c, float range, float intensity, Transform padre)
+            {
+                var l = new GameObject(nombre).AddComponent<Light>(); l.transform.SetParent(padre, false); l.transform.position = e.position;
+                l.type = LightType.Point; l.color = c; l.range = range; l.intensity = intensity; l.shadows = LightShadows.None; l.enabled = false;
+                return l;
+            }
+            foreach (Transform t in cueva.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name;
+                if (t.GetComponent<MeshFilter>()) continue;
+                if (n.StartsWith("Lampara")) luces.Add(Luz(t, n, new Color(1f, 0.63f, 0.32f), 9.5f, 3.4f, root));
+                else if (n.StartsWith("LuzPozo")) luces.Add(Luz(t, n, new Color(1f, 0.8f, 0.58f), 7f, 2.2f, root));
+                else if (n == "LuzParada") luces.Add(Luz(t, n, new Color(1f, 0.78f, 0.52f), 8.5f, 2.6f, root));
+                // los hongos brillan solos; uno de cada dos grupos además tiñe la pared (sobran luces si no)
+                else if (n.StartsWith("Hongos") && !n.StartsWith("HongosVer") && int.TryParse(n.Substring(6), out int hi) && hi % 2 == 0)
+                    luces.Add(Luz(t, n, new Color(0.42f, 0.86f, 1f), 2.8f, 1.1f, root));
+            }
+            vista.luces = luces.ToArray();
+            vista.lucesBase = new float[luces.Count];
+            for (int i = 0; i < luces.Count; i++) vista.lucesBase[i] = luces[i].intensity;
+
+            // --- nivel 1: las bocas de las macetas, las bombitas de las lámparas y el tablero eléctrico
+            T[] Numerados<T>(string pre, int n, System.Func<Transform, T> f) where T : Object
+            {
+                var a = new T[n];
+                foreach (Transform t in cueva.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith(pre) && int.TryParse(t.name.Substring(pre.Length), out int i) && i >= 0 && i < n) a[i] = f(t);
+                return a;
+            }
+            vista.macetas = Numerados<Transform>("Maceta", Macetas.Total, t => t.GetComponent<MeshFilter>() ? null : t);
+            vista.bombitas = Numerados<Renderer>("Bombita", Macetas.Grupos, t => t.GetComponent<Renderer>());
+            vista.palancas = Numerados<Transform>("TableroPalanca", Macetas.Grupos, t => t);
+            vista.tableroSpot = F("TableroSpot");
+            var tab = F("Tablero");
+            if (tab && tab.GetComponent<MeshFilter>()) tab.gameObject.AddComponent<MeshCollider>().sharedMesh = tab.GetComponent<MeshFilter>().sharedMesh;
+            int nm = 0; foreach (var m in vista.macetas) if (m) nm++;
+            Debug.Log($"[Cosecha] Nivel 1: {nm} macetas, bombitas {vista.bombitas.Length}, palancas {vista.palancas.Length}, tablero {(vista.tableroSpot ? "sí" : "no")}");
+
+            // --- tanda 4: un ventilador (o extractor) por grupo. CuevaVista los ubica al arrancar y prende el que compraste.
+            var vpf = Prefab(Models + "Ventilacion.fbx", "M_Pot");
+            vista.ventilacion = new Transform[Macetas.Grupos];
+            for (int i = 0; vpf && i < Macetas.Grupos; i++)
+            {
+                var v = (GameObject)PrefabUtility.InstantiatePrefab(vpf, root);
+                PrefabUtility.UnpackPrefabInstance(v, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                v.name = "Ventilacion" + i;
+                foreach (var r in v.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+                v.SetActive(false);
+                vista.ventilacion[i] = v.transform;
+            }
+            if (!vpf) Debug.LogWarning("[Cosecha] Falta Ventilacion.fbx");
+
+            // --- el montacargas: el origen es la cara de arriba del piso, en el centro
+            var mc = (GameObject)PrefabUtility.InstantiatePrefab(mpf, root);
+            PrefabUtility.UnpackPrefabInstance(mc, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            mc.name = "Montacargas"; mc.transform.localPosition = Vector3.zero; mc.transform.localRotation = Quaternion.identity;
+            vista.plataforma = mc.transform;
+            vista.cable = PlantField.FindDeep(mc.transform, "CableTramo");
+            float h = Cueva.Plat / 2;
+            Box(mc.transform, "ColPiso", new Vector3(0, -Cueva.Piso / 2, 0), new Vector3(Cueva.Plat, Cueva.Piso, Cueva.Plat));
+            // baranda: dos costados y el fondo (el lado de +Z queda abierto, mirando a la galería y al campo)
+            Box(mc.transform, "ColBarandaA", new Vector3(h - 0.04f, 0.6f, 0), new Vector3(0.08f, 1.2f, Cueva.Plat));
+            Box(mc.transform, "ColBarandaB", new Vector3(-h + 0.04f, 0.6f, 0), new Vector3(0.08f, 1.2f, Cueva.Plat));
+            Box(mc.transform, "ColBarandaC", new Vector3(0, 0.6f, -h + 0.04f), new Vector3(Cueva.Plat, 1.2f, 0.08f));
+            var fe = PlantField.FindDeep(mc.transform, "Foco");
+            if (fe) { vista.foco = Luz(fe, "LuzFoco", new Color(1f, 0.84f, 0.62f), 9f, 2.2f, mc.transform); vista.foco.enabled = false; }
+            foreach (var r in mc.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; }
+
+            // --- la trampilla con el castillete
+            var tr = (GameObject)PrefabUtility.InstantiatePrefab(tpf, root);
+            PrefabUtility.UnpackPrefabInstance(tr, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            tr.name = "Trampilla"; tr.transform.localPosition = Vector3.zero; tr.transform.localRotation = Quaternion.identity;
+            vista.tapaIzq = PlantField.FindDeep(tr.transform, "TapaIzq");
+            vista.tapaDer = PlantField.FindDeep(tr.transform, "TapaDer");
+            vista.candado = PlantField.FindDeep(tr.transform, "Candado");
+            vista.polea = PlantField.FindDeep(tr.transform, "PoleaCable");
+            // cada tapa levanta girando sobre su Z local hacia el lado donde queda su centro (y = x·sen θ)
+            float Signo(Transform t)
+            {
+                var mf = t ? t.GetComponent<MeshFilter>() : null;
+                if (!mf || !mf.sharedMesh) return 1;
+                var b = mf.sharedMesh.bounds;
+                t.gameObject.AddComponent<BoxCollider>().center = b.center;
+                t.GetComponent<BoxCollider>().size = b.size;
+                return Mathf.Sign(b.center.x);
+            }
+            vista.signoIzq = Signo(vista.tapaIzq); vista.signoDer = Signo(vista.tapaDer);
+            foreach (var n in new[] { "Marco", "Castillete" })
+            {
+                var t = PlantField.FindDeep(tr.transform, n);
+                if (t && t.GetComponent<MeshFilter>()) t.gameObject.AddComponent<MeshCollider>().sharedMesh = t.GetComponent<MeshFilter>().sharedMesh;
+            }
+            foreach (var r in tr.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            Debug.Log($"[Cosecha] Cueva en {root.position}: {trozos} trozos de roca y piso, {luces.Count} luces, tapas {vista.signoIzq}/{vista.signoDer}");
+            return vista;
+        }
+
+        // El rancho de la tanda 5 (Rancho.cs, rancho.py): parado en el RanchoSpot del rincón de la cueva y girado para
+        // que la puerta mire a RanchoMira (la sala). Choques: las paredes con su malla, la tarima, la cama y la mesa con
+        // una caja cada una; el techo, el pizarrón y las cosas chicas, sin choque.
+        static RanchoVista BuildRancho(CuevaVista cueva)
+        {
+            if (!cueva) return null;
+            var spot = PlantField.FindDeep(cueva.transform, "RanchoSpot"); var mira = PlantField.FindDeep(cueva.transform, "RanchoMira");
+            var pf = Prefab(Models + "Rancho.fbx", "M_Wood");
+            if (!spot || !mira || !pf) { Debug.LogWarning("[Cosecha] Falta Rancho.fbx o el RanchoSpot de la cueva"); return null; }
+            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, cueva.transform);
+            PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            go.name = "Rancho";
+            go.transform.position = spot.position;
+            Transform F(string n) => PlantField.FindDeep(go.transform, n);
+            // el frente del modelo sale de Despertar → DespertarMira; se gira sobre el origen hasta que mire a la sala
+            var d0 = F("Despertar"); var d1 = F("DespertarMira");
+            Vector3 f0 = d1.position - d0.position, f1 = mira.position - spot.position; f0.y = 0; f1.y = 0;
+            go.transform.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(f0, f1, Vector3.up), Vector3.up) * go.transform.rotation;
+            go.transform.position = spot.position;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
+
+            var paredes = F("RanchoParedes");
+            if (paredes && paredes.GetComponent<MeshFilter>()) paredes.gameObject.AddComponent<MeshCollider>().sharedMesh = paredes.GetComponent<MeshFilter>().sharedMesh;
+            foreach (var n in new[] { "RanchoPiso", "Cama", "Mesa" })
+            {
+                var t = F(n); var mf = t ? t.GetComponent<MeshFilter>() : null;
+                if (!mf || !mf.sharedMesh) continue;
+                var bc = t.gameObject.AddComponent<BoxCollider>(); bc.center = mf.sharedMesh.bounds.center; bc.size = mf.sharedMesh.bounds.size;
+            }
+            var bombita = F("RanchoBombita");
+            if (bombita && bombita.GetComponent<Renderer>()) bombita.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("M_CuevaFoco");
+            var farol = F("RanchoFarol");
+            if (farol && farol.GetComponent<Renderer>()) farol.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("M_CuevaFoco");
+
+            var vista = go.AddComponent<RanchoVista>();
+            vista.cama = F("CamaSpot"); vista.despertar = F("Despertar"); vista.pizarron = F("PizarronSpot");
+            // despertar mira hacia afuera: su forward apunta a DespertarMira
+            if (vista.despertar && d1) vista.despertar.rotation = Quaternion.LookRotation(Flat(d1.position - vista.despertar.position), Vector3.up);
+            vista.bombita = bombita ? bombita.GetComponent<Renderer>() : null;
+            var le = F("LuzRancho");
+            if (le)
+            {
+                var l = new GameObject("LuzRancho").AddComponent<Light>(); l.transform.SetParent(go.transform, false); l.transform.position = le.position;
+                l.type = LightType.Point; l.color = new Color(1f, 0.76f, 0.48f); l.range = 5.5f; l.intensity = vista.luzBase; l.shadows = LightShadows.None; l.enabled = false;
+                vista.luz = l;
+            }
+            var lg = F("LuzGaleria");
+            if (lg)
+            {
+                var l = new GameObject("LuzGaleria").AddComponent<Light>(); l.transform.SetParent(go.transform, false); l.transform.position = lg.position;
+                l.type = LightType.Point; l.color = new Color(1f, 0.72f, 0.42f); l.range = 6.5f; l.intensity = vista.galeriaBase; l.shadows = LightShadows.None; l.enabled = false;
+                vista.luzGaleria = l;
+            }
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Crema/DynaPuff-600.ttf");
+            var pt = F("PizarronTexto");
+            if (font && pt)
+            {
+                var tx = new GameObject("Tiza"); tx.transform.SetParent(go.transform, false);
+                tx.transform.position = pt.position;
+                tx.transform.rotation = Quaternion.LookRotation(-f1.normalized, Vector3.up);   // se lee desde afuera, de frente
+                var tm = tx.AddComponent<TextMesh>();
+                tm.font = font; tm.fontSize = 64; tm.characterSize = vista.tizaBase; tm.lineSpacing = 0.95f;
+                tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
+                tm.color = new Color(0.93f, 0.94f, 0.88f);
+                var mr = tx.GetComponent<MeshRenderer>(); mr.sharedMaterial = TextoMaterial(font, "M_TextoTiza"); mr.shadowCastingMode = ShadowCastingMode.Off;
+                vista.tiza = tm;
+                vista.Escribir("Pedidos");
+            }
+            Debug.Log($"[Cosecha] Rancho en {go.transform.position}, mirando a {f1.normalized}; tiza {(vista.tiza ? "sí" : "no")}, luz {(vista.luz ? "sí" : "no")}");
+            return vista;
+        }
+
+        static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-8f ? v.normalized : Vector3.forward; }
+
+        // Corta una malla en trozos por celda (el centro de cada triángulo decide), con las normales de la malla
+        // entera (no quedan costuras de luz) y un MeshCollider por trozo. Devuelve cuántos trozos hizo.
+        static int Trocear(Transform t, float lado, float alto)
+        {
+            var mf = t.GetComponent<MeshFilter>(); var mr = t.GetComponent<MeshRenderer>();
+            if (!mf || !mf.sharedMesh) return 0;
+            var m = mf.sharedMesh;
+            var v = m.vertices; var n = m.normals; var c = m.colors; var uv = m.uv; var tri = m.triangles;
+            var celdas = new Dictionary<Vector3Int, List<int>>();
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                var ce = (v[tri[i]] + v[tri[i + 1]] + v[tri[i + 2]]) / 3f;
+                var k = new Vector3Int(Mathf.FloorToInt(ce.x / lado), Mathf.FloorToInt(ce.y / alto), Mathf.FloorToInt(ce.z / lado));
+                if (!celdas.TryGetValue(k, out var l)) celdas[k] = l = new List<int>();
+                l.Add(i);
+            }
+            int idx = 0;
+            foreach (var kv in celdas)
+            {
+                var mapa = new Dictionary<int, int>();
+                var nv = new List<Vector3>(); var nn = new List<Vector3>(); var nc = new List<Color>(); var nuv = new List<Vector2>(); var nt = new List<int>();
+                foreach (int i in kv.Value)
+                    for (int j = 0; j < 3; j++)
+                    {
+                        int o = tri[i + j];
+                        if (!mapa.TryGetValue(o, out int q))
+                        {
+                            q = nv.Count; mapa[o] = q; nv.Add(v[o]);
+                            if (n.Length == v.Length) nn.Add(n[o]);
+                            if (c.Length == v.Length) nc.Add(c[o]);
+                            if (uv.Length == v.Length) nuv.Add(uv[o]);
+                        }
+                        nt.Add(q);
+                    }
+                var mesh = new Mesh { name = $"{t.name}_{idx}" };
+                if (nv.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
+                mesh.SetVertices(nv); if (nn.Count > 0) mesh.SetNormals(nn); if (nc.Count > 0) mesh.SetColors(nc); if (nuv.Count > 0) mesh.SetUVs(0, nuv);
+                mesh.SetTriangles(nt, 0); mesh.RecalculateBounds();
+                SaveAsset(mesh, $"{Gen}/Cueva_{t.name}_{idx}.asset");
+                var go = new GameObject(mesh.name);
+                go.transform.SetParent(t.parent, false);
+                go.transform.localPosition = t.localPosition; go.transform.localRotation = t.localRotation; go.transform.localScale = t.localScale;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterials = mr.sharedMaterials;
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+                idx++;
+            }
+            Object.DestroyImmediate(t.gameObject);
+            return idx;
+        }
+
+        // La puerta de adelante del club: la pieza Door trae las dos puertas (la del fondo también); se toman los vértices
+        // del frente (+Z) y se deja un punto en el piso, en la cara de afuera, mirando al campo.
+        static Transform PuertaDelClub(Transform club)
+        {
+            var door = PlantField.FindDeep(club, "Door");
+            var mf = door ? door.GetComponent<MeshFilter>() : null;
+            var p = new GameObject("PuertaCasa").transform; p.SetParent(club, false);
+            Vector3 c = club.position + new Vector3(-4.15f, 0, 0.25f);
+            if (mf && mf.sharedMesh)
+            {
+                var m = door.localToWorldMatrix; Vector3 suma = Vector3.zero; int n = 0; float zMax = float.MinValue;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    var w = m.MultiplyPoint3x4(v);
+                    if (w.z < club.position.z - 1f) continue;
+                    suma += w; n++; zMax = Mathf.Max(zMax, w.z);
+                }
+                if (n > 0) { c = suma / n; c.z = zMax; }
+            }
+            c.y = club.position.y;
+            p.SetPositionAndRotation(c, Quaternion.LookRotation(Vector3.forward, Vector3.up));
+            return p;
+        }
+
+        // Centra un objeto sobre un punto, con lo más bajo de sus mallas apoyado en él.
+        static void Apoyar(Transform t, Vector3 punto)
+        {
+            var b = Limites(t, true);
+            t.position += new Vector3(punto.x - b.center.x, punto.y - b.min.y, punto.z - b.center.z);
+        }
+
+        // Caja en mundo de las mallas (activas) de un objeto, desde la matriz al día: en batch Renderer.bounds queda viejo tras mover.
+        static Bounds Limites(Transform t, bool hijos)
+        {
+            var mfs = hijos ? t.GetComponentsInChildren<MeshFilter>() : t.GetComponents<MeshFilter>();
+            bool hay = false; var b = new Bounds(t.position, Vector3.zero);
+            foreach (var mf in mfs)
+            {
+                if (!mf.sharedMesh) continue;
+                var mb = mf.sharedMesh.bounds; var m = mf.transform.localToWorldMatrix;
+                for (int k = 0; k < 8; k++)
+                {
+                    var c = m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1)));
+                    if (!hay) { b = new Bounds(c, Vector3.zero); hay = true; } else b.Encapsulate(c);
+                }
+            }
+            return b;
+        }
+
+        // Una copia del Gordo para la casa: en 'pos', mirando hacia 'mira', sin sombras y con su puesto (Casa.cs).
+        static Gordo GordoDeCasa(Transform root, string nombre, Vector3 pos, Vector3 mira, Puesto puesto)
+        {
+            var gpf = Prefab(Models + "Gordo.fbx", "Placeholder");
+            if (!gpf) { Debug.LogWarning("[Cosecha] Falta Gordo.fbx"); return null; }
+            var b = (GameObject)PrefabUtility.InstantiatePrefab(gpf, root);
+            b.name = nombre;
+            b.transform.position = pos;
+            var frente = PlantField.FindDeep(b.transform, "Frente");
+            if (frente)
+            {
+                Vector3 f = frente.position - b.transform.position; f.y = 0;
+                b.transform.RotateAround(b.transform.position, Vector3.up, Vector3.SignedAngle(f, mira, Vector3.up));
+            }
+            foreach (var r in b.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+            var gd = b.AddComponent<Gordo>(); gd.puesto = puesto;
+            Transform G(string n) => PlantField.FindDeep(b.transform, n);
+            gd.cuerpo = G("Cuerpo"); gd.cabeza = G("Cabeza"); gd.ojos = G("Ojos"); gd.boca = G("Boca");
+            gd.cejaL = G("CejaL"); gd.cejaR = G("CejaR"); gd.brazoR = G("BrazoR"); gd.brazoL = G("BrazoL"); gd.frente = frente;
+            return gd;
+        }
+
+        // Cuelga de la cabeza una pieza hecha en las coordenadas del Gordo, con el origen en el cuello (el gorro, la barba).
+        static void Colgar(Gordo gd, string fbx, string pieza, string material)
+        {
+            if (!gd || !gd.cabeza) return;
+            if (AssetImporter.GetAtPath(Models + fbx) is ModelImporter mi && !mi.preserveHierarchy) mi.SaveAndReimport();   // CosechaImport le pone preserveHierarchy
+            var pf = Prefab(Models + fbx, material);
+            if (!pf) { Debug.LogWarning($"[Cosecha] Falta {fbx}"); return; }
+            var h = (GameObject)PrefabUtility.InstantiatePrefab(pf, gd.transform);
+            h.transform.localPosition = Vector3.zero; h.transform.localRotation = Quaternion.identity; h.transform.localScale = Vector3.one;
+            PrefabUtility.UnpackPrefabInstance(h, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            var t = PlantField.FindDeep(h.transform, pieza);
+            if (t)
+            {
+                foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                t.SetParent(gd.cabeza, true);
+            }
+            else Debug.LogWarning($"[Cosecha] {fbx} sin la pieza {pieza}");
+            Object.DestroyImmediate(h);
+        }
+
         // El Gordo atiende detrás del despacho, mirando al mostrador, con la panza sobre el mostrador interior.
         static void BuildGordo(Transform club, Transform cashierSpot, Transform shopSpot)
         {
@@ -661,6 +1475,8 @@ namespace Cosecha.EditorTools
             f.colaPrefab = Prefab(Models + "Cogollo_Cola.fbx", "M_Bud");
             f.budMaterial = MaterialLibrary.Get("M_Bud");
             f.goldMaterial = MaterialLibrary.Get("M_BudGold");
+            f.mohoMaterial = MaterialLibrary.Get("M_BudMoho");
+            f.charcoMaterial = MaterialLibrary.Get("M_Charco");
             f.budPrefabsRaza = RazaPrefabs("");
             f.colaPrefabsRaza = RazaPrefabs("_Cola");
             f.budMaterialsRaza = new Material[Razas.Count];
@@ -741,6 +1557,26 @@ namespace Cosecha.EditorTools
                 vm.trigger = PlantField.FindDeep(v.transform, "Trigger"); vm.tankFill = PlantField.FindDeep(v.transform, "TankFill");
                 if (vm.tankFill) vm.tankFillRenderer = vm.tankFill.GetComponent<Renderer>();
             }
+            var mg = Prefab(Models + "Manguera.fbx", "M_MangueraCuerpo");
+            if (mg)
+            {
+                var m = (GameObject)PrefabUtility.InstantiatePrefab(mg, vmRoot.transform);
+                vm.manguera = m.transform; vm.mangueraTip = PlantField.FindDeep(m.transform, "MangueraTip");
+                vm.mangueraTrigger = PlantField.FindDeep(m.transform, "Trigger");
+                m.SetActive(false);
+            }
+            var gm = Prefab(Models + "Gomera.fbx", "M_GomeraMadera");
+            if (gm)
+            {
+                var m = (GameObject)PrefabUtility.InstantiatePrefab(gm, vmRoot.transform);
+                PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                Transform F(string n) => PlantField.FindDeep(m.transform, n);
+                vm.gomera = m.transform; vm.gomeraTip = F("GomeraTip"); vm.gomeraBolsa = F("Bolsa"); vm.gomeraPiedra = F("Piedra");
+                vm.puntaI = F("PuntaI"); vm.puntaD = F("PuntaD"); vm.bolsaI = F("BolsaI"); vm.bolsaD = F("BolsaD");
+                if (vm.gomeraPiedra && vm.gomeraBolsa) vm.gomeraPiedra.SetParent(vm.gomeraBolsa, true);   // la piedra va con la bolsa
+                vm.gomaI = Goma("GomaI", m.transform, ViewModel.AnchoGoma); vm.gomaD = Goma("GomaD", m.transform, ViewModel.AnchoGoma);
+                m.SetActive(false);
+            }
             var po = Prefab(Models + "Porro.fbx", "M_Porro_Papel");
             if (po)
             {
@@ -797,10 +1633,21 @@ namespace Cosecha.EditorTools
             g.sfx = go.AddComponent<Sfx>();
             g.musica = BuildMusica(go);
             g.pegue = go.AddComponent<Pegue>();
+            var cq = new GameObject("Cuadrilla").AddComponent<Cuadrilla>();
+            cq.peonPrefab = Prefab(Models + "Peon.fbx", "Placeholder");
+            cq.modelos = System.Array.ConvertAll(Peones.Plantel, a => Prefab(Models + a.Modelo + ".fbx", "Placeholder"));
+            cq.spawn = hopper;
+            g.cuadrilla = cq;
+            var hv = new GameObject("Hallazgo").AddComponent<HallazgoVista>();
+            hv.copoPrefab = Prefab(Models + "Hallazgo_Copo.fbx", "M_Porro_Crema");
+            hv.barraPrefab = Prefab(Models + "Hallazgo_Barra.fbx", "M_Hallazgo_Choco");
+            g.hallazgoVista = hv;
             var wind = go.AddComponent<CosechaWind>(); wind.player = player.transform;
             g.looseBudPrefab = Prefab(Models + "Cogollo.fbx", "M_Bud");
-            g.looseBudMaterial = MaterialLibrary.Get("M_Bud"); g.looseGoldMaterial = MaterialLibrary.Get("M_BudGold");
+            g.looseBudMaterial = MaterialLibrary.Get("M_Bud"); g.looseGoldMaterial = MaterialLibrary.Get("M_BudGold"); g.looseMohoMaterial = MaterialLibrary.Get("M_BudMoho");
             g.looseBudPrefabsRaza = RazaPrefabs("");
+            g.bultoPrefabs = new[] { null, Prefab(Models + "Bulto_Bolsita.fbx", "M_Bulto_Kraft"), Prefab(Models + "Bulto_Paquete.fbx", "M_Bulto_Kraft"),
+                                     Prefab(Models + "Bulto_Ladrillo.fbx", "M_Bulto_Cinta"), Prefab(Models + "Bulto_Fardo.fbx", "M_Bulto_Arpillera") };
 
             var hudGo = new GameObject("HUD");
             var doc = hudGo.AddComponent<UIDocument>();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Cosecha
 {
-    public enum ToolKind { Mano, Tijeras, Aspiradora }
+    public enum ToolKind { Mano, Tijeras, Aspiradora, Manguera, Gomera }   // manguera y gomera no cosechan: se sacan con 2 y 3 (Riego.cs, Cotorras.cs)
 
     public sealed class Upgrade
     {
@@ -38,7 +38,10 @@ namespace Cosecha
             new Upgrade { Key = "rinde", Name = "Rinde", Base = 700, Mult = 4f, Max = 3, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
             new Upgrade { Key = "zap", Name = "Zapatillas", Base = 25, Mult = 1.8f, Max = 5 },
             new Upgrade { Key = "fert", Name = "Fertilizante", Base = 60, Mult = 1.8f, Max = 6 },
-            new Upgrade { Key = "emp", Name = "Empleados", Base = 1200, Mult = 1.7f, Max = 6, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
+            // 24/12, pedido: «algo que aumente la probabilidad de los dorados, como un fertilizante». Precios provisorios (no está en el sim).
+            new Upgrade { Key = Abono, Name = "Abono dorado", Base = 400, Mult = 2.5f, Max = 5 },
+            new Upgrade { Key = "tost", Name = "Tostadero", Base = 500, Mult = 3.2f, Max = 5 },
+            new Upgrade { Key = "emp", Name = "Empleados", Base = 250, Mult = 2f, Max = 7, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
         };
 
         public static readonly ToolItem[] Tools =
@@ -49,16 +52,27 @@ namespace Cosecha
             new ToolItem { Key = "podar", Name = "Tijera de podar", Cost = 60, Desc = "Corta 2 plantas vecinas de un tijeretazo", Stage = T },
             new ToolItem { Key = "justo", Name = "Corte justo", Cost = 40, Desc = "Soltá en la zona blanca del anillo: un cogollo extra por planta", Stage = TA },
             new ToolItem { Key = "carret", Name = "Carretilla", Cost = 90, Desc = "El canasto pasa de 30 a 60 cogollos", Stage = T },
+            // No va en el mostrador: está rota en un banco al costado del club y se arregla ahí con E (AspiRota.cs).
             new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 300, Desc = "Aspira 3 plantas a distancia · tanque de 40 · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
             new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 150, Desc = "Aspira 5 plantas a la vez", Stage = A },
             new ToolItem { Key = "carre", Name = "Tanque grande", Cost = 1800, Desc = "Capacidad del tanque ×3", Stage = A },
             new ToolItem { Key = "moto", Name = "Turbina", Cost = 4000, Desc = "Aspira 8 plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
-            new ToolItem { Key = "dron", Name = "Dron", Cost = 9000, Desc = "Duplica el ritmo de los empleados", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
-            new ToolItem { Key = "campo", Name = "Segunda zona: la quebrada", Cost = 500000, Desc = "Fin de la demo" },
+            new ToolItem { Key = Salto.Item, Name = "Zapatillas con resorte", Cost = 450, Desc = "Con Espacio saltás las vallas de los corrales y caés con envión", Req = s => s.Lv("zap") > 0, ReqText = "Primero comprá unas Zapatillas" },
+            new ToolItem { Key = Dron.Item, Name = "Dron", Cost = 9000, Desc = "Duplica el ritmo de los empleados y junta lo que quedó tirado en el pasto", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
+            // Aparece en el mostrador cuando abrís Cof Cof Frutilla (Cano.cs).
+            new ToolItem { Key = Cano.Item, Name = "Caño de vacío", Cost = Cano.Costo, Desc = "Una boca al lado de cada corral: le tirás ahí y el caño lo lleva a la tolva", Req = Cano.Vende, ReqText = "Primero abrí el corral de Cof Cof Frutilla" },
+            // No va en el mostrador: se paga con E al lado de la tolva rota (Tolvas.cs).
+            // No va en el mostrador: cuelga de una canilla al lado del corral 1 y se compra ahí con E (Riego.cs).
+            new ToolItem { Key = Riego.Item, Name = "Manguera", Cost = Riego.Costo, Desc = $"Con la tecla 2 regás: lo mojado rebrota al doble por {Riego.DuraTexto}", Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
+            // Aparece en el mostrador cuando abrís Mandarina, que es cuando bajan las cotorras (Cotorras.cs).
+            new ToolItem { Key = Cotorras.Gomera, Name = "Gomera", Cost = Cotorras.CostoGomera, Desc = "Con la tecla 3 tirás piedras: espantás las cotorras y la que cobra suelta una pluma", Req = Cotorras.Activas, ReqText = "Primero abrí el corral de Mandarina" },
+            // Aparece en el mostrador cuando ya tenés la gomera.
+            new ToolItem { Key = AutoGomera.Item, Name = "Gomera automática", Cost = AutoGomera.Costo, Desc = "Una gomera en un poste, entre los corrales: cuando bajan las cotorras les tira sola. Las plumas las juntás vos", Req = Cotorras.TieneGomera, ReqText = "Primero comprá la Gomera" },
+            new ToolItem { Key = Tolvas.Item, Name = "Arreglar la tolva del fondo", Cost = Tolvas.Costo, Desc = "Una segunda tolva al final del camino, al lado de los corrales del fondo" },
         };
 
-        public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", "justo", "carret", "aspi", "tij", "moch", "boq", "carre", "moto" };
-        public static readonly string[] ChacOrder = { "rinde", "zap", "fert", "emp", "dron", "campo" };
+        public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", "justo", "carret", "tij", "moch", "boq", "carre", "moto" };
+        public static readonly string[] ChacOrder = { Cotorras.Gomera, AutoGomera.Item, "rinde", "tost", "zap", Salto.Item, "fert", Abono, "emp", Cano.Item, Dron.Item };   // la quebrada salió el 15/12: la chacra la cierra la última cuota (Deuda.cs)
 
         static Dictionary<string, Upgrade> _up; static Dictionary<string, ToolItem> _tools;
         public static Upgrade Up(string k) { if (_up == null) { _up = new Dictionary<string, Upgrade>(); foreach (var u in Upgrades) _up[u.Key] = u; } return _up.TryGetValue(k, out var v) ? v : null; }
@@ -72,22 +86,46 @@ namespace Cosecha
         public static readonly float[] Valor = { 1, 3, 8, 20, 50, 120 };
         public static readonly float[] RebroteBase = { 15, 22, 28, 32, 36, 40 };
 
-        public static float ValorCogollo(GameState s, int raza) => Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)] * Escalon(s).Mult;
+        public const float TostPaso = 0.10f;   // Tostadero: cada nivel sube el precio de todos los pistachos
+        public static float TostMult(int lv) => Mathf.Pow(1 + TostPaso, lv);
+        public static float ValorCogollo(GameState s, int raza) => Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)] * Escalon(s).Mult * TostMult(s.Lv("tost"));
         public static float Rebrote(GameState s, int raza) => RebroteBase[Mathf.Clamp(raza, 0, Razas.Count - 1)] * FertMult(s.Lv("fert"));
+
+        // ---------- dorados y multicolores ----------
+        // Al madurar, una planta puede traer el cogollo de arriba especial: dorado (×8) o, uno de cada diez especiales,
+        // multicolor (×20). De base es 2,5 % (2,25 % dorado y 0,25 % multicolor); el Abono dorado lo lleva a 10 %.
+        public const string Abono = "abono";
+        public const float AbonoPaso = 0.015f;     // lo que suma cada nivel de abono a la chance de un especial
+        public const float ArcoMult = 20f;
+        public const float ArcoParte = 0.1f;
+        public static float ChanceEspecial(int abono) => GoldChance + AbonoPaso * Mathf.Max(0, abono);
+        public static float ChanceEspecial(GameState s) => ChanceEspecial(s == null ? 0 : s.Lv(Abono));
+        public static float ChanceArco(GameState s) => ChanceEspecial(s) * ArcoParte;
+        // Qué brota con un número al azar en [0, 1): 0 normal, 1 dorado, 2 multicolor.
+        public static int Brote(GameState s, float r) => r < ChanceArco(s) ? 2 : r < ChanceEspecial(s) ? 1 : 0;
+        public static float MultEspecial(bool dorado, bool arco) => arco ? ArcoMult : dorado ? GoldMult : 1f;
 
         // ---------- venta por mayor ----------
         public sealed class Escalones { public string Nombre; public int Junta; public float Mult, Costo; }
         public static readonly Escalones[] Mayor =
         {
-            new Escalones { Nombre = "De a uno", Junta = 1, Mult = 1f, Costo = 0 },
-            new Escalones { Nombre = "Puñado", Junta = 5, Mult = 1.2f, Costo = 150 },
-            new Escalones { Nombre = "Bolsita", Junta = 25, Mult = 1.5f, Costo = 2500 },
-            new Escalones { Nombre = "Paquete", Junta = 100, Mult = 2f, Costo = 20000 },
-            new Escalones { Nombre = "Frasco", Junta = 500, Mult = 3f, Costo = 100000 },
+            new Escalones { Nombre = "Cogollo", Junta = 1, Mult = 1f, Costo = 0 },
+            new Escalones { Nombre = "Bolsita", Junta = 5, Mult = 1.2f, Costo = 150 },
+            new Escalones { Nombre = "Paquete", Junta = 25, Mult = 1.5f, Costo = 2500 },
+            new Escalones { Nombre = "Ladrillo", Junta = 100, Mult = 2f, Costo = 20000 },
+            new Escalones { Nombre = "Fardo", Junta = 500, Mult = 3f, Costo = 100000 },
         };
         public const string KeyMayor = "mayor";
         public static Escalones Escalon(GameState s) => Mayor[Mathf.Clamp(s.mayor, 0, Mayor.Length - 1)];
         public static int Junta(GameState s) => Escalon(s).Junta;
+
+        // Qué se ve volar según cuántos cogollos lleva el tiro: el escalón más grande que entra (0 = un cogollo suelto).
+        public static int Bulto(int n)
+        {
+            int b = 0;
+            for (int i = 1; i < Mayor.Length; i++) if (n >= Mayor[i].Junta) b = i;
+            return b;
+        }
 
         public static string KeyPlanta(int corral) => "planta" + corral;
         public static string KeyCorral(int corral) => "corral" + corral;
@@ -108,13 +146,16 @@ namespace Cosecha
             if (Corral(key, "planta") >= 0) return "Planta nueva";
             int c = Corral(key, "corral");
             if (c >= 0) return "Abrir el corral de " + Razas.Nombres[c];
+            if (key == Deuda.Key) return s == null ? "Cuota de la deuda" : Deuda.Nombre(s);
             if (key == KeyMayor) { int n = s == null ? 1 : Mathf.Min(s.mayor + 1, Mayor.Length - 1); return "Venta por " + Mayor[n].Nombre; }
+            if ((c = Riego.CorralDe(key)) >= 0) return "Aspersor para " + Razas.Nombres[c];
             return Up(key)?.Name ?? Tool(key)?.Name ?? key;
         }
 
         // ---------- tienda ----------
         public static bool CanBuy(GameState s, string key, out float cost, out string blocked)
         {
+            if (Macetas.Es(key)) return Macetas.CanBuy(s, key, out cost, out blocked);   // el tablero de la cueva
             blocked = null;
             int c = Corral(key, "planta");
             if (c >= 0)
@@ -130,6 +171,21 @@ namespace Cosecha
                 cost = Desbloqueo[c];
                 if (s.Plantas(c) > 0) { blocked = "Abierto"; return false; }
                 if (c > 0 && s.Plantas(c - 1) == 0) { blocked = "Primero abrí " + Razas.Nombres[c - 1]; return false; }
+                return s.money >= cost;
+            }
+            c = Riego.CorralDe(key);
+            if (c >= 0)
+            {
+                cost = Riego.CostoAspersor(c);
+                if (s.Has(key)) { blocked = "Instalado"; return false; }
+                if (!Riego.Tiene(s)) { blocked = "Primero comprá la manguera"; return false; }
+                if (s.Plantas(c) == 0) { blocked = "Corral cerrado"; return false; }
+                return s.money >= cost;
+            }
+            if (key == Deuda.Key)
+            {
+                cost = Deuda.Proxima(s);
+                if (Deuda.Saldada(s)) { blocked = "Saldada"; return false; }
                 return s.money >= cost;
             }
             if (key == KeyMayor)
@@ -158,6 +214,8 @@ namespace Cosecha
         public static bool TryBuy(GameState s, string key)
         {
             if (!CanBuy(s, key, out float cost, out _)) return false;
+            if (key == Deuda.Key) return Deuda.Pagar(s) >= 0;
+            if (Macetas.Es(key)) return Macetas.TryBuy(s, key);
             s.money -= cost;
             int c = Corral(key, "planta");
             if (c >= 0) s.plantas[c]++;
@@ -225,6 +283,7 @@ namespace Cosecha
 
         public static string Effect(GameState s, string k)
         {
+            if (k == Deuda.Key) return Deuda.Desc(s);
             if (k == KeyMayor)
             {
                 var e = Escalon(s); string ahora = e.Junta == 1 ? "De a uno" : $"De a {e.Junta}";
@@ -244,8 +303,18 @@ namespace Cosecha
                         string Pct(int n) => n == 0 ? "normal" : $"−{Num(Mathf.Round((1 - FertMult(n)) * 100), 0)} %";
                         return $"Rebrote {Pct(l)}" + (mx ? "" : $" → {Pct(l + 1)}");
                     }
+                case Abono:
+                    {
+                        string Pct(int n) => $"{Num(ChanceEspecial(n) * 100, 1)} %";
+                        return $"Dorados {Pct(l)}" + (mx ? "" : $" → {Pct(l + 1)}") + $" · 1 de cada 10 sale multicolor (×{Num(ArcoMult, 0)})";
+                    }
                 case "rinde": return $"{YieldP(l)}" + (mx ? "" : $" → {YieldP(l + 1)}") + " cogollos por planta";
-                case "emp": return $"{l} empleados" + (mx ? "" : $" → {l + 1}") + $" · uno cada {Num(EmpPeriod(s), 1)} s";
+                case "tost":
+                    {
+                        string Pct(int n) => n == 0 ? "precio normal" : $"+{Num(Mathf.Round((TostMult(n) - 1) * 100), 0)} % por cogollo";
+                        return Pct(l) + (mx ? "" : $" → {Pct(l + 1)}");
+                    }
+                case "emp": return (l == 0 ? "Nadie en la cuadrilla" : l == 1 ? "1 en la cuadrilla" : $"{l} en la cuadrilla") + (mx ? "" : $" · el próximo es {Peones.De(l).Nombre}") + $" · {Num(EmpPeriod(s), 1)} s por planta";
                 default: return "";
             }
         }

@@ -20,6 +20,8 @@ namespace Cosecha.EditorTools
             mi.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
             mi.importAnimation = assetPath.Contains("Quaternius/Characters");
             mi.optimizeGameObjects = false;
+            mi.preserveHierarchy = assetPath.Contains("/GorroBrujo") || assetPath.Contains("/BarbaBrujo");   // un solo objeto: sin esto se colapsa en la raíz y se pierde el pivote del cuello
+            if (assetPath.Contains("/ArmR") || assetPath.Contains("/ArmL")) mi.isReadable = true;   // el guante se arma leyendo la malla de la mano (Guante.cs)
         }
 
         void OnPreprocessTexture()

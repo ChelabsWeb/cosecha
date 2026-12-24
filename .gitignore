@@ -19,3 +19,6 @@ Capturas/
 # Python
 __pycache__/
 *.pyc
+
+# Restos de un build WebGL viejo
+/Data/

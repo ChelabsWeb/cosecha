@@ -42,13 +42,15 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Empleados_y_dron_quedan_fuera_de_la_demo()
+        public void Empleados_y_dron_entran_en_la_demo_y_el_cano_espera_a_Frutilla()
         {
             var s = Nueva(); s.Give("tijeras"); s.Give("aspi");
             var k = Tienda.Claves(s, Pestana.Herramientas);
-            CollectionAssert.DoesNotContain(k, "emp");
-            CollectionAssert.DoesNotContain(k, "dron");
-            CollectionAssert.Contains(k, "campo");
+            CollectionAssert.Contains(k, "emp");
+            CollectionAssert.Contains(k, "dron");     // desde el 15/12 tiene modelo (tanda 4)
+            CollectionAssert.DoesNotContain(k, Cano.Item);
+            CollectionAssert.DoesNotContain(k, "campo");   // desde el 15/12 la chacra la cierra la última cuota
+            Assert.AreEqual(Deuda.Key, k[0]);
         }
 
         [Test]
@@ -73,7 +75,7 @@ namespace Cosecha.Tests
             Assert.AreEqual(0, Tienda.Alcanzan(s, Pestana.Razas));   // el corral 2 sale $100
             s.money = 150;
             Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Razas));
-            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Venta));   // el puñado sale $150
+            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Venta));   // la bolsita sale $150
         }
 
         // ───────── razas ─────────
@@ -93,7 +95,7 @@ namespace Cosecha.Tests
         [Test]
         public void Escalones_hechos_actual_siguiente_y_bloqueados()
         {
-            var s = Nueva(); s.mayor = 1;                       // tiene el puñado
+            var s = Nueva(); s.mayor = 1;                       // tiene la bolsita
             Assert.AreEqual(EstadoEscalon.Hecho, Tienda.Escalon(s, 0));
             Assert.AreEqual(EstadoEscalon.Actual, Tienda.Escalon(s, 1));
             Assert.AreEqual(EstadoEscalon.Siguiente, Tienda.Escalon(s, 2));

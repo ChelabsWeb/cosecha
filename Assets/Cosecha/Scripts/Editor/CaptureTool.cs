@@ -36,6 +36,9 @@ namespace Cosecha.EditorTools
             new Shot { name = "vallas_par2", pos = new Vector3(0f, 1.7f, 6.6f), yaw = 0f, pitch = 6f, hand = false, fov = 70 },
             new Shot { name = "vallas_par3", pos = new Vector3(0f, 1.7f, 14.5f), yaw = 0f, pitch = 6f, hand = false, fov = 70 },
             new Shot { name = "panorama", pos = new Vector3(38f, 34f, 52f), yaw = 216f, pitch = 34f, hand = false, fov = 60 },
+            // el banco de la aspiradora rota (AspiRota.cs): de frente bajo y de costado
+            new Shot { name = "aspi_banco", pos = new Vector3(4.45f, 1.05f, -5.9f), yaw = 189f, pitch = 16f, hand = false, fov = 50 },
+            new Shot { name = "aspi_lado", pos = new Vector3(3.0f, 1.15f, -6.6f), yaw = 118f, pitch = 20f, hand = false, fov = 50 },
             new Shot { name = "contraluz", pos = new Vector3(-3f, 1.65f, -4f), yaw = 32f, pitch = 6f, hand = false, fov = 70 },
             new Shot { name = "fpv_mano", pos = new Vector3(-7.8f, 1.65f, 6.85f), yaw = 88f, pitch = 14f, hand = true, fov = 70, tool = ToolKind.Mano },
             new Shot { name = "fpv_tijeras", pos = new Vector3(-7.8f, 1.65f, 6.85f), yaw = 88f, pitch = 14f, hand = true, fov = 70, tool = ToolKind.Tijeras },

@@ -8,6 +8,12 @@ namespace Cosecha
     public static class HudLogic
     {
         // ───────── tanque ─────────
+        // Lo que hace un empleado por segundo, corto para la píldora del HUD: $2,4/s · $38/s · $1.235/s.
+        public static string PorSegundo(float v) => "$" + Economy.Num(v < 10 ? Mathf.Round(v * 10) / 10 : Mathf.Round(v), v < 10 ? 1 : 0) + "/s";
+
+        // La clase del USS que le pone la cara a un empleado en el HUD (UI/Emp_<Modelo>.png).
+        public static string ClaseRetrato(string modelo) => "emp-pic--" + (string.IsNullOrEmpty(modelo) ? "Peon" : modelo);
+
         public const int MaxTramos = 24;
 
         public readonly struct Tramo
@@ -37,11 +43,22 @@ namespace Cosecha
         // Lo que dice el Gordo: lo último que compraste, el tanque lleno o lo próximo que te alcanza.
         // recienComprado: nombre de lo comprado hace menos de unos segundos (null si nada).
         // proximo: nombre de lo más barato que queda por comprar (null si ya no queda nada; ver Tienda.Proximo).
-        public static string GordoFrase(string recienComprado, int bag, int cap, float money, string proximo, float proximoCosto)
+        // aspiAfuera: lo próximo es arreglar la aspiradora, que está en el banco del costado y no en el mostrador.
+        public static string GordoFrase(string recienComprado, int bag, int cap, float money, string proximo, float proximoCosto, bool aspiAfuera = false) =>
+            GordoFrase(recienComprado, bag, cap, money, proximo, proximoCosto, aspiAfuera ? Tienda.Donde(AspiRota.Item) : null, aspiAfuera);
+
+        // donde: si lo próximo se compra en el mundo, dónde está (Tienda.Donde); null si está en el mostrador.
+        public static string GordoFrase(string recienComprado, int bag, int cap, float money, string proximo, float proximoCosto, string donde, bool esAspi = false)
         {
             if (recienComprado != null) return $"¿{recienComprado}? Buena compra. Ahora a laburar, nene.";
             if (bag >= cap) return "Tenés el tanque lleno. Primero vaciá eso en la tolva.";
             if (proximo == null) return "Ya no te queda nada por comprar. Ahora, a pagar la deuda.";
+            if (esAspi)
+                return money >= proximoCosto ? $"Con {Economy.Money(money)} te arreglo la aspiradora. {donde}"
+                                             : $"¿La aspiradora? Te faltan {Economy.Money(proximoCosto - money)}. {donde}";
+            if (donde != null)
+                return money >= proximoCosto ? $"Con {Economy.Money(money)} te alcanza para {proximo}. {donde}"
+                                             : $"¿{proximo}? Te faltan {Economy.Money(proximoCosto - money)}. {donde}";
             if (money >= proximoCosto) return $"Con {Economy.Money(money)} te alcanza para {proximo}. ¿Qué esperás?";
             return $"¿{proximo}? Te faltan {Economy.Money(proximoCosto - money)}. Andá a cosechar.";
         }

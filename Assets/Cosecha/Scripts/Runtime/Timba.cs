@@ -12,7 +12,7 @@ namespace Cosecha
         public static readonly float[] Fijas = { 10, 50, 250 };
         public const float Rueda = 1.4f;                 // segundos que gira el dado antes de caer
 
-        public static bool Abierta(GameState s) => s.earned >= AbreCon;
+        public static bool Abierta(GameState s) => Opciones.Actual.timba && s.earned >= AbreCon;   // y no la apagaste en las opciones
 
         public static Jugada Leer(int dado)
         {

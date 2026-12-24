@@ -133,13 +133,13 @@ namespace Cosecha.Tests
             CollectionAssert.DoesNotContain(Economy.ChacOrder, "gen");
         }
 
-        [TestCase("aspi", 300f), TestCase("carre", 1800f), TestCase("moto", 4000f), TestCase("dron", 9000f), TestCase("campo", 500000f)]
+        [TestCase("aspi", 300f), TestCase("carre", 1800f), TestCase("moto", 4000f), TestCase("dron", 9000f)]
         public void Precios_nuevos_de_las_herramientas(string key, float precio)
         {
             Assert.AreEqual(precio, Economy.Tool(key).Cost);
         }
 
-        [TestCase("fert", 60f, 1.8f, 6), TestCase("rinde", 700f, 4f, 3), TestCase("emp", 1200f, 1.7f, 6)]
+        [TestCase("fert", 60f, 1.8f, 6), TestCase("rinde", 700f, 4f, 3), TestCase("emp", 250f, 2f, 7)]
         public void Precios_nuevos_de_las_mejoras(string key, float base_, float mult, int max)
         {
             var u = Economy.Up(key);
@@ -195,7 +195,7 @@ namespace Cosecha.Tests
             var s = new GameState();
             Assert.AreEqual("Planta nueva", Economy.NombreCompra(Economy.KeyPlanta(0)));
             Assert.AreEqual("Abrir el corral de Dame Más Gasolina", Economy.NombreCompra(Economy.KeyCorral(1)));
-            Assert.AreEqual("Venta por Puñado", Economy.NombreCompra(Economy.KeyMayor, s));
+            Assert.AreEqual("Venta por Bolsita", Economy.NombreCompra(Economy.KeyMayor, s));
         }
 
         [Test]
@@ -222,6 +222,27 @@ namespace Cosecha.Tests
             var s = new GameState { money = 100 }; s.Give("tijeras"); s.Give("aspi");
             Assert.IsTrue(Economy.Visible(s, "justo"));
             Assert.IsTrue(Economy.CanBuy(s, "justo", out _, out _));
+        }
+
+        [Test]
+        public void El_tostadero_sube_el_precio_de_todas_las_razas()
+        {
+            var s = new GameState();
+            float antes0 = Economy.ValorCogollo(s, 0), antes5 = Economy.ValorCogollo(s, 5);
+            s.SetLv("tost", 2);
+            Assert.AreEqual(antes0 * 1.21f, Economy.ValorCogollo(s, 0), 1e-4f);
+            Assert.AreEqual(antes5 * 1.21f, Economy.ValorCogollo(s, 5), 1e-3f);
+        }
+
+        [Test]
+        public void El_tostadero_tiene_cinco_niveles_cada_vez_mas_caros()
+        {
+            var s = new GameState();
+            Assert.AreEqual(500f, Economy.Cost(s, "tost"));
+            s.SetLv("tost", 1); Assert.AreEqual(1600f, Economy.Cost(s, "tost"));
+            Assert.AreEqual(5, Economy.Up("tost").Max);
+            Assert.AreEqual(1.61f, Economy.TostMult(5), 0.01f);
+            CollectionAssert.Contains(Economy.ChacOrder, "tost");
         }
     }
 }

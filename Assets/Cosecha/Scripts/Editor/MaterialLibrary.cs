@@ -52,6 +52,7 @@ namespace Cosecha.EditorTools
             ["M_Stem"] = new Spec { color = "#98bb55", wind = true, windAmount = 0.05f, windFlutter = 0.0f, windHeight = 1.3f, rim = 0.25f, noise = 0 },
             ["M_Bud"] = new Spec { color = "#9fd05a", spec = 0.35f, smooth = 0.55f, rim = 0.55f, noise = 0.08f, noiseScale = 30, hue = 0.04f },
             ["M_BudGold"] = new Spec { color = "#ffe94a", spec = 0.9f, smooth = 0.7f, rim = 0.8f, noise = 0.05f, noiseScale = 30, emission = "#4a3c00", shadow = "#d8cc8a", rampC = 0.4f },
+            ["M_BudMoho"] = new Spec { color = "#d3d9d4", spec = 0.05f, smooth = 0.15f, rim = 0.9f, noise = 0.35f, noiseScale = 70, vc = 0.5f, shadow = "#8f989b", rampC = 0.4f, emission = "#1e2422" },   // la cueva: cogollo con moho (Humedad.cs)
             ["M_Pistil"] = new Spec { color = "#f08a2c", rim = 0.4f, noise = 0 },
             ["M_Frost"] = new Spec { color = "#f6fbe9", spec = 1f, smooth = 0.8f, rim = 0.8f, noise = 0 },
             // --- herramientas
@@ -60,6 +61,44 @@ namespace Cosecha.EditorTools
             ["M_Grip"] = new Spec { color = "#ffffff", spec = 0.25f, smooth = 0.4f, rim = 0.4f, noise = 0 },
             ["M_Casing"] = new Spec { color = "#ffffff", spec = 0.4f, smooth = 0.6f, rim = 0.5f, noise = 0.02f, noiseScale = 12 },
             ["M_Rubber"] = new Spec { color = "#ffffff", spec = 0.15f, smooth = 0.3f, rim = 0.3f, noise = 0 },
+            ["M_Charco"] = new Spec { color = "#22160d", transparent = true, opacity = 0.72f, spec = 1.1f, smooth = 0.85f, rim = 0.1f, noise = 0.12f, noiseScale = 6f },   // tierra mojada al pie (Riego)
+            // --- la gomera y las cotorras (cotorras.py, 15/12): la gomera trae su color; las gomas y la piedra se usan sin FBX
+            ["M_GomeraMadera"] = new Spec { color = "#d6a066", noise = 0.08f, noiseScale = 30f, rim = 0.35f, shadow = "#b0805a" },
+            ["M_GomeraCuero"] = new Spec { color = "#8a5a36", noise = 0.06f, noiseScale = 40f, rim = 0.3f, shadow = "#6a4630" },
+            ["M_GomeraGoma"] = new Spec { color = "#e3a43c", spec = 0.6f, smooth = 0.6f, rim = 0.4f, noise = 0, shadow = "#a8702a" },
+            ["M_GomeraPiedra"] = new Spec { color = "#a39d92", noise = 0.18f, noiseScale = 40f, rim = 0.25f, shadow = "#7a7470" },
+            ["M_Cotorra"] = new Spec { rim = 0.45f, noise = 0.04f, noiseScale = 60f, trans = 0.1f, shadow = "#8fa0d8" },
+            ["M_CotorraOjo"] = new Spec { color = "#ffffff", spec = 1.3f, smooth = 0.92f, rim = 0.1f, noise = 0 },
+            ["M_Pluma"] = new Spec { rim = 0.5f, noise = 0, trans = 0.3f, twoSided = true, shadow = "#8fa0d8" },
+            // --- el caño de vacío y el dron (cano_dron.py, 15/12): traen su color en los vértices
+            ["M_Cano"] = new Spec { color = "#c4cbd2", spec = 1.0f, smooth = 0.72f, rim = 0.45f, noise = 0, shadow = "#7f88b0" },
+            ["M_CanoPintura"] = new Spec { color = "#ffffff", spec = 0.5f, smooth = 0.6f, rim = 0.4f, noise = 0 },
+            ["M_CanoMadera"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 6f, rim = 0.2f },
+            // el pizarrón de la deuda y sus recibos (deuda.py, tanda 5)
+            ["M_DeudaMadera"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 6f, rim = 0.2f },
+            ["M_DeudaPizarra"] = new Spec { color = "#ffffff", spec = 0.05f, smooth = 0.1f, rim = 0.15f, noise = 0 },
+            ["M_DeudaTiza"] = new Spec { color = "#ffffff", spec = 0f, rim = 0.1f, noise = 0 },
+            ["M_DeudaPapel"] = new Spec { color = "#ffffff", spec = 0.1f, smooth = 0.2f, rim = 0.3f, noise = 0 },
+            ["M_DeudaSello"] = new Spec { color = "#ffffff", spec = 0.2f, smooth = 0.3f, rim = 0.2f, noise = 0 },
+            ["M_DeudaChinche"] = new Spec { color = "#ffffff", spec = 0.9f, smooth = 0.8f, rim = 0.4f, noise = 0 },
+            // la cueva, tanda 1 (cueva.py, ROADMAP §8.17): roca con capas en el color de vértice, sombra azul de penumbra
+            ["M_CuevaRoca"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 3f, rim = 0.12f, shadow = "#5f6ea8", rampS = 0.22f },
+            ["M_CuevaCaliza"] = new Spec { color = "#ffffff", spec = 0.35f, smooth = 0.7f, rim = 0.3f, noise = 0.05f, noiseScale = 12f, shadow = "#7d88b8" },
+            ["M_CuevaRaiz"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 20f, rim = 0.15f, shadow = "#5a4a5e" },
+            ["M_CuevaHongoPie"] = new Spec { color = "#ffffff", rim = 0.4f, trans = 0.4f, noise = 0, emission = "#1c3a44" },
+            ["M_CuevaHongo"] = new Spec { color = "#9cecff", rim = 0.8f, noise = 0, emission = "#4cd2ff", shadow = "#9cecff" },
+            ["M_CuevaMetal"] = new Spec { color = "#ffffff", spec = 0.6f, smooth = 0.6f, rim = 0.35f, noise = 0.05f, noiseScale = 8f, shadow = "#7a7f8a" },
+            ["M_CuevaFoco"] = new Spec { color = "#fff0c8", rim = 0, noise = 0, emission = "#ffd890", shadow = "#fff0c8" },
+            ["M_CuevaSodio"] = new Spec { color = "#ffc07a", rim = 0, noise = 0, emission = "#ff9a3a", shadow = "#ffc07a" },
+            ["M_CuevaCable"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0 },
+            ["M_CuevaMaceta"] = new Spec { color = "#ffffff", rim = 0.25f, noise = 0.05f, noiseScale = 10f },
+            ["M_CuevaTierra"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0.15f, noiseScale = 30f },
+            ["M_CuevaMadera"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 6f, rim = 0.2f },
+            ["M_CuevaTiza"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0 },
+            ["M_CuevaPintura"] = new Spec { color = "#ffffff", spec = 0.3f, smooth = 0.5f, rim = 0.3f, noise = 0.03f, noiseScale = 9f },
+            ["M_DronCasco"] = new Spec { color = "#ffffff", spec = 0.8f, smooth = 0.78f, rim = 0.5f, noise = 0 },
+            ["M_DronLuz"] = new Spec { color = "#ffffff", rim = 0.2f, noise = 0, emission = "#6a6a6a" },
+            ["M_DronCable"] = new Spec { color = "#2a2a2e", rim = 0f, noise = 0 },
             ["M_Glass"] = new Spec { color = "#d9f2ff", transparent = true, opacity = 0.28f, spec = 1.5f, smooth = 0.9f, rim = 1.2f, noise = 0, twoSided = false },
             ["M_TankFill"] = new Spec { color = "#9fd05a", rim = 0.4f, noise = 0.12f, noiseScale = 40 },
             ["M_Tape"] = new Spec { color = "#ffffff", spec = 0.5f, smooth = 0.5f, rim = 0.3f, noise = 0 },
@@ -74,6 +113,7 @@ namespace Cosecha.EditorTools
             ["M_Hair"] = new Spec { color = "#ffffff", rim = 0.35f, spec = 0.25f, smooth = 0.45f, noise = 0, shadow = "#7a7096" },
             ["M_Eye"] = new Spec { color = "#ffffff", spec = 1.2f, smooth = 0.9f, rim = 0.15f, noise = 0 },
             ["M_EyeHi"] = new Spec { color = "#ffffff", rim = 0, noise = 0, emission = "#ffffff" },
+            ["M_EyeWhite"] = new Spec { color = "#ffffff", rim = 0.2f, spec = 0.5f, smooth = 0.85f, noise = 0, shadow = "#b9b4dc", rampS = 0.2f },   // el blanco del ojo (gordo.py, versión 2)
             ["M_Mouth"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0 },
             ["M_Gold"] = new Spec { color = "#ffffff", spec = 1.2f, smooth = 0.8f, rim = 0.7f, noise = 0, emission = "#2a1a00" },
             ["M_Mate"] = new Spec { color = "#ffffff", spec = 0.4f, smooth = 0.55f, rim = 0.3f, noise = 0.08f, noiseScale = 30f },
@@ -100,20 +140,53 @@ namespace Cosecha.EditorTools
             ["M_Valla_Hierro"] = new Spec { spec = 0.7f, smooth = 0.7f, rim = 0.45f, noise = 0 },
             ["M_Valla_Oro"] = new Spec { spec = 1.1f, smooth = 0.75f, rim = 0.6f, noise = 0 },
             ["M_Valla_Piedra"] = new Spec { color = "#b4b0bc", noise = 0.1f, noiseScale = 4f, rim = 0.25f, shadow = "#a6a0b0" },
-            // --- porro (Fumar)
-            ["M_Porro_Papel"] = new Spec { color = "#f8f2e4", noise = 0.03f, noiseScale = 40f, rim = 0.3f, shadow = "#d8cbbc" },
-            ["M_Porro_Filtro"] = new Spec { color = "#e6d0a8", noise = 0.04f, noiseScale = 40f, rim = 0.2f, shadow = "#c4a98a" },
+            // --- cigarrillo Dubai (Pistaccio; los nombres siguen diciendo Porro porque el código los busca así)
+            ["M_Porro_Papel"] = new Spec { color = "#7e4f2e", spec = 0.55f, smooth = 0.72f, noise = 0.03f, noiseScale = 40f, rim = 0.35f, shadow = "#5c3c20" },   // chocolate con leche
+            ["M_Porro_Filtro"] = new Spec { color = "#f0c968", spec = 1.1f, smooth = 0.7f, noise = 0.05f, noiseScale = 60f, rim = 0.5f, shadow = "#b08a3c" },   // papel dorado
+            ["M_Porro_Crema"] = new Spec { color = "#b4dc78", spec = 0.4f, smooth = 0.65f, noise = 0.02f, noiseScale = 40f, rim = 0.4f, shadow = "#6f9a3e" },   // crema de pistacho
+            ["M_Hallazgo_Choco"] = new Spec { color = "#5c3c20", spec = 0.7f, smooth = 0.75f, noise = 0.02f, noiseScale = 40f, rim = 0.4f, shadow = "#3a2414" },   // barra Dubai (hallazgo)
+            // --- lo que se tira según la venta por mayor (bultos.py, 12/12)
+            ["M_Bulto_Nylon"] = new Spec { color = "#eef6e4", transparent = true, opacity = 0.5f, spec = 1.2f, smooth = 0.85f, rim = 0.9f, noise = 0, twoSided = false },
+            ["M_Bulto_Nudo"] = new Spec { color = "#e4eed6", spec = 0.8f, smooth = 0.8f, rim = 0.6f, noise = 0 },
+            ["M_Bulto_Kraft"] = new Spec { color = "#c8955a", noise = 0.08f, noiseScale = 30f, rim = 0.3f, shadow = "#8e6a48" },
+            ["M_Bulto_Hilo"] = new Spec { color = "#f2e6c0", noise = 0.04f, noiseScale = 60f, rim = 0.3f, shadow = "#b8a87e" },
+            ["M_Bulto_Sello"] = new Spec { color = "#4f8a3a", spec = 0.3f, smooth = 0.6f, rim = 0.3f, noise = 0 },
+            ["M_Bulto_Cinta"] = new Spec { color = "#c08a42", spec = 1f, smooth = 0.85f, rim = 0.55f, noise = 0.03f, noiseScale = 20f, shadow = "#8a5e2c" },
+            ["M_Bulto_Prensado"] = new Spec { color = "#6f8a3a", noise = 0.2f, noiseScale = 40f, rim = 0.3f, shadow = "#4a5e26" },
+            ["M_Bulto_Arpillera"] = new Spec { color = "#c9a96c", noise = 0.16f, noiseScale = 70f, rim = 0.25f, shadow = "#8e7448" },
+            ["M_Bulto_Soga"] = new Spec { color = "#7a5532", noise = 0.1f, noiseScale = 50f, rim = 0.25f, shadow = "#4e3420" },
+            ["M_Porro_Kataifi"] = new Spec { color = "#f2c46a", noise = 0, rim = 0.3f, shadow = "#b88a3a" },
             ["M_Porro_Ceniza"] = new Spec { color = "#8e8984", noise = 0.1f, noiseScale = 60f, rim = 0.1f, shadow = "#6e6864" },
             ["M_Porro_Brasa"] = new Spec { color = "#ff6a2a", noise = 0.1f, noiseScale = 80f, rim = 0.2f, shadow = "#c84a20", emission = "#ff4a10" },
             ["M_Valla_Blanco"] = new Spec { color = "#f6f0e4", noise = 0.05f, noiseScale = 5f, rim = 0.25f, shadow = "#d8cfc4" },
             ["M_Valla_Bambu"] = new Spec { color = "#bfd472", spec = 0.3f, smooth = 0.6f, rim = 0.35f, noise = 0.04f, shadow = "#9cb064" },
             ["FencePost"] = new Spec { color = "#8a6a46", noise = 0.15f, noiseScale = 6f, rim = 0.2f },
             ["FenceWire"] = new Spec { color = "#c7cdd2", spec = 1f, smooth = 0.8f, rim = 0.6f, noise = 0 },
+            // --- la casa del Gordo y la mesa del brujo (casa.py): lo que brilla de noche, la túnica y los dados
+            ["M_CasaLlama"] = new Spec { color = "#ffd27a", rim = 0, noise = 0, emission = "#ffb24a", shadow = "#ffd27a" },
+            ["M_CasaLuna"] = new Spec { color = "#fff1b8", rim = 0, noise = 0, emission = "#c8b874" },
+            ["M_CasaNoche"] = new Spec { color = "#24356e", rim = 0, noise = 0.08f, noiseScale = 6f, emission = "#101a3c" },
+            ["M_CasaBola"] = new Spec { color = "#b49bff", spec = 1.4f, smooth = 0.9f, rim = 1.1f, noise = 0, emission = "#4a3290" },
+            ["M_CasaPocion"] = new Spec { color = "#8ee05e", rim = 0.4f, noise = 0.1f, noiseScale = 20f, emission = "#2e6a18" },
+            ["M_CasaVela"] = new Spec { color = "#f3e6c6", rim = 0.25f, trans = 0.5f, noise = 0, shadow = "#d9b896", emission = "#2a1608" },
+            ["M_CasaMetal"] = new Spec { color = "#e0b04e", spec = 1.1f, smooth = 0.75f, rim = 0.5f, noise = 0, shadow = "#8a6a3a" },
+            ["M_CasaGorroBanda"] = new Spec { color = "#ffd25e", spec = 1.2f, smooth = 0.8f, rim = 0.6f, noise = 0, emission = "#2a1a00" },
+            // el primo del Gordo es colorado: la barba (primo.py) y, en su copia, el pelo, las cejas y el bigote (§8.22)
+            ["M_CasaBarba"] = new Spec { color = "#d0622c", rim = 0.35f, spec = 0.25f, smooth = 0.45f, noise = 0, shadow = "#8a3a44" },
+            ["M_BrujoTunica"] = new Spec { color = "#5e3a96", rim = 0.3f, noise = 0.04f, noiseScale = 9f, shadow = "#3a2a6a", rampS = 0.16f },
+            ["M_DadoTuyo"] = new Spec { color = "#cfe6a0", spec = 0.9f, smooth = 0.8f, rim = 0.5f, noise = 0 },
+            ["M_DadoBrujo"] = new Spec { color = "#6a44a8", spec = 0.9f, smooth = 0.8f, rim = 0.5f, noise = 0 },
+            // la mesa de blackjack (ROADMAP §8.11): las cartas y las fichas son mallas hechas en código con su atlas
+            ["M_BJCartas"] = new Spec { color = "#ffffff", tex = MyTex + "Cartas.png", rim = 0.12f, noise = 0, shadow = "#d8c6ae", rampS = 0.2f },
+            ["M_BJFichas"] = new Spec { color = "#ffffff", tex = MyTex + "Fichas.png", spec = 0.5f, smooth = 0.7f, rim = 0.3f, noise = 0, shadow = "#b8a8c8" },
+            ["M_BJLampara"] = new Spec { color = "#3f9a5e", spec = 0.8f, smooth = 0.8f, rim = 0.4f, noise = 0, emission = "#163c22" },
+            ["M_BJPano"] = new Spec { color = "#2a6b4a", rim = 0.1f, noise = 0.08f, noiseScale = 30f, shadow = "#1c4a3a" },
+            ["M_DadoBrujoNum"] = new Spec { color = "#ffd25e", spec = 0.8f, smooth = 0.7f, rim = 0.3f, noise = 0, emission = "#3a2800" },
             ["Placeholder"] = new Spec { color = "#d8c6a6", rim = 0.3f },
         };
 
         // Materiales por raza (M_Bud_<key>, M_Pistil_<key>, M_Frost_<key>): el mismo look que los de arriba,
-        // con el color base de cada raza. Volver al Mono lleva la escarcha más brillante (resina).
+        // con el color base de cada raza. Mono con Navaja lleva la escarcha más brillante (resina).
         static MaterialLibrary()
         {
             for (int i = 0; i < Razas.Count; i++)

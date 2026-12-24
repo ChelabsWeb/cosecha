@@ -10,6 +10,12 @@ Prototipo en Unity, solo para Windows.
 2. Descomprimilo entero en una carpeta. Si abrís el juego desde adentro del zip, no anda.
 3. Abrí `Cosecha.exe`. La primera vez Windows puede mostrar «Windows protegió tu PC»: tocá **Más información** y después **Ejecutar de todas formas**.
 
+### Actualizar
+
+El juego no se actualiza solo. Bajá el `.zip` de la versión nueva, borrá la carpeta vieja del juego y descomprimí la nueva en su lugar (no la descomprimas encima de la anterior).
+
+La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLow\Chelabs\Cosecha`. Para empezar de cero, borrá `cosecha-v1.json` de esa carpeta.
+
 ### Controles
 
 | Acción | Tecla |
@@ -23,11 +29,14 @@ Prototipo en Unity, solo para Windows.
 | Fumar | G |
 | Sonido (música y efectos) | M |
 | Otro tema (mientras se elige la música) | N |
+| Herramienta, manguera, gomera (cuando las tenés) | 1 2 3 |
+| Saltear el tutorial | T |
+| Panel de pruebas (desbloquear cosas para testear) | F1 |
 | Pausa | Esc |
 
 ## Proyecto
 
 - Unity, versión en `ProjectSettings/ProjectVersion.txt`.
 - Código en `Assets/Cosecha/Scripts` y tests en `Assets/Cosecha/Tests`.
-- Documentos de diseño: `ROADMAP.md`, `ECONOMIA.md`, `UI_DESIGN.md`, `CAPITULO2.md`.
+- Documentos de diseño: `ROADMAP.md`, `ECONOMIA.md`, `PROGRESION.md`, `UI_DESIGN.md`, `CAPITULO2.md`.
 - Licencias de la música en `Assets/Cosecha/Audio/Musica/LICENCIAS.md`.

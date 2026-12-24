@@ -46,211 +46,520 @@
     --cuero-hondo: rgba(0, 0, 0, 0.28);
     /* contorno de todo texto sobre la escena */
     --contorno-escena: rgb(29, 18, 9);
+    /* estilo crema (Pistaccio): pino, celeste y chocolate sobre papel */
+    --pino: rgb(31, 74, 54);
+    --pino-osc: rgb(20, 48, 35);
+    --celeste: rgb(42, 127, 192);
+    --celeste-hi: rgb(58, 142, 206);
+    --celeste-osc: rgb(30, 91, 138);
+    --choco: rgb(92, 60, 32);
+    --choco-osc: rgb(61, 38, 20);
+    --papel: rgb(252, 243, 234);
+    --papel-2: rgb(244, 236, 222);
+    --papel-osc: rgb(232, 218, 200);
+    --papel-canto: rgb(214, 196, 172);
+    --tinta: rgb(78, 56, 36);
+    --falta: rgb(176, 58, 46);
     /* forma */
     --r-sm: 8px;
     --r-md: 14px;
     --r-lg: 24px;
 }
 
-/* ───────── HUD sobre la escena ───────── */
-.root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font: url("Baloo2-800.ttf"); color: var(--cream); }
-.money { position: absolute; left: 28px; top: 18px; font-size: 44px; -unity-text-outline-width: 4px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-left; transform-origin: 0% 60%; }
+/* ───────── HUD sobre la escena, en el estilo crema (12/12) ─────────
+   Las mismas piezas que el mostrador: la plata es la píldora de chocolate de su cabecera (de Slime Rancher 2:
+   el contador vive siempre en el mismo lugar y con la misma forma, adentro y afuera del menú); el resto son
+   píldoras de papel con su canto abajo, como las teclas (de A Short Hike: tecla + verbo y nada más).
+   Lo que flota en el mundo (plata del cobro, anillos de rebrote) conserva el contorno oscuro (de Balatro). */
+.root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); }
+.money { position: absolute; left: 28px; top: 22px; height: 64px; font-size: 38px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 32px; border-bottom-width: 6px; border-color: var(--choco-osc); padding: 0 28px; margin: 0; -unity-text-align: middle-center; transform-origin: 0% 50%; }
 .money.is-cobro { color: var(--gold); }
-.bag { position: absolute; left: 30px; top: 76px; flex-direction: row; align-items: center; }
-.bag-label { font-size: 20px; -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 2px 0 var(--contorno-escena); margin-right: 12px; }
+.bag { position: absolute; left: 28px; top: 100px; height: 46px; flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 16px 0 20px; }
+.bag-label { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 0; padding: 0; }
 /* tanque por raza: un tramo por tanda de cogollos, en el color de su raza y en el orden en que entraron */
-.bag-track { flex-direction: row; width: 220px; height: 18px; border-radius: 9px; background-color: rgba(40, 24, 10, 0.35); border-width: 2px; border-color: var(--contorno-escena); overflow: hidden; }
-.bag-track.full { border-color: var(--warn); }
-.bag-seg { height: 100%; border-right-width: 2px; border-color: rgba(29, 18, 9, 0.45); }
-.bag-full { font-size: 20px; color: var(--warn); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); margin-left: 10px; display: none; }
+.bag-track { flex-direction: row; width: 200px; height: 18px; border-radius: 9px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
+.bag-track.full { border-color: var(--falta); }
+.bag-seg { height: 100%; border-right-width: 2px; border-color: rgba(61, 38, 20, 0.35); }
+.bag-full { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--falta); margin: 0 0 0 10px; padding: 0; display: none; }
 .bag-full.on { display: flex; }
 .cross { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin-left: -32px; margin-top: -32px; }
-.float { position: absolute; font-size: 26px; color: var(--gold); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
+.float { position: absolute; font-size: 28px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--gold); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
 /* la plata que entra en la tolva: suma, crece pasando los $100 y lleva el multiplicador al lado */
 .sale { position: absolute; flex-direction: row; justify-content: center; align-items: center; width: 320px; margin-left: -160px; }
 .sale .float { position: relative; width: auto; margin-left: 0; }
-.sale .float.grande { font-size: 34px; }
-.mult { font-size: 26px; color: var(--mult); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); margin-left: 8px; }
+.sale .float.grande { font-size: 36px; }
+.mult { font-size: 28px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--mult); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); margin-left: 8px; }
 
 /* rebrote: anillo chico sobre cada planta que vuelve a crecer; los segundos, solo de cerca */
 .rebrote { position: absolute; align-items: center; translate: -50% -100%; }
 .rebrote-ring { width: 30px; height: 30px; }
-.rebrote-t { font-size: 16px; color: var(--cream); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); -unity-text-align: middle-center; margin: 2px 0 0 0; padding: 0; }
+.rebrote-t { font-size: 16px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); -unity-text-align: middle-center; margin: 2px 0 0 0; padding: 0; }
 
 /* indicación de tecla abajo al centro: [E] Mostrador */
 .prompt { position: absolute; bottom: 30px; left: 0; right: 0; align-items: center; }
-.prompt-chip { flex-direction: row; align-items: center; background-color: var(--chip); border-radius: var(--r-md); padding: 6px 16px 6px 8px; }
-.prompt-text { font-size: 21px; -unity-font: url("Baloo2-600.ttf"); color: var(--cream); }
+.prompt-chip { flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 30px; border-bottom-width: 5px; border-color: var(--papel-canto); padding: 8px 24px 8px 8px; }
+.prompt-chip--texto { padding-left: 20px; }
+.prompt-text { font-size: 24px; -unity-font: url("Crema/DynaPuff-600.ttf"); color: var(--choco-osc); margin: 0 2px 0 4px; padding: 0; }
+.prompt-text--sep { margin-right: 22px; }
 
-/* avisos */
-/* pegue: arriba a la izquierda, debajo del tanque; se va con el efecto */
-.pegue { position: absolute; left: 26px; top: 112px; flex-direction: row; align-items: center; background-color: var(--chip); border-radius: 22px; padding: 4px 14px 4px 4px; }
+/* frente al cartel de un corral: tarjeta con la raza, qué se compra, el precio y la E */
+.cartel { flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 30px; border-bottom-width: 6px; border-color: var(--papel-canto); padding: 10px 14px 10px 10px; }
+.cartel .raza-ring { margin-right: 16px; }
+.cartel-txt { flex-shrink: 1; margin-right: 26px; }
+.cartel-nombre { font-size: 27px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.cartel-sub { font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.cartel-need { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--falta); margin: 0; padding: 0; }
+.cartel-precio { height: 50px; font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--celeste); border-radius: 25px; border-bottom-width: 5px; border-color: var(--celeste-osc); padding: 0 22px; margin: 0 12px 0 0; -unity-text-align: middle-center; }
+.cartel-precio.is-short { background-color: var(--papel-osc); border-color: rgb(204, 186, 164); color: var(--choco); }
+.cartel-fila { flex-direction: row; align-items: center; margin-top: 6px; }
+.cartel .cartel-fila .key { min-width: 30px; height: 30px; padding: 0 7px; margin-right: 8px; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.cartel .cartel-fila .key-label { font-size: 15px; }
+.cartel-aspersor { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--celeste-osc); margin: 0; padding: 0; }
+.cartel-aspersor.is-short { color: var(--falta); }
+.cartel .key { margin-right: 0; }
+
+/* pegue: arriba a la izquierda, debajo del canasto; se va con el efecto */
+.hud-izq { position: absolute; left: 28px; top: 160px; flex-direction: column; align-items: flex-start; }
+.pegue { flex-direction: row; margin-bottom: 10px; align-items: center; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 4px 16px 4px 4px; }
 .pegue .raza-ring { margin-right: 10px; }
-.pegue-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); }
-.pegue-key { flex-direction: row; align-items: center; margin-left: 14px; opacity: 0.8; }
-.pegue .key { min-width: 26px; height: 26px; margin-right: 0; border-width: 2px 2px 3px 2px; }
-.pegue .key-label { font-size: 14px; }
-.pegue-key-text { font-size: 16px; margin-left: 6px; }
-.toasts { position: absolute; top: 22px; left: 25%; right: 25%; align-items: center; }
-.toast { background-color: var(--chip); border-radius: var(--r-md); padding: 8px 18px; margin-bottom: 8px; font-size: 19px; -unity-font: url("Baloo2-600.ttf"); -unity-text-align: middle-center; white-space: normal; }
+.pegue-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); }
+.pegue-key { flex-direction: row; align-items: center; margin-left: 14px; }
+.pegue .key { min-width: 30px; height: 30px; padding: 0 7px; margin-right: 0; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.pegue .key-label { font-size: 15px; }
+.pegue-key-text { font-size: 18px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin-left: 6px; }
+
+/* la deuda y el encargo (tanda 5): arriba de la columna izquierda, debajo del tanque. Píldoras de papel como el tanque;
+   la cuota con su barra en celeste (el color de los precios del mostrador) y el monto en la píldora de chocolate chica;
+   el encargo con la foto de la raza, cuánto llevás y el reloj, que se pone rojo en los últimos 20 s. */
+.deuda { flex-direction: row; align-items: center; height: 46px; margin-bottom: 10px; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 6px 0 20px; transform-origin: 0% 50%; }
+.deuda.is-lista { border-color: var(--celeste-osc); }
+.deuda-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 0; padding: 0; }
+.deuda-reloj { font-size: 18px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 12px 0 0; padding: 0; }
+.deuda-reloj.is-apuro { color: var(--falta); }
+.deuda.is-vencida { border-color: var(--falta); }
+.deuda-track { width: 120px; height: 14px; border-radius: 7px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
+.deuda-fill { height: 100%; width: 0; background-color: var(--celeste); }
+.deuda-monto { height: 34px; font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 17px; padding: 0 14px; margin: 0 0 0 12px; -unity-text-align: middle-center; }
+.deuda-monto.is-multa { background-color: var(--falta); }
+/* los primeros pasos (HudTutorial.cs): tarjeta de papel debajo de la cuota. La etiqueta de chocolate de los globos dice
+   por cuál va; la tecla va dibujada como tecla; «te faltan» en el rojo de las filas del mostrador; la T de saltear, abajo. */
+.tuto { width: 384px; margin-top: 22px; margin-bottom: 12px; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 22px 20px 10px 20px; transform-origin: 0% 50%; }
+.tuto-titulo { font-size: 24px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; white-space: normal; }
+.tuto-fila { flex-direction: row; align-items: center; margin-top: 8px; }
+.tuto-tecla { flex-shrink: 0; }
+.tuto .key { flex-shrink: 0; min-width: 32px; height: 32px; padding: 0 8px; margin-right: 10px; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.tuto .key-label { font-size: 16px; }
+.tuto-texto { flex-shrink: 1; font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; white-space: normal; }
+.tuto-falta { font-size: 19px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--falta); margin: 6px 0 0 0; padding: 0; }
+.tuto-pie { flex-direction: row; align-items: center; margin-top: 12px; padding-top: 8px; border-top-width: 2px; border-color: var(--papel-osc); }
+.tuto-pie .key { min-width: 30px; height: 30px; padding: 0 7px; margin-right: 8px; }
+.tuto-pie .key-label { font-size: 16px; }
+.tuto-saltear { font-size: 18px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.encargo { flex-direction: row; align-items: center; margin-bottom: 10px; background-color: var(--papel); border-radius: 26px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 6px 18px 6px 6px; transform-origin: 0% 50%; }
+.encargo .raza-ring { margin-right: 12px; }
+.encargo-col { flex-direction: column; }
+.encargo-text { font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.encargo-fila { flex-direction: row; align-items: center; margin-top: 2px; }
+.encargo-cuenta { font-size: 17px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 8px 0 0; padding: 0; min-width: 52px; }
+.encargo-track { width: 110px; height: 12px; border-radius: 6px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
+.encargo-fill { height: 100%; width: 0; background-color: var(--leaf-soft); }
+.encargo-reloj { font-size: 17px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 0 0 10px; padding: 0; }
+.encargo-reloj.is-apuro { color: var(--falta); }
+/* la humedad de la cueva (HudHumedad.cs) */
+.humedad { flex-direction: column; margin-bottom: 10px; background-color: var(--papel); border-radius: 22px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 8px 18px 8px 18px; }
+.humedad-titulo { font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 0 2px 0; padding: 0; }
+.hum-fila { flex-direction: row; align-items: center; height: 24px; }
+.hum-num { width: 22px; height: 22px; border-radius: 11px; background-color: var(--choco); color: var(--papel); font-size: 14px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); -unity-text-align: middle-center; margin: 0 8px 0 0; padding: 0; }
+.hum-track { width: 110px; height: 12px; border-radius: 6px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
+.hum-fill { height: 100%; width: 0; background-color: var(--celeste); }
+.hum-fill.is-moho { background-color: rgb(140, 152, 116); }
+.hum-umbral { position: absolute; top: 0; bottom: 0; width: 2px; background-color: var(--choco); opacity: 0.55; }
+.hum-pct { font-size: 16px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 0 0 10px; padding: 0; }
+.hum-fila.is-moho .hum-pct, .hum-pct.is-moho { color: var(--falta); }
+.hum-linea { flex-direction: row; align-items: center; margin-top: 8px; }
+.hum-rotulo { font-size: 17px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 10px 0 0; padding: 0; }
+.hum-track--tablero { width: 180px; height: 14px; border-radius: 7px; }
+.hum-pct--tablero { font-size: 17px; }
+
+/* cuadrilla (Tab): arriba a la derecha, una píldora por empleado con su $/s; con Tab se cliquean y se abre la ficha */
+.equipo { position: absolute; right: 28px; top: 22px; flex-direction: row; align-items: flex-start; }
+.equipo-col { flex-direction: column; align-items: flex-end; }
+.equipo-head { flex-direction: row; align-items: center; height: 46px; background-color: var(--choco); border-radius: 23px; border-bottom-width: 5px; border-color: var(--choco-osc); padding: 0 8px 0 20px; margin-bottom: 10px; }
+.equipo-titulo { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); margin: 0 12px 0 0; padding: 0; }
+.equipo-head .key { min-width: 30px; height: 30px; padding: 0 7px; margin-right: 0; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.equipo-head .key-label { font-size: 15px; }
+.equipo.is-abierta .equipo-head { background-color: var(--celeste); border-color: var(--celeste-osc); }
+.emp { flex-direction: row; align-items: center; height: 48px; background-color: var(--papel); border-radius: 24px; border-width: 0 0 4px 0; border-color: var(--papel-canto); padding: 0 6px 0 10px; margin-bottom: 8px; transition-property: scale; transition-duration: 0.1s; }
+.equipo.is-abierta .emp:hover { scale: 1.04 1.04; }
+.emp.is-elegido { border-width: 3px 3px 6px 3px; border-color: var(--celeste); border-bottom-color: var(--celeste-osc); padding: 0 3px 0 7px; }
+.emp-dot { flex-shrink: 0; border-width: 3px; border-color: var(--choco); -unity-background-scale-mode: scale-and-crop; }
+.emp-pic--Curri { background-image: url("Emp_Curri.png"); }
+.emp-pic--Pepsi { background-image: url("Emp_Pepsi.png"); }
+.emp-pic--Porlan { background-image: url("Emp_Porlan.png"); }
+.emp-pic--Canabbani { background-image: url("Emp_Canabbani.png"); }
+.emp-pic--Lebrote { background-image: url("Emp_Lebrote.png"); }
+.emp-pic--Bong { background-image: url("Emp_Bong.png"); }
+.emp-pic--Porrovic { background-image: url("Emp_Porrovic.png"); }
+.emp-nombre { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 10px; padding: 0; }
+.emp-corral { flex-direction: row; }
+.emp-corral .raza-ring { margin-right: 8px; }
+.emp-corral--varios .raza-ring { margin-right: 3px; }
+.emp-corral--varios { margin-right: 5px; }
+.emp-tasa { height: 34px; min-width: 78px; font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 17px; padding: 0 12px; margin: 0; -unity-text-align: middle-center; }
+.ficha { width: 480px; margin-right: 16px; background-color: var(--papel); border-radius: 30px; border-bottom-width: 7px; border-color: var(--papel-canto); padding: 22px 24px 16px 24px; }
+.ficha-head { flex-direction: row; align-items: center; margin-bottom: 14px; }
+.ficha-head-txt { flex-shrink: 1; margin-left: 14px; }
+.ficha-nombre { font-size: 30px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.ficha-remate { font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0; padding: 0; }
+.ficha-stats { flex-direction: row; margin-bottom: 14px; }
+.ficha-stat { flex-grow: 1; flex-basis: 0; background-color: var(--papel-osc); border-radius: 18px; padding: 8px 14px 6px 14px; margin-right: 10px; }
+.ficha-stat--ult { margin-right: 0; }
+.ficha-num { font-size: 28px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.ficha-num-txt { font-size: 17px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.ficha-sec { border-top-width: 2px; border-color: var(--papel-canto); padding-top: 12px; margin-bottom: 12px; }
+.ficha-fila { flex-direction: row; align-items: center; margin-top: 10px; }
+.ficha-label { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.ficha-sub { font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0; padding: 0; }
+.ficha .cartel-need { font-size: 19px; margin-left: 14px; }
+.ficha .btn { flex-shrink: 0; min-width: 270px; height: 48px; font-size: 22px; padding: 0 22px; }
+.ficha-corrales { flex-direction: row; flex-wrap: wrap; align-items: center; margin: 8px 0 6px 0; }
+.opc { height: 52px; min-width: 52px; border-radius: 26px; border-width: 3px; border-color: rgba(0, 0, 0, 0); margin: 0 6px 6px 0; align-items: center; justify-content: center; transition-property: scale; transition-duration: 0.1s; }
+.opc:hover { scale: 1.07 1.07; }
+.opc.is-elegido { border-color: var(--celeste); }
+.opc-libre { padding: 0 16px; background-color: var(--papel-osc); }
+.opc-libre-txt { font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.ficha .pie { margin-top: 2px; }
+.ficha .pie-parte { margin: 0; }
+.ficha .foot-text { font-size: 20px; }
+
+/* power ups de los hallazgos (Hallazgos.cs): debajo del pegue, uno por línea */
+.poderes { flex-direction: column; align-items: flex-start; }
+.poder { flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 4px 18px 4px 4px; margin-bottom: 8px; }
+.poder-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin-left: 10px; }
+.hallazgo-pic { width: 34px; height: 34px; -unity-background-scale-mode: scale-to-fit; }
+.hallazgo-pic--copo { background-image: url("Hallazgo_copo.png"); }
+.hallazgo-pic--barra { background-image: url("Hallazgo_barra.png"); }
+.toasts { position: absolute; top: 24px; left: 25%; right: 25%; align-items: center; }
+.toast { background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 9px 22px 7px 22px; margin-bottom: 8px; font-size: 21px; -unity-font: url("Crema/DynaPuff-600.ttf"); color: var(--choco-osc); -unity-text-align: middle-center; white-space: normal; }
 
 /* lo que dice el Gordo */
-.speech { position: absolute; max-width: 400px; background-color: var(--paper); border-radius: 18px; padding: 16px 18px 11px 18px; translate: -50% -100%; }
-/* etiqueta torcida con el nombre de quien habla (de Animal Crossing) */
-.etiqueta { position: absolute; top: -13px; left: 12px; background-color: var(--gordo); border-radius: var(--r-sm); border-bottom-width: 2px; border-color: rgb(154, 90, 26); padding: 3px 10px 1px 10px; rotate: -4deg; font-size: 17px; color: var(--ink); -unity-text-align: middle-center; }
-.speech-text { color: var(--ink); font-size: 22px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; -unity-text-align: middle-center; }
-.speech-tail { position: absolute; width: 18px; height: 18px; left: 50%; bottom: -8px; margin-left: -9px; background-color: var(--paper); rotate: 45deg; }
-.say { position: absolute; bottom: 84px; left: 18%; right: 18%; align-items: center; }
-.say-pill { flex-direction: row; align-items: flex-start; background-color: var(--chip); border-radius: var(--r-md); padding: 8px 18px; }
-.say-name { font-size: 21px; color: var(--gordo); margin-right: 10px; }
-.say-text { font-size: 21px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; flex-shrink: 1; }
+.speech { position: absolute; max-width: 420px; background-color: var(--papel); border-radius: 22px; padding: 18px 20px 12px 20px; translate: -50% -100%; }
+/* etiqueta torcida con el nombre de quien habla (de Animal Crossing), de chocolate como en el mostrador */
+.etiqueta { position: absolute; top: -15px; left: 14px; background-color: var(--choco); border-radius: 14px; border-bottom-width: 3px; border-color: var(--choco-osc); padding: 1px 14px 0 14px; rotate: -4deg; font-size: 18px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); -unity-text-align: middle-center; }
+.speech-text { color: var(--tinta); font-size: 23px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); white-space: normal; -unity-text-align: middle-center; }
+.speech-tail { position: absolute; width: 18px; height: 18px; left: 50%; bottom: -8px; margin-left: -9px; background-color: var(--papel); rotate: 45deg; }
+.say { position: absolute; bottom: 118px; left: 18%; right: 18%; align-items: center; }
+.say-pill { flex-direction: row; align-items: flex-start; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 10px 22px 8px 22px; }
+.say-name { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco); margin-right: 10px; }
+.say-text { font-size: 22px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; flex-shrink: 1; }
 
-/* ───────── Tecla ───────── */
-.key { min-width: 34px; height: 34px; padding: 0 9px; margin-right: 8px; border-radius: var(--r-sm); background-color: var(--paper); border-width: 2px 2px 4px 2px; border-color: var(--wood); align-items: center; justify-content: center; }
-.key-label { font-size: 17px; color: var(--ink); -unity-font: url("Baloo2-800.ttf"); -unity-text-align: middle-center; padding: 0; margin: 0; }
-.key--wide { padding: 0 12px; }
+/* ═════════ Menús en el estilo crema (12/12) ═════════
+   Panel de crema de pistacho (Crema/Panel*.png, con su sombra) a pantalla completa; DynaPuff para lo que se lee
+   de lejos, Baloo 2 para el texto chico; celeste lo principal, chocolate lo secundario, papel para las tarjetas.
+   Las medidas salen de las maquetas a 1920 × 1080 (PanelHUD escala con la pantalla). */
 
-/* ───────── Panel ───────── */
-.scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: var(--scrim); align-items: center; justify-content: center; }
-/* Tapa de cuero verde cosida: degradé y grano en Cuero.png; la costura la dibuja Hud.Stitch; labio abajo */
-.panel { background-color: var(--cuero-oscuro); background-image: url("Cuero.png"); -unity-background-scale-mode: stretch-to-fill; color: var(--cuero-texto); border-radius: var(--r-lg); border-width: 2px 2px 6px 2px; border-color: var(--cuero-borde); border-bottom-color: var(--cuero-labio); padding: 14px; }
-.stitch { position: absolute; left: 6px; top: 6px; right: 6px; bottom: 6px; }
-.panel-head { flex-direction: row; align-items: center; padding: 8px 56px 12px 12px; }
-.panel-title { font-size: 34px; color: var(--cuero-texto); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); flex-grow: 1; }
-.panel-body { padding: 2px 8px 0 8px; flex-grow: 1; flex-shrink: 1; min-height: 0; }
-.panel-foot { flex-direction: row; align-items: center; justify-content: center; flex-shrink: 0; min-height: 58px; margin: 12px 4px 0 4px; padding: 10px 14px 2px 14px; }
-.foot-text { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto-2); margin: 0 0 0 2px; padding: 0; -unity-text-align: middle-left; }
+/* ───────── Tecla: papel con canto de chocolate ───────── */
+.key { min-width: 44px; height: 44px; padding: 0 11px; margin-right: 8px; border-radius: 10px; background-color: var(--papel); border-width: 3px 3px 6px 3px; border-color: var(--choco); border-bottom-color: var(--choco-osc); align-items: center; justify-content: center; }
+.key-label { font-size: 21px; color: var(--choco-osc); -unity-font: url("Crema/DynaPuff-700.ttf"); -unity-text-align: middle-center; padding: 0; margin: 0; }
+.key--wide { padding: 0 13px; }
 
-/* X de cerrar: redonda, oscura, sobresale de la esquina; zona de clic de 52 px */
-.close { position: absolute; top: -16px; right: -16px; width: 52px; height: 52px; padding: 0; margin: 0; border-radius: 26px; border-width: 3px 3px 5px 3px; border-color: var(--wood-dark); background-color: var(--wood); transition-property: background-color, scale; transition-duration: 0.1s; }
-.close:hover { background-color: var(--tomato); border-color: var(--tomato-lip); scale: 1.06 1.06; }
+/* ───────── Fondo y cajas de crema ───────── */
+.scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14, 34, 25, 0.7); align-items: center; justify-content: center; }
+.scrim--crema { background-color: rgba(14, 34, 25, 0.72); }
+.scrim--fuerte { background-color: rgba(14, 34, 25, 0.76); }
+.caja { width: 1140px; height: 759px; flex-shrink: 0; }
+.caja-ancha { width: 2040px; height: 1185px; flex-shrink: 0; }
+.crema, .crema-ancha { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-background-scale-mode: stretch-to-fill; }
+.crema { background-image: url("Crema/Panel.png"); }
+.crema-ancha { background-image: url("Crema/Panel_ancho.png"); }
+/* la parte plana de la crema: 70 px de sombra alrededor, más el borde abultado */
+.caja-in { position: absolute; left: 70px; top: 70px; right: 70px; bottom: 70px; align-items: center; justify-content: center; padding-bottom: 8px; }
+.caja-ancha-in { position: absolute; left: 350px; right: 290px; top: 255px; bottom: 200px; }
+
+/* ───────── Cabecera: rótulo, pestañas, plata y X ───────── */
+.cabecera { flex-direction: row; align-items: center; height: 66px; flex-shrink: 0; padding-left: 40px; }
+.rotulo-mostrador { width: 308px; height: 60px; flex-shrink: 0; margin-right: 22px; background-image: url("Crema/Rotulo_Mostrador.png"); -unity-background-scale-mode: stretch-to-fill; }
+.rotulo-opciones { width: 272px; height: 69px; flex-shrink: 0; background-image: url("Crema/Rotulo_Opciones.png"); -unity-background-scale-mode: stretch-to-fill; }
+.rotulo-en-pausa { width: 257px; height: 62px; flex-shrink: 0; margin-bottom: 22px; background-image: url("Crema/Rotulo_En_pausa.png"); -unity-background-scale-mode: stretch-to-fill; }
+
+/* X de cerrar: redonda, de chocolate, adentro de la crema */
+.close { width: 60px; height: 60px; flex-shrink: 0; padding: 0; margin: 0; border-radius: 30px; border-width: 0 0 5px 0; border-color: var(--choco-osc); background-color: var(--choco); transition-property: background-color, scale; transition-duration: 0.1s; }
+.close:hover { background-color: rgb(118, 80, 46); scale: 1.06 1.06; }
 .close:active { scale: 0.94 0.94; }
 .close-glyph { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 
 /* ───────── Botones ───────── */
-.btn { background-color: var(--tomato); color: var(--cream); border-width: 0 0 5px 0; border-color: var(--tomato-lip); border-radius: var(--r-md); padding: 6px 30px 4px 30px; margin: 0; font-size: 24px; -unity-font: url("Baloo2-800.ttf"); transition-property: background-color, scale; transition-duration: 0.1s; }
-.btn:hover { background-color: var(--tomato-hi); scale: 1.03 1.03; }
+.btn { background-color: var(--celeste); color: var(--papel); border-width: 0 0 5px 0; border-color: var(--celeste-osc); border-radius: 26px; padding: 0 30px; margin: 0; height: 52px; font-size: 28px; -unity-font: url("Crema/DynaPuff-700.ttf"); -unity-text-align: middle-center; transition-property: background-color, scale; transition-duration: 0.1s; }
+.btn:hover { background-color: var(--celeste-hi); scale: 1.03 1.03; }
 .btn:active { scale: 0.97 0.97; }
-.btn:disabled { opacity: 1; background-color: var(--paper-3); border-color: rgb(204, 180, 140); color: var(--ink-2); scale: 1 1; }
-.btn--small { font-size: 19px; padding: 4px 14px 2px 14px; min-width: 104px; border-bottom-width: 4px; }
-.btn--ghost { background-color: rgba(0, 0, 0, 0); border-width: 0; color: var(--cuero-texto-2); font-size: 17px; -unity-font: url("Baloo2-600.ttf"); padding: 4px 12px; margin-top: 8px; }
-.btn--ghost:hover { background-color: rgba(255, 255, 255, 0.1); color: var(--cuero-texto); scale: 1 1; }
-.btn--ghost.is-armed { color: var(--ink); background-color: var(--gordo); }
+.btn:disabled { opacity: 1; background-color: var(--papel-osc); border-color: rgb(204, 186, 164); color: var(--choco); scale: 1 1; }
+.btn:disabled .btn-brillo { display: none; }
+.btn-brillo { position: absolute; left: 16px; right: 16px; top: 5px; height: 7px; border-radius: 4px; background-color: rgba(255, 255, 255, 0.32); }
+.btn--choco { background-color: var(--choco); border-color: var(--choco-osc); }
+.btn--choco:hover { background-color: rgb(118, 80, 46); }
+.btn--menu { width: 420px; height: 80px; border-radius: 40px; border-bottom-width: 7px; font-size: 40px; margin-bottom: 16px; }
+.btn--menu .btn-brillo { left: 14px; right: 14px; top: 7px; height: 10px; border-radius: 5px; }
+.btn--grande { height: 96px; border-radius: 48px; border-bottom-width: 9px; font-size: 52px; }
+.btn--small { min-width: 116px; }
+.btn--ghost { background-color: rgba(0, 0, 0, 0); border-width: 0; height: auto; color: rgba(252, 243, 234, 0.85); font-size: 28px; -unity-font: url("Crema/DynaPuff-600.ttf"); padding: 4px 18px; }
+.btn--ghost .btn-brillo { display: none; }
+.btn--ghost:hover { background-color: rgba(255, 255, 255, 0.1); color: var(--papel); scale: 1 1; }
+.btn--ghost.is-armed { color: var(--choco-osc); background-color: var(--gordo); }
 
-/* ───────── Pausa ───────── */
-.pause { width: 560px; }
-.pause .panel-head { justify-content: center; padding: 22px 24px 4px 24px; }
-.pause .panel-title { font-size: 60px; flex-grow: 0; -unity-text-align: middle-center; }
-.pause-sub { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); -unity-text-align: middle-center; white-space: normal; color: var(--cuero-texto); margin: 0 12px 16px 12px; }
-.controls { flex-direction: row; flex-wrap: wrap; background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); border-radius: var(--r-md); padding: 12px 8px 6px 16px; margin-bottom: 18px; }
-.control { width: 50%; flex-direction: row; align-items: center; margin-bottom: 8px; }
-.control .key { margin-right: 4px; }
-.control-text { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin-left: 6px; }
-.pause .panel-foot { flex-direction: column; padding: 14px 14px 6px 14px; }
+/* pie: las teclas con lo que hacen */
+.pie { flex-direction: row; justify-content: center; align-items: center; flex-shrink: 0; margin-top: 18px; }
+.pie-parte { flex-direction: row; align-items: center; margin: 0 26px; }
+.foot-text { font-size: 24px; -unity-font: url("Crema/DynaPuff-600.ttf"); color: var(--choco-osc); margin: 0 0 0 4px; padding: 0; -unity-text-align: middle-left; }
+.section { width: 100%; font-size: 30px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--pino-osc); margin: 2px 4px 12px 4px; padding: 0; }
+
+/* ───────── Inicio y pausa ───────── */
+.pausa { justify-content: center; }
+.pausa.es-inicio { padding-top: 50px; }
+.chorreado { position: absolute; left: -80px; right: -80px; top: -40px; height: 344px; background-image: url("Crema/Chorreado.png"); -unity-background-scale-mode: stretch-to-fill; }
+.titulo-pistaccio { width: 829px; height: 225px; flex-shrink: 0; margin-bottom: -87px; background-image: url("Crema/Titulo_Pistaccio.png"); -unity-background-scale-mode: stretch-to-fill; }
+.mascota { position: absolute; left: -180px; top: 450px; width: 470px; height: 470px; background-image: url("Crema/Mascota.png"); -unity-background-scale-mode: stretch-to-fill; }
+.pausa .btn--ghost { margin-top: -62px; }
+.esc-seguir { position: absolute; right: 70px; bottom: 34px; }
+.esc-seguir .foot-text { color: rgba(252, 243, 234, 0.85); }
+
+/* ───────── Opciones ───────── */
+.opciones-cuerpo { flex-direction: row; flex-grow: 1; margin-top: 30px; }
+.opciones-col { flex-grow: 1; flex-basis: 0; margin-right: 30px; }
+.opciones-col--controles { flex-grow: 1.4; }
+.controls { flex-direction: row; flex-wrap: wrap; background-color: var(--papel); border-radius: 20px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 20px 14px 8px 22px; }
+.control { width: 50%; flex-direction: row; align-items: center; margin-bottom: 14px; }
+.control .key { margin-right: 5px; }
+.control-text { font-size: 22px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin-left: 6px; }
+.opciones { background-color: var(--papel); border-radius: 20px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 8px; }
+.opcion { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 14px; margin: 0; padding: 12px 14px; transition-property: background-color; transition-duration: 0.1s; }
+.opcion:hover { background-color: var(--papel-2); }
+.opcion-txt { flex-grow: 1; flex-shrink: 1; align-items: flex-start; }
+.opcion-nombre { font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; -unity-text-align: middle-left; }
+.opcion-desc { font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; white-space: normal; -unity-text-align: middle-left; }
+.switch { width: 64px; height: 38px; flex-shrink: 0; border-radius: 19px; background-color: var(--papel-osc); border-width: 0 0 4px 0; border-color: rgb(196, 176, 150); padding: 4px; margin-left: 14px; transition-property: background-color, border-color; transition-duration: 0.15s; }
+.switch-knob { width: 26px; height: 26px; border-radius: 13px; background-color: var(--papel); translate: 0 0; transition-property: translate; transition-duration: 0.15s; transition-timing-function: ease-out-cubic; }
+.opcion.is-on .switch { background-color: var(--celeste); border-color: var(--celeste-osc); }
+.opcion.is-on .switch-knob { translate: 26px 0; }
 
 /* ───────── Mostrador ───────── */
-.shop { position: absolute; right: 30px; top: 30px; bottom: 30px; width: 520px; }
-.shop-money { font-size: 26px; color: var(--cuero-texto); background-color: var(--cuero-hondo); border-radius: var(--r-md); padding: 4px 14px 2px 14px; margin: 0; -unity-text-align: middle-center; }
-/* el Gordo atiende arriba del mostrador: retrato y una frase según lo que tenés */
-.gordo { flex-direction: row; align-items: center; padding: 4px 4px 14px 4px; flex-shrink: 0; }
-.gordo-pic { width: 84px; height: 84px; flex-shrink: 0; border-radius: 42px; background-image: url("Gordo.png"); -unity-background-scale-mode: scale-and-crop; border-width: 4px; border-color: var(--gordo); margin-right: 16px; }
-.gordo-dice { flex-grow: 1; flex-shrink: 1; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 18px 14px 10px 14px; }
-.gordo-cola { position: absolute; left: -7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; background-color: var(--paper); rotate: 45deg; }
-.gordo-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink); white-space: normal; margin: 0; padding: 0; }
-.section { font-size: 19px; color: var(--cuero-texto); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); margin: 14px 4px 6px 4px; padding: 0; }
-.item { flex-direction: row; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); margin-bottom: 6px; }
-.item-text { flex-grow: 1; flex-shrink: 1; margin-right: 12px; }
-.item-top { flex-direction: row; align-items: center; }
-.item-name { font-size: 21px; color: var(--ink); margin: 0 10px 0 0; padding: 0; }
-.item-desc { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); white-space: normal; color: var(--ink-2); margin: 0; padding: 0; }
-.item-need { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--short); display: none; margin: 0; padding: 0; }
-.item.is-short .item-need { display: flex; }
-.item.is-locked { background-color: var(--cuero-hondo); border-width: 2px; border-color: rgba(255, 232, 190, 0.3); padding: 8px 10px; }
-.item.is-locked .item-name { color: var(--cuero-texto); }
-.item.is-locked .item-desc, .item.is-locked .item-tag { color: var(--cuero-texto-2); }
-.item.is-max .item-name { color: var(--leaf-ink); }
-.item-tag { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-3); min-width: 104px; -unity-text-align: middle-center; }
-.item.is-max .item-tag { color: var(--leaf-ink); }
-.pips { flex-direction: row; align-items: center; }
-.pip { width: 9px; height: 9px; border-radius: 5px; margin-right: 4px; background-color: var(--paper); border-width: 1.5px; border-color: var(--ink-3); }
-.pip--on { background-color: var(--leaf); border-color: var(--leaf); }
-
-/* pestañas: bandeja hundida en el cuero, la elegida es papel; Tab y Mayús + Tab las recorren */
-.tabs { flex-direction: row; flex-shrink: 0; padding: 6px; margin: 0 0 10px 0; background-color: var(--cuero-hondo); border-radius: var(--r-md); }
-.tab { flex-grow: 1; flex-basis: auto; flex-direction: row; align-items: center; justify-content: center; margin: 0 2px; padding: 9px 6px 7px 6px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: var(--r-sm); transition-property: background-color; transition-duration: 0.1s; }
+.shop-money { height: 52px; font-size: 32px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 26px; border-bottom-width: 4px; border-color: var(--choco-osc); padding: 0 26px; margin: 0 34px 0 0; -unity-text-align: middle-center; }
+/* pestañas: barra de chocolate, la elegida en celeste */
+.tabs { flex-direction: row; flex-shrink: 0; height: 66px; padding: 5px; background-color: var(--choco); border-radius: 33px; border-bottom-width: 5px; border-color: var(--choco-osc); }
+.tab { flex-direction: row; align-items: center; justify-content: center; margin: 0 2px; padding: 0 26px; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 26px; transition-property: background-color; transition-duration: 0.1s; }
 .tab:hover { background-color: rgba(255, 255, 255, 0.1); }
-.tab.is-on { background-color: var(--paper); border-bottom-width: 3px; border-color: var(--paper-edge); }
-.tab-label { font-size: 19px; color: var(--cuero-texto-2); margin: 0; padding: 0; }
-.tab.is-on .tab-label { color: var(--ink); }
-.tab-count { font-size: 16px; color: var(--cream); background-color: var(--tomato); border-radius: 12px; min-width: 24px; padding: 1px 7px 0 7px; margin: 0 0 0 8px; -unity-text-align: middle-center; }
+.tab.is-on { background-color: var(--celeste); border-bottom-width: 4px; border-color: var(--celeste-osc); }
+.tab-label { font-size: 27px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); margin: 0; padding: 0; }
+.tab-count { font-size: 18px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); background-color: var(--gold); border-radius: 13px; min-width: 26px; padding: 1px 8px 0 8px; margin: 0 0 0 10px; -unity-text-align: middle-center; }
 
-/* ficha de raza: foto redonda del cogollo con aro de su color (FichaRaza) */
-.raza-ring { flex-shrink: 0; margin-right: 14px; }
-.raza-pic { flex-grow: 1; border-color: var(--wood); background-color: var(--paper-3); -unity-background-scale-mode: scale-and-crop; }
+.mostrador-cuerpo { flex-direction: row; flex-grow: 1; flex-shrink: 1; min-height: 0; margin-top: 30px; }
+/* el Gordo atiende a la izquierda: retrato grande, su nombre y el globo abajo */
+.gordo { width: 360px; flex-shrink: 0; align-items: center; margin: 0 50px 0 0; }
+.gordo-pic { width: 216px; height: 216px; border-radius: 108px; border-width: 8px; border-color: var(--choco); background-color: var(--papel-osc); background-image: url("Gordo.png"); -unity-background-scale-mode: scale-and-crop; }
+.gordo-nombre { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 18px; padding: 2px 24px 0 24px; margin: -26px 0 0 0; -unity-text-align: middle-center; }
+.gordo-dice { width: 100%; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 18px 22px; margin-top: 30px; }
+.gordo-cola { position: absolute; top: -12px; left: 50%; width: 26px; height: 26px; margin-left: -13px; background-color: var(--papel); rotate: 45deg; }
+.gordo-text { font-size: 25px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0; padding: 0; }
+
+/* la grilla: dos columnas de tarjetas de papel */
+.grilla-scroll { flex-grow: 1; flex-shrink: 1; }
+.grilla { flex-direction: row; flex-wrap: wrap; padding-right: 4px; }
+.item { width: 49.2%; min-height: 150px; margin: 0 0.8% 16px 0; flex-direction: row; align-items: center; padding: 16px 20px; border-radius: 20px; background-color: var(--papel); border-width: 4px 4px 6px 4px; border-color: rgba(0, 0, 0, 0); border-bottom-color: var(--papel-canto); transition-property: border-color; transition-duration: 0.1s; }
+.item:hover { border-color: var(--celeste); }
+.item-text { flex-grow: 1; flex-shrink: 1; margin-right: 14px; }
+.item-top { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.item-name { font-size: 28px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 0; padding: 0; white-space: normal; }
+.item-desc { font-size: 21px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); white-space: normal; color: var(--tinta); margin: 0; padding: 0; }
+.item-need { font-size: 21px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--falta); display: none; margin: 2px 0 0 0; padding: 0; }
+.item.is-short .item-need { display: flex; }
+.item.is-locked, .item.is-max { background-color: var(--papel-2); }
+.item.is-locked .item-name { color: var(--tinta); }
+.item.is-max .item-name { color: var(--choco-osc); }
+.item-tag { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--pino); flex-shrink: 0; -unity-text-align: middle-right; }
+.item.is-locked .item-tag { color: var(--tinta); }
+.pips { flex-direction: row; align-items: center; }
+.pip { width: 15px; height: 15px; border-radius: 8px; margin-right: 6px; background-color: rgba(0, 0, 0, 0); border-width: 3px; border-color: var(--choco); }
+.pip--on { background-color: var(--celeste); border-color: var(--celeste); }
+
+/* ficha de raza: foto redonda del cogollo con aro de su color */
+.raza-ring { flex-shrink: 0; margin-right: 16px; }
+.raza-pic { flex-grow: 1; background-color: var(--papel-osc); -unity-background-scale-mode: scale-and-crop; }
 .raza-pic--zorrino { background-image: url("Raza_zorrino.png"); }
 .raza-pic--gasolina { background-image: url("Raza_gasolina.png"); }
 .raza-pic--mandarina { background-image: url("Raza_mandarina.png"); }
 .raza-pic--frutilla { background-image: url("Raza_frutilla.png"); }
 .raza-pic--abuelo { background-image: url("Raza_abuelo.png"); }
 .raza-pic--mono { background-image: url("Raza_mono.png"); }
-.item--raza { padding: 8px 12px 8px 8px; }
+.item--raza { padding: 14px 20px 14px 16px; }
+.item--raza .item-name { font-size: 25px; }
 
-/* venta por mayor: escalera de cinco escalones (hechos en verde, el actual en tomate) */
-.ladder-card { background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 20px 4px 14px 4px; margin-bottom: 6px; }
+/* venta por mayor: escalera de cinco escalones (hechos en pino, el actual en celeste) */
+.ladder-card { width: 99.2%; background-color: var(--papel); border-radius: 20px; border-bottom-width: 6px; border-color: var(--papel-canto); padding: 22px 4px 16px 4px; margin-bottom: 16px; }
 .ladder { flex-direction: row; align-items: flex-start; }
-.step-line { position: absolute; top: 27px; height: 6px; background-color: var(--paper-edge); }
-.step-line.on { background-color: var(--leaf); }
+.step-line { position: absolute; top: 30px; height: 7px; background-color: var(--papel-osc); }
+.step-line.on { background-color: var(--pino); }
 .step { flex-grow: 1; flex-basis: 0; align-items: center; }
-.step-dot { width: 60px; height: 60px; border-radius: 30px; background-color: var(--paper); border-width: 3px 3px 6px 3px; border-color: var(--wood); align-items: center; justify-content: center; margin-bottom: 8px; }
-.step-n { font-size: 21px; color: var(--ink); margin: 0; padding: 0; -unity-text-align: middle-center; }
-.step-name { font-size: 19px; color: var(--ink); margin: 0; padding: 0; -unity-text-align: middle-center; }
-.step-sub { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 0; padding: 0; -unity-text-align: middle-center; }
-.step.done .step-dot { background-color: var(--leaf); border-color: var(--leaf-lip); }
-.step.cur .step-dot { background-color: var(--tomato); border-color: var(--tomato-lip); scale: 1.12 1.12; }
-.step.done .step-n, .step.cur .step-n { color: var(--cream); }
-.step.locked .step-dot { background-color: var(--paper-2); border-color: var(--paper-edge); }
-.step.locked .step-n, .step.locked .step-name { color: var(--ink-3); }
+.step-dot { width: 66px; height: 66px; border-radius: 33px; background-color: var(--papel); border-width: 3px 3px 6px 3px; border-color: var(--choco); border-bottom-color: var(--choco-osc); align-items: center; justify-content: center; margin-bottom: 8px; }
+.step-n { font-size: 24px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step-name { font-size: 24px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step-sub { font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.step.done .step-dot { background-color: var(--pino); border-color: var(--pino-osc); }
+.step.cur .step-dot { background-color: var(--celeste); border-color: var(--celeste-osc); scale: 1.12 1.12; }
+.step.done .step-n, .step.cur .step-n { color: var(--papel); }
+.step.locked .step-dot { background-color: var(--papel-2); border-color: var(--papel-osc); }
+.step.locked .step-n, .step.locked .step-name { color: var(--tinta); }
 
-/* barra de scroll propia: fina, sin flechas, del color del papel */
-.shop .unity-scroller--vertical { width: 10px; margin-left: 6px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
-.shop .unity-scroller__low-button, .shop .unity-scroller__high-button { display: none; }
-.shop .unity-scroller--vertical .unity-slider { margin: 0; }
-.shop .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(0, 0, 0, 0.25); border-width: 0; border-radius: 5px; }
-.shop .unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(255, 246, 226, 0.5); border-width: 0; border-radius: 5px; width: 10px; left: 0; }
-.shop .unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
-
-/* ───────── Raza nueva: la única celebración ───────── */
-.scrim--fuerte { background-color: rgba(38, 24, 12, 0.7); }
-.nueva { width: 680px; }
-.nueva .panel-body { align-items: center; padding: 38px 34px 0 34px; }
-.nueva-pic { border-width: 3px; border-color: var(--wood); margin: 0; }
-.raza-num { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto-2); margin: 30px 0 0 0; padding: 0; }
-.titulo-grande { font-size: 60px; color: var(--cuero-texto); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); margin: 0; padding: 0; -unity-text-align: middle-center; }
-.body-text { font-size: 19px; -unity-font: url("Baloo2-600.ttf"); color: var(--cuero-texto); margin: 8px 0 22px 0; padding: 0; -unity-text-align: middle-center; }
-.stats { flex-direction: row; align-self: stretch; margin-bottom: 8px; }
-.stat { flex-grow: 1; flex-basis: 0; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 10px 14px 8px 14px; margin: 0 4px; }
-.stat-b { font-size: 26px; color: var(--ink); margin: 0; padding: 0; }
-.stat-s { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); white-space: normal; margin: 0; padding: 0; }
-.nueva .panel-foot { flex-direction: column; padding: 18px 14px 8px 14px; }
-.btn--seguir { min-width: 240px; }
-.nueva-keys { flex-direction: row; align-items: center; margin-top: 14px; }
+/* barra de scroll propia: fina, sin flechas, de chocolate */
+.mostrador .unity-scroller--vertical { width: 10px; margin-left: 10px; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.mostrador .unity-scroller__low-button, .mostrador .unity-scroller__high-button { display: none; }
+.mostrador .unity-scroller--vertical .unity-slider { margin: 0; }
+.mostrador .unity-scroller--vertical .unity-base-slider__tracker { background-color: rgba(92, 60, 32, 0.25); border-width: 0; border-radius: 5px; }
+.mostrador .unity-scroller--vertical .unity-base-slider__dragger { background-color: rgba(92, 60, 32, 0.85); border-width: 0; border-radius: 5px; width: 10px; left: 0; }
+.mostrador .unity-scroller--vertical .unity-base-slider__dragger-border { display: none; }
 
 /* timba: un d20 contra el Gordo */
-.timba { flex-direction: row; align-items: center; background-color: var(--paper); border-radius: var(--r-md); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); padding: 16px 18px; margin-bottom: 6px; }
-.dado { width: 128px; height: 128px; flex-shrink: 0; align-items: center; justify-content: center; margin-right: 18px; }
-.dado-num { font-size: 40px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); -unity-text-align: middle-center; margin: 0; padding: 0; }
+.timba { width: 99.2%; flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 20px; border-bottom-width: 6px; border-color: var(--papel-canto); padding: 18px 22px; margin-bottom: 16px; }
+.dado { width: 128px; height: 128px; flex-shrink: 0; align-items: center; justify-content: center; margin-right: 20px; }
+.dado-num { font-size: 40px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); -unity-text-align: middle-center; margin: 0; padding: 0; }
 .timba-txt { flex-grow: 1; flex-shrink: 1; }
-.timba-titulo { font-size: 26px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); margin: 0; padding: 0; white-space: normal; }
-.timba-frase { font-size: 17px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 2px 0 0 0; padding: 0; white-space: normal; }
-.timba-neto { font-size: 22px; -unity-font: url("Baloo2-800.ttf"); color: var(--tomato-lip); margin: 6px 0 0 0; padding: 0; }
-.timba-neto.is-gana { color: var(--leaf); }
-.apuestas { flex-direction: row; flex-wrap: wrap; }
-.apuesta { margin: 0 8px 8px 0; padding: 6px 22px 4px 22px; }
-.tabla { flex-direction: row; flex-wrap: wrap; }
-.celda { width: 31%; margin: 0 2% 6px 0; padding: 6px 10px; border-radius: var(--r-sm); background-color: var(--paper); border-bottom-width: 2px; border-color: rgba(0, 0, 0, 0.3); flex-direction: row; justify-content: space-between; align-items: center; }
+.timba-titulo { font-size: 30px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; white-space: normal; }
+.timba-frase { font-size: 21px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 2px 0 0 0; padding: 0; white-space: normal; }
+.timba-neto { font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--falta); margin: 6px 0 0 0; padding: 0; }
+.timba-neto.is-gana { color: var(--pino); }
+.apuestas { width: 100%; flex-direction: row; flex-wrap: wrap; }
+.apuesta { margin: 0 10px 10px 0; padding: 0 26px; }
+.tabla { width: 100%; flex-direction: row; flex-wrap: wrap; }
+.celda { width: 31.5%; margin: 0 1.5% 8px 0; padding: 8px 14px; border-radius: 14px; background-color: var(--papel); border-bottom-width: 4px; border-color: var(--papel-canto); flex-direction: row; justify-content: space-between; align-items: center; }
 .celda.is-pifia { background-color: rgb(246, 206, 192); }
-.celda.is-gana { background-color: rgb(218, 236, 196); }
+.celda.is-gana { background-color: rgb(212, 230, 244); }
 .celda.is-critico { background-color: rgb(255, 230, 160); }
-.celda-caras { font-size: 17px; -unity-font: url("Baloo2-800.ttf"); color: var(--ink); margin: 0; padding: 0; }
-.celda-paga { font-size: 16px; -unity-font: url("Baloo2-600.ttf"); color: var(--ink-2); margin: 0; padding: 0; }
-.timba-cuenta { font-size: 16px; color: var(--cuero-texto-2); margin: 8px 4px 0 4px; padding: 0; }
+.celda-caras { font-size: 21px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.celda-paga { font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.timba-cuenta { width: 100%; font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 8px 4px 0 4px; padding: 0; }
+.bj-mesa { width: 99.2%; background-color: var(--pino); border-radius: 20px; border-bottom-width: 6px; border-color: var(--pino-osc); padding: 14px 22px 18px 22px; margin-bottom: 14px; }
+.bj-mano { flex-direction: row; align-items: center; margin: 6px 0; }
+.bj-cab { width: 150px; flex-shrink: 0; }
+.bj-quien { font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); margin: 0; padding: 0; }
+.bj-puntos { font-size: 19px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: rgb(196, 226, 204); margin: 0; padding: 0; white-space: normal; }
+.bj-cartas { flex-direction: row; flex-grow: 1; min-height: 132px; align-items: center; }
+.carta { width: 92px; height: 128px; margin-right: 12px; border-radius: 12px; background-color: var(--papel); border-bottom-width: 5px; border-color: var(--papel-canto); padding: 6px 0 0 10px; translate: 0 0; scale: 1 1; opacity: 1; transition-property: translate, scale, opacity; transition-duration: 0.24s; transition-timing-function: ease-out-back; }
+.carta.is-nueva { translate: 40px -36px; scale: 0.7 0.7; opacity: 0; }
+.carta.is-hueco { background-color: rgba(0, 0, 0, 0.16); border-bottom-width: 0; }
+.carta.is-tapada { background-color: var(--choco); border-color: var(--choco-osc); padding: 8px; }
+.carta-dorso { flex-grow: 1; border-radius: 8px; border-width: 3px; border-color: rgba(252, 243, 234, 0.55); background-color: rgb(118, 80, 46); }
+.carta-valor { font-size: 32px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.carta.is-roja .carta-valor { color: var(--falta); }
+.carta-palo { position: absolute; width: 48px; height: 48px; right: 12px; bottom: 14px; }
+.bj-pie { flex-direction: row; align-items: center; margin: 8px 0 0 150px; }
+.bj-titulo { font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); margin: 0 16px 0 0; padding: 0; }
+.bj-neto { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); background-color: var(--papel); border-radius: 18px; padding: 2px 16px; margin: 0; }
+.bj-neto.is-gana { background-color: rgb(196, 232, 150); color: var(--pino-osc); }
+.bj-neto.is-pierde { background-color: rgb(246, 206, 192); color: var(--falta); }
+.mostrador .body-text { width: 100%; font-size: 21px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); }
+
+/* ───────── Raza nueva: la única celebración ───────── */
+.nueva { align-items: center; justify-content: center; }
+.nueva-pic { margin: 0; }
+.raza-num { font-size: 24px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--pino); margin: 18px 0 4px 0; padding: 0; }
+.rotulo-raza { height: 80px; flex-shrink: 0; -unity-background-scale-mode: stretch-to-fill; }
+.rotulo-raza--zorrino { width: 614px; background-image: url("Crema/Rotulo_raza_zorrino.png"); }
+.rotulo-raza--gasolina { width: 738px; background-image: url("Crema/Rotulo_raza_gasolina.png"); }
+.rotulo-raza--mandarina { width: 676px; background-image: url("Crema/Rotulo_raza_mandarina.png"); }
+.rotulo-raza--frutilla { width: 601px; background-image: url("Crema/Rotulo_raza_frutilla.png"); }
+.rotulo-raza--abuelo { width: 517px; height: 89px; background-image: url("Crema/Rotulo_raza_abuelo.png"); }
+.rotulo-raza--mono { width: 638px; height: 88px; background-image: url("Crema/Rotulo_raza_mono.png"); }
+.body-text { font-size: 24px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 10px 0 18px 0; padding: 0; -unity-text-align: middle-center; }
+.stats { flex-direction: row; width: 780px; margin-bottom: 24px; }
+.stat { flex-grow: 1; flex-basis: 0; background-color: var(--papel); border-radius: 20px; border-bottom-width: 5px; border-color: var(--papel-canto); padding: 12px 18px 10px 18px; margin: 0 6px; }
+.stat-b { font-size: 34px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.stat-s { font-size: 19px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0; padding: 0; }
+.nueva .btn--menu { margin-bottom: 0; }
+
+/* ───────── la casa del Gordo (ROADMAP §8.10) ─────────
+   El negro de la puerta; la mesa del brujo es un panel chico abajo (no la crema a pantalla completa) para que
+   se vea la mesa: modos a la izquierda como teclas con su pago (de A Short Hike), apuestas en el medio con los
+   mismos botones de la timba y el resultado en una tarjeta de pino (la del blackjack). Arriba de cada dado
+   quieto, su número en una píldora: crema el tuyo, violeta el del brujo, dorado el que ganó. */
+.negro { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(8, 5, 3); opacity: 0; display: none; }
+/* el sueño en el rancho de la cueva (CAPITULO2 tanda 5): una línea crema, chica y centrada, sobre el negro */
+.sueno { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; opacity: 0; }
+.sueno-text { font-size: 26px; -unity-font: url("Crema/DynaPuff-600.ttf"); color: var(--cream); opacity: 0.86; margin: 0; padding: 0; }
+.brujo { position: absolute; bottom: 22px; left: 50%; translate: -50% 0; flex-direction: row; align-items: stretch; background-color: var(--papel); border-radius: 30px; border-bottom-width: 7px; border-color: var(--papel-canto); padding: 14px; }
+.brujo-modos { width: 464px; flex-direction: row; flex-wrap: wrap; align-content: flex-start; margin-right: 12px; }
+.modo { width: 226px; height: 52px; margin: 0 6px 6px 0; padding: 0 8px 0 6px; flex-direction: row; align-items: center; background-color: var(--papel-osc); border-radius: 16px; border-width: 0 0 4px 0; border-color: var(--papel-canto); transition-property: background-color, scale; transition-duration: 0.1s; }
+.modo:hover { background-color: var(--papel-2); scale: 1.02 1.02; }
+.modo:disabled { opacity: 1; }
+.modo.is-on { background-color: var(--celeste); border-color: var(--celeste-osc); }
+.modo .key { min-width: 30px; height: 30px; padding: 0 6px; margin-right: 8px; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.modo .key-label { font-size: 15px; }
+.modo-nombre { flex-grow: 1; flex-shrink: 1; font-size: 17px; white-space: nowrap; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.modo.is-on .modo-nombre { color: var(--papel); }
+.modo-paga { flex-shrink: 0; font-size: 16px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 11px; padding: 1px 8px 0 8px; margin: 0; }
+.brujo-centro { width: 440px; margin-right: 12px; }
+.brujo-explica { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); white-space: normal; margin: 2px 0 0 0; padding: 0; }
+.brujo-chance { font-size: 18px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0 0 8px 0; padding: 0; }
+.brujo-apuestas { flex-direction: row; flex-wrap: wrap; }
+.brujo .apuesta { flex-shrink: 0; width: auto; min-width: 86px; height: 46px; font-size: 22px; padding: 0 16px; margin: 0 8px 0 0; border-radius: 16px; }
+.brujo .apuesta.is-ultima { border-bottom-color: var(--choco-osc); }
+.brujo-pie { flex-direction: row; align-items: center; margin-top: 10px; }
+.brujo-pie .key { min-width: 28px; height: 28px; padding: 0 7px; margin-right: 6px; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.brujo-pie .key-label { font-size: 14px; }
+.brujo-pie-txt { font-size: 17px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0 16px 0 0; padding: 0; }
+.brujo-res { width: 250px; background-color: var(--pino); border-radius: 20px; border-bottom-width: 5px; border-color: var(--pino-osc); padding: 10px 16px; justify-content: center; }
+.brujo-res-titulo { font-size: 25px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); white-space: normal; margin: 0; padding: 0; }
+.brujo-res-dados { font-size: 18px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: rgb(196, 226, 204); white-space: normal; margin: 0; padding: 0; }
+.brujo-res-neto { align-self: flex-start; font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); background-color: var(--papel); border-radius: 18px; padding: 2px 16px; margin: 6px 0 0 0; }
+.brujo-res-neto.is-gana { background-color: rgb(196, 232, 150); color: var(--pino-osc); }
+.brujo-res-neto.is-pierde { background-color: rgb(246, 206, 192); color: var(--falta); }
+.brujo-res-cuenta { font-size: 15px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: rgb(160, 196, 172); margin: 6px 0 0 0; padding: 0; }
+.dado-tag { position: absolute; translate: -50% -100%; min-width: 48px; height: 40px; font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); background-color: var(--papel); border-radius: 14px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 12px; margin: 0; -unity-text-align: middle-center; }
+.dado-tag--brujo { background-color: rgb(106, 68, 168); border-color: rgb(66, 40, 112); color: var(--papel); }
+.dado-tag.is-gana { background-color: rgb(255, 214, 92); border-color: rgb(196, 150, 40); color: var(--choco-osc); }
+
+/* ───────── la mesa de blackjack (ROADMAP §8.11) ─────────
+   El mismo panel chico del brujo: a la izquierda lo que se puede hacer ahora (fichas redondas con el color de las de
+   la mesa y su tecla abajo; el seguro o las cinco jugadas como teclas con nombre), a la derecha la tarjeta de pino.
+   En la mesa, píldoras crema con los puntos de cada mano; la del Gordo, violeta como su túnica. */
+.bj-centro { width: 600px; margin-right: 12px; }
+.bj-acciones { min-height: 96px; justify-content: center; }
+.bj-fichas { flex-direction: row; margin: 2px 0 8px 0; }
+.bj-ficha { width: 76px; height: 76px; margin: 0 10px 0 0; padding: 0; border-radius: 38px; border-width: 5px; border-color: rgb(250, 240, 222); align-items: center; justify-content: center; transition-property: scale, translate; transition-duration: 0.1s; }
+.bj-ficha:hover { scale: 1.06 1.06; translate: 0 -3px; }
+.bj-ficha:active { scale: 0.96 0.96; }
+.bj-ficha:disabled { opacity: 0.35; scale: 1 1; translate: 0 0; }
+.bj-ficha-valor { font-size: 17px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: rgb(250, 240, 222); margin: 0 0 2px 0; padding: 0; -unity-text-align: middle-center; }
+.bj-ficha .key { min-width: 26px; height: 26px; padding: 0 6px; margin: 0; border-radius: 7px; border-width: 2px 2px 3px 2px; }
+.bj-ficha .key-label { font-size: 14px; }
+.bj-ficha--10 { background-color: rgb(206, 58, 60); }
+.bj-ficha--50 { background-color: rgb(44, 104, 186); }
+.bj-ficha--250 { background-color: rgb(52, 146, 74); }
+.bj-ficha--1000 { background-color: rgb(46, 38, 36); }
+.bj-ficha--5000 { background-color: rgb(122, 64, 176); border-color: rgb(236, 196, 92); }
+.bj-ficha--25000 { background-color: rgb(196, 46, 106); border-color: rgb(236, 196, 92); }
+.bj-fila { flex-direction: row; flex-wrap: wrap; }
+.bj-accion { width: auto; flex-shrink: 0; padding: 0 16px 0 6px; }
+.bj-fila--juega .bj-accion { width: 114px; padding: 0 6px; margin-right: 6px; }
+.bj-fila--juega .modo-nombre { font-size: 16px; }
+.bj-accion:disabled { opacity: 0.4; }
+.bj-tag { position: absolute; translate: -50% -100%; min-width: 46px; height: 36px; font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); background-color: var(--papel); border-radius: 13px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 12px; margin: 0; -unity-text-align: middle-center; white-space: nowrap; }
+.bj-tag--gordo { background-color: rgb(106, 68, 168); border-color: rgb(66, 40, 112); color: var(--papel); }
+.bj-tag--apuesta { translate: -50% -50%; height: 32px; font-size: 19px; background-color: var(--choco); border-color: var(--choco-osc); color: var(--papel); }
+.bj-tag.is-activa { background-color: var(--celeste); border-color: var(--celeste-osc); color: var(--papel); }
+.bj-tag.is-gana { background-color: rgb(255, 214, 92); border-color: rgb(196, 150, 40); color: var(--choco-osc); }
+.bj-tag.is-pierde { background-color: rgb(246, 206, 192); border-color: rgb(214, 150, 136); color: var(--falta); }
+
+/* ───────── Tablero de la cueva (HudTablero.cs) ───────── */
+.tablero-titulo { font-size: 52px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 30px 0 6px; padding: 0; -unity-text-align: middle-left; }
+.item--grupo { width: 99.2%; }
+.chips-raza { flex-direction: row; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.chip-raza { padding: 3px; margin: 0 8px 0 0; border-radius: 26px; border-width: 3px; border-color: rgba(0, 0, 0, 0); background-color: rgba(0, 0, 0, 0); transition-property: border-color, scale; transition-duration: 0.1s; }
+.chip-raza .raza-ring { margin-right: 0; }
+.chip-raza:hover { border-color: var(--papel-osc); }
+.chip-raza.is-on { border-color: var(--celeste); scale: 1.08 1.08; }
+.chip-raza:disabled { opacity: 0.55; }
+.chip-nombre { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--pino-osc); margin: 0 0 0 6px; padding: 0; }
+.item .btn { flex-shrink: 0; }
+
+/* Admin (HudAdmin.cs): el panel de pruebas, con las tarjetas del mostrador un poco más bajas y varios botones por fila */
+.admin .item { min-height: 118px; }
+.admin .item .btn { margin-left: 10px; }
+.admin-sub { font-size: 23px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 10px 0 0 0; padding: 0; -unity-text-align: middle-left; }

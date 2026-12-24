@@ -8,7 +8,7 @@ namespace Cosecha
     {
         public const int Count = 6;
         public static readonly string[] Keys = { "zorrino", "gasolina", "mandarina", "frutilla", "abuelo", "mono" };
-        public static readonly string[] Nombres = { "Zorrino Default", "Dame Más Gasolina", "Mandarina Tóxica", "Cof Cof Frutilla", "Abuelo Sigma", "Volver al Mono" };
+        public static readonly string[] Nombres = { "Zorrino Default", "Dame Más Gasolina", "Mandarina Tóxica", "Cof Cof Frutilla", "Abuelo Sigma", "Mono con Navaja" };
         // cuerpo, pelitos, escarcha (hex)
         public static readonly string[] Cuerpo = { "#9fd05a", "#b4e4c6", "#ffb04a", "#ff8484", "#9c6cd2", "#e4eedc" };
         public static readonly string[] Pelitos = { "#f08a2c", "#d8652a", "#d6ff4a", "#ffe596", "#ffc0a0", "#c98a4a" };

@@ -39,15 +39,15 @@ Material:
     - _GradHeight: 0
     - _GradOffset: 0
     - _HueVar: 0
-    - _NoiseScale: 40
-    - _NoiseStrength: 0.04
+    - _NoiseScale: 60
+    - _NoiseStrength: 0.05
     - _PlayerPush: 0
     - _RampCenter: 0.48
     - _RampSoft: 0.12
     - _RimPower: 3.5
-    - _RimStrength: 0.2
-    - _Smoothness: 0.6
-    - _Specular: 0
+    - _RimStrength: 0.5
+    - _Smoothness: 0.7
+    - _Specular: 1.1
     - _SpherizeNormals: 0
     - _SrcBlend: 1
     - _Translucency: 0
@@ -58,12 +58,12 @@ Material:
     - _WindHeight: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.9019608, g: 0.8156863, b: 0.65882355, a: 1}
+    - _BaseColor: {r: 0.9411765, g: 0.7882353, b: 0.40784314, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GradBottom: {r: 1, g: 1, b: 1, a: 1}
     - _GradTop: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.86, b: 0.62, a: 1}
-    - _ShadowTint: {r: 0.76862746, g: 0.6627451, b: 0.5411765, a: 1}
+    - _ShadowTint: {r: 0.6901961, g: 0.5411765, b: 0.23529412, a: 1}
     - _SphereCenter: {r: 0, g: 1, b: 0, a: 0}
     - _TransColor: {r: 0.75, g: 0.95, b: 0.34999996, a: 1}
   m_BuildTextureStacks: []

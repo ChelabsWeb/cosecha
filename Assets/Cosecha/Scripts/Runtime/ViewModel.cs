@@ -24,6 +24,16 @@ namespace Cosecha
         public Transform trigger, tankFill;
         public Renderer tankFillRenderer;
         public Transform nozzleTip;
+        [Header("Manguera")]
+        public Transform manguera, mangueraTip, mangueraTrigger;   // Manguera.fbx: la pistola de riego (misma empuñadura que la aspiradora)
+        [Header("Gomera")]
+        public Transform gomera, gomeraTip, gomeraBolsa, gomeraPiedra;   // Gomera.fbx (cotorras.py)
+        public Transform puntaI, puntaD, bolsaI, bolsaD;                  // donde se atan las gomas, en la horqueta y en la bolsa
+        public LineRenderer gomaI, gomaD;
+        public Vector3 tironMano = new Vector3(0.03f, -0.07f, 0.14f);    // a dónde llega la bolsa estirada (espacio de la cámara)
+        public Vector3 gomeraApunta = new Vector3(-0.07f, 0.045f, 0.02f); // estirando, la gomera se va al centro para apuntar
+        public const float AnchoGoma = 0.0075f;   // las gomas de la gomera de mano, sin estirar
+        Vector3 bolsaRest, bolsaA, bolsaB; float tiron, tironV;   // bolsaA/B: las puntas de la bolsa (de su malla, local)
         [Header("Fumar")]
         public Transform porro, porroPunta;           // Porro.fbx: va en la pinza del pulgar y el índice mientras dura la fumada
         public Renderer porroBrasa;
@@ -64,13 +74,16 @@ namespace Cosecha
         public ToolPose handPose = new ToolPose { position = Vector3.zero, grip = 0.15f };
         public ToolPose scissorsPose = new ToolPose { position = Vector3.zero, grip = 0.85f };
         public ToolPose vacuumPose = new ToolPose { position = Vector3.zero, grip = 0.9f };
+        public ToolPose mangueraPose = new ToolPose { position = Vector3.zero, grip = 0.9f };
+        public ToolPose gomeraPose = new ToolPose { position = Vector3.zero, grip = 0.95f };
 
         public Transform NozzleTip => current == ToolKind.Aspiradora ? nozzleTip : null;
+        public Transform MangueraTip => current == ToolKind.Manguera ? mangueraTip : null;
 
         ToolKind current = (ToolKind)(-1);
         Transform[][] fingers;               // [dedo][falange]
         Quaternion[][] fingerRest;
-        Quaternion bladeURest, bladeLRest, triggerRest;
+        Quaternion bladeURest, bladeLRest, triggerRest, mTriggerRest;
         Vector3 tankFillRest;
         Color tankCol;
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -83,6 +96,8 @@ namespace Cosecha
         static readonly string[] FingerNames = { "Thumb", "Index", "Middle", "Ring", "Pinky" };
 
         void Awake() => Init();
+        Guante guante;
+        void Start() { if (Application.isPlaying && arm && !guante) guante = Guante.Armar(arm, null); }
 
         void Init()
         {
@@ -104,6 +119,22 @@ namespace Cosecha
             if (bladeUpper) bladeURest = bladeUpper.localRotation;
             if (bladeLower) bladeLRest = bladeLower.localRotation;
             if (trigger) triggerRest = trigger.localRotation;
+            if (mangueraTrigger) mTriggerRest = mangueraTrigger.localRotation;
+            if (gomeraBolsa)
+            {
+                bolsaRest = gomeraBolsa.localPosition;
+                // las gomas se atan en las dos puntas de la bolsa: el eje largo de su malla
+                var mf = gomeraBolsa.GetComponent<MeshFilter>();
+                if (mf && mf.sharedMesh)
+                {
+                    var b = mf.sharedMesh.bounds; var e = b.extents;
+                    Vector3 eje = e.x >= e.y && e.x >= e.z ? new Vector3(e.x, 0, 0) : e.y >= e.z ? new Vector3(0, e.y, 0) : new Vector3(0, 0, e.z);
+                    bolsaA = b.center + eje * 0.9f; bolsaB = b.center - eje * 0.9f;
+                    // A queda del lado de PuntaI (en reposo: la bolsa después solo se traslada)
+                    if (puntaI && (gomeraBolsa.TransformPoint(bolsaA) - puntaI.position).sqrMagnitude > (gomeraBolsa.TransformPoint(bolsaB) - puntaI.position).sqrMagnitude)
+                    { var x = bolsaA; bolsaA = bolsaB; bolsaB = x; }
+                }
+            }
             if (tankFill) tankFillRest = tankFill.localScale;
             lastCam = transform.parent ? transform.parent.rotation : Quaternion.identity;
             if (porro && porroPunta)
@@ -123,6 +154,8 @@ namespace Cosecha
             current = t;
             if (scissors) scissors.gameObject.SetActive(t == ToolKind.Tijeras);
             if (vacuum) vacuum.gameObject.SetActive(t == ToolKind.Aspiradora);
+            if (manguera) manguera.gameObject.SetActive(t == ToolKind.Manguera);
+            if (gomera) gomera.gameObject.SetActive(t == ToolKind.Gomera);
             kick = 1f;
         }
 
@@ -178,13 +211,15 @@ namespace Cosecha
         public void Snip() => snip = 1f;
         public void TankFlash() => tankFlash = 1f;
 
-        ToolPose Pose => current == ToolKind.Aspiradora ? vacuumPose : current == ToolKind.Tijeras ? scissorsPose : handPose;
+        ToolPose Pose => current == ToolKind.Aspiradora ? vacuumPose : current == ToolKind.Manguera ? mangueraPose : current == ToolKind.Gomera ? gomeraPose
+            : current == ToolKind.Tijeras ? scissorsPose : handPose;
 
         public void Tick(float dt, Game g)
         {
             var fu = g.FumadaActual;
-            var tool = fu != null && !fu.MuestraHerramienta ? ToolKind.Mano : g.Tool;
+            var tool = fu != null && !fu.MuestraHerramienta ? ToolKind.Mano : g.EnMano;
             if (current != tool) { SwitchTool(tool); kick = 0; }   // el cambio pasa con la mano abajo: sin sacudón
+            if (guante) guante.Poner(g.S.Has("guantes"));
             bool conPorro = fu != null && fu.ConPorro;
             if (porro && porro.gameObject.activeSelf != conPorro) porro.gameObject.SetActive(conPorro);
             float boca = fu?.Boca ?? 0, oculta = fu?.Oculta ?? 0, tiro = fu?.Tiro ?? 0;
@@ -219,6 +254,17 @@ namespace Cosecha
                 pos += new Vector3(UnityEngine.Random.Range(-j, j), UnityEngine.Random.Range(-j, j), 0);
                 eul += new Vector3(0, 0, Mathf.Sin(Time.time * 50) * 0.6f);
             }
+            if (current == ToolKind.Gomera)
+            {
+                float k = Mathf.Max(0, tiron);
+                pos += gomeraApunta * k;
+                eul += new Vector3(-3f, -2f, 0) * k + new Vector3(0, 0, Mathf.Sin(Time.time * 37) * 0.25f * k * k);   // estirada del todo, tiembla
+            }
+            if (current == ToolKind.Manguera && g.regando)
+            {
+                pos += new Vector3(0, 0.004f * Mathf.Sin(Time.time * 31), -0.006f);   // el chorro empuja apenas
+                eul += new Vector3(-1.5f, 0, Mathf.Sin(Time.time * 23) * 0.3f);
+            }
             transform.localPosition = pos;
             transform.localRotation = Quaternion.Euler(eul);
             PlaceArm(pose);
@@ -246,6 +292,8 @@ namespace Cosecha
 
             // aspiradora: gatillo y tanque
             if (trigger) trigger.localRotation = triggerRest * Quaternion.AngleAxis(g.sucking ? 18f : 0f, triggerAxis);
+            if (mangueraTrigger) mangueraTrigger.localRotation = mTriggerRest * Quaternion.AngleAxis(g.regando ? 18f : 0f, triggerAxis);
+            GomeraTick(dt, g);
             if (tankFill)
             {
                 float lvl = Mathf.Clamp01(g.S.bag / (float)Mathf.Max(1, Economy.Capacity(g.S)));
@@ -260,6 +308,34 @@ namespace Cosecha
                     tankFillRenderer.SetPropertyBlock(mpb);
                 }
             }
+        }
+
+        // La gomera: la bolsa va hacia la cara mientras estirás; al soltar sale para adelante, se pasa y vuelve (un resorte).
+        // Las gomas son dos líneas de la horqueta a la bolsa. La piedra se ve en la bolsa cuando está cargada.
+        void GomeraTick(float dt, Game g)
+        {
+            if (!gomera || current != ToolKind.Gomera) { tiron = 0; tironV = 0; return; }
+            Gomera.Resorte(ref tiron, ref tironV, g.Tension, dt);
+            if (gomeraBolsa)
+            {
+                gomeraBolsa.localPosition = bolsaRest;
+                Vector3 rest = gomeraBolsa.position;
+                Vector3 cara = transform.parent ? transform.parent.TransformPoint(tironMano) : rest;
+                gomeraBolsa.position = Vector3.LerpUnclamped(rest, cara, tiron * 0.92f);
+            }
+            if (gomeraPiedra) gomeraPiedra.gameObject.SetActive(g.GomeraCargada && tiron > -0.05f);
+            if (gomeraBolsa && puntaI && puntaD)
+            {
+                // cada goma a su punta de la bolsa; estirada, la bolsa se cierra sobre la piedra
+                float cierra = 1 - 0.45f * Mathf.Clamp01(tiron);
+                Vector3 c = gomeraBolsa.position;
+                Vector3 a = Vector3.LerpUnclamped(c, gomeraBolsa.TransformPoint(bolsaA), cierra), b = Vector3.LerpUnclamped(c, gomeraBolsa.TransformPoint(bolsaB), cierra);
+                if (gomaI) { gomaI.SetPosition(0, puntaI.position); gomaI.SetPosition(1, a); }
+                if (gomaD) { gomaD.SetPosition(0, puntaD.position); gomaD.SetPosition(1, b); }
+            }
+            float ancho = AnchoGoma * Gomera.Afina(tiron);
+            if (gomaI) gomaI.widthMultiplier = ancho;
+            if (gomaD) gomaD.widthMultiplier = ancho;
         }
 
         // El porro en la pinza de las yemas, con la brasa hacia afuera de la mano.
