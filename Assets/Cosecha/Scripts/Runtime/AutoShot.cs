@@ -28,7 +28,7 @@ using UnityEngine;
 
 namespace Cosecha
 {
-    public sealed class AutoShot : MonoBehaviour
+    public sealed partial class AutoShot : MonoBehaviour
     {
         string dir; bool ui, corrales, fumar, salto, peones, hallazgos, remates, tolva, aspi, tiro, bj, brujo, riego, cotorras, cano, deuda, cueva, macetas, humedad, rancho, agarre, tutorial, plantel, admin;
 

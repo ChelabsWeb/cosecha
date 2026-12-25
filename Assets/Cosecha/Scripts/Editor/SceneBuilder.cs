@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 
 namespace Cosecha.EditorTools
 {
-    public static class SceneBuilder
+    public static partial class SceneBuilder
     {
         public const string ScenePath = "Assets/Cosecha/Scenes/Chacra.unity";
         const string Gen = "Assets/Cosecha/Generated";

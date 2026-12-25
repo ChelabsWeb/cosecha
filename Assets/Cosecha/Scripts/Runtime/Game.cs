@@ -33,7 +33,7 @@ namespace Cosecha
         public Transform t; public Renderer r; public MeshFilter mf;
     }
 
-    public sealed class Game : MonoBehaviour
+    public sealed partial class Game : MonoBehaviour
     {
         public static Game I { get; private set; }
 
