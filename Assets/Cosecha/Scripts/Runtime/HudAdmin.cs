@@ -99,6 +99,11 @@ namespace Cosecha
             adminList.Clear();
             adminMoney.text = Economy.Money(S.money);
 
+            // arriba de todo, para que quien entra a probar lo encuentre sin buscar
+            adminList.Add(L("section", "Todo junto"));
+            AdminFila("Desbloquear todo", "El juego entero: la deuda saldada, la casa del Gordo, la cueva y todo comprado. O solo la chacra, que deja la deuda: siguen las cuotas y los encargos.",
+                      null, ("Todo el juego", g.AdminTodoElJuego), ("Solo la chacra", g.AdminTodo)).AddToClassList("item--grupo");
+
             adminList.Add(L("section", "Plata"));
             var plata = AdminFila("Sumar plata", "Se suma a la que tenés. No cuenta como plata ganada.", null);
             plata.AddToClassList("item--grupo");
@@ -119,18 +124,28 @@ namespace Cosecha
             if (S.mayor + 1 >= Economy.Mayor.Length) AdminFila("Venta por " + Economy.Escalon(S).Nombre, "El escalón más alto de la venta por mayor.", "Hecho");
             else { var e = Economy.Mayor[S.mayor + 1]; AdminFila("Venta por " + e.Nombre, $"Junta de a {e.Junta} y paga ×{Economy.Num(e.Mult, 1)}.", null, ("Subir", () => g.AdminComprar(Economy.KeyMayor))); }
             AdminFila("La casa del Gordo", "La puerta del club: la mesa del brujo y el blackjack.", Casa.Abierta(S) ? "Abierta" : null, ("Abrir", g.AdminCasa));
-            AdminFila("Desbloquear todo", Cueva.Abierta(S) ? "Herramientas, mejoras al máximo, los seis corrales llenos, venta por fardo, aspersores y la cueva."
-                                                           : "Herramientas, mejoras al máximo, los seis corrales llenos, venta por fardo y aspersores.",
-                      null, ("Desbloquear", g.AdminTodo));
+            AdminFila("Papel de armar", "El Gordo lo tira a los 3 minutos de partida. Con G te armás uno.", S.papel > 0 ? "Lo tenés" : null, ("Dar", g.AdminPapel));
+            if (Peones.Cuantos(S) > 0)
+                AdminFila("Ritmo de la cuadrilla", $"Cada empleado contratado pasa al nivel {Peones.RitmoMax} de ritmo.", Admin.RitmoFalta(S) ? null : "Hecho", ("Al máximo", g.AdminRitmo));
 
             adminList.Add(L("section", "En el momento"));
             AdminFila("Madurar las plantas", "Todas listas para cosechar, las de arriba y las de la cueva.", null, ("Madurar", g.AdminMadurar));
             if (Cotorras.Activas(S)) AdminFila("Cotorras", "Baja la bandada ya, a un corral con plantas maduras.", null, ("Llamarlas", g.AdminCotorras));
             AdminFila("Cogollos especiales", $"Todas las plantas maduran con el de arriba dorado (×{Economy.Num(Economy.GoldMult, 0)}) o multicolor (×{Economy.Num(Economy.ArcoMult, 0)}).", null,
-                      ("Dorados", () => g.AdminEspecial(false)), ("Multicolores", () => g.AdminEspecial(true)));
+                      ("Dorados", () => g.AdminEspecial(false)), ("Multicolores", () => g.AdminEspecial(true))).AddToClassList("item--grupo");
             AdminFila("Llenar el tanque", "Lo que llevás encima, hasta el tope, de la mejor raza que tengas.", null, ("Llenar", g.AdminTanque));
             AdminFila("Hallazgos", "Aparece uno al lado de una planta.", null,
-                      (Hallazgos.Nombre(Hallazgo.Copo), () => g.AdminHallazgo(Hallazgo.Copo)), (Hallazgos.Nombre(Hallazgo.Barra), () => g.AdminHallazgo(Hallazgo.Barra)));
+                      (Hallazgos.Nombre(Hallazgo.Copo), () => g.AdminHallazgo(Hallazgo.Copo)), (Hallazgos.Nombre(Hallazgo.Barra), () => g.AdminHallazgo(Hallazgo.Barra))).AddToClassList("item--grupo");
+
+            if (Encargos.Activos(S))
+                AdminFila("Encargo del Gordo", Encargos.Hay(S) ? Encargos.Frase(S) + "." : "Te lo pide ya, sin esperar el reloj. Dura mientras haya deuda.",
+                          Encargos.Hay(S) ? "En curso" : null, ("Pedir uno", g.AdminEncargo));
+            if (Rancho.Abierto(S))
+            {
+                AdminFila("Pedido del pizarrón", Rancho.Hay(S) ? Rancho.Frase(S) + "." : "Aparece escrito en el rancho de la cueva, sin dormir.",
+                          Rancho.Hay(S) ? "Escrito" : null, ("Escribir uno", g.AdminPedido));
+                AdminFila("Humedad de la cueva", "Llena el medidor de los grupos prendidos: lo que está maduro se va llenando de moho.", null, ("Al tope", g.AdminHumedad));
+            }
 
             adminList.Add(L("section", "Herramientas"));
             foreach (var k in Admin.Herramientas()) AdminClave(k);

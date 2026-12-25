@@ -859,7 +859,7 @@ namespace Cosecha
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame) Escape();
-                if (kb.f1Key.wasPressedThisFrame && (!ui.Any || ui.Top == UiPanel.Admin)) ToggleAdmin();
+                if (kb.f1Key.wasPressedThisFrame) ToggleAdmin();
                 if (NuevaRazaOpen && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) CloseNuevaRaza();
                 else if (kb.eKey.wasPressedThisFrame && !Paused)
                 {
@@ -1587,13 +1587,7 @@ namespace Cosecha
         void EncargosTick(float dt)
         {
             var ev = Encargos.Tick(S, dt, Abajo, Random.value);
-            if (ev == EventoEncargo.Nuevo)
-            {
-                hud?.Toast($"Encargo del Gordo: {Encargos.Frase(S)}. Tenés 2 minutos y paga {Economy.Money(S.encPremio)} arriba de la tolva.", 6);
-                GordoClub()?.Decir(Encargos.Grito(S), 0.2f);
-                sfx?.Campanita();
-                hud?.EncargoPulso();
-            }
+            if (ev == EventoEncargo.Nuevo) AnunciarEncargo();
             else if (ev == EventoEncargo.Vencido)
             {
                 hud?.Toast($"Se venció el encargo. El Gordo suma {Economy.Money(Encargos.Multa(S.encPremio))} a la cuota.", 5);
@@ -1601,6 +1595,14 @@ namespace Cosecha
                 sfx?.EncargoMal();
                 hud?.CuotaPulso();
             }
+        }
+
+        void AnunciarEncargo()
+        {
+            hud?.Toast($"Encargo del Gordo: {Encargos.Frase(S)}. Tenés 2 minutos y paga {Economy.Money(S.encPremio)} arriba de la tolva.", 6);
+            GordoClub()?.Decir(Encargos.Grito(S), 0.2f);
+            sfx?.Campanita();
+            hud?.EncargoPulso();
         }
 
         // El reloj de la cuota (Deuda.Plazo): avisa cuando queda un minuto y, vencida, suma el recargo.
@@ -1874,13 +1876,15 @@ namespace Cosecha
         void RanchoTick()
         {
             if (!rancho) return;
-            if (Rancho.Primero(S, Random.value))
-            {
-                hud?.Toast($"En el rancho del fondo hay un pizarrón con un pedido: {Rancho.Frase(S)}. Paga {Economy.Money(S.ranPremio)} aparte de la jaula.", 7);
-                sfx?.Campanita(); hud?.PedidoPulso(); S.Save();
-            }
+            if (Rancho.Primero(S, Random.value)) AnunciarPedido();
             rancho.Escribir(Rancho.Tiza(S));
             if (cueva && !EnCasa) rancho.Luz(Cueva.Hundido(cueva.suelo - player.transform.position.y));
+        }
+
+        void AnunciarPedido()
+        {
+            hud?.Toast($"En el rancho del fondo hay un pizarrón con un pedido: {Rancho.Frase(S)}. Paga {Economy.Money(S.ranPremio)} aparte de la jaula.", 7);
+            sfx?.Campanita(); hud?.PedidoPulso(); S.Save();
         }
 
         // E en la cama: negro, pasa la noche entera de un saque y volvés a la luz parado al lado de la cama.
@@ -2125,10 +2129,11 @@ namespace Cosecha
             hud?.RefreshShop();
         }
 
-        // ---------- admin (Admin.cs, HudAdmin.cs): el panel de pruebas, con F1 ----------
+        // ---------- admin (Admin.cs, HudAdmin.cs): el panel de pruebas, con F1 o el atajo de la pausa ----------
         public bool AdminOpen => ui.IsOpen(UiPanel.Admin);
         public void OpenAdmin(bool open) { ui.Set(UiPanel.Admin, open); ApplyUi(); }
-        public void ToggleAdmin() => OpenAdmin(!AdminOpen);
+        // Desde el juego, la pausa o el inicio (UiStack.ToggleAdmin): con otro menú abierto no hace nada.
+        public void ToggleAdmin() { if (ui.ToggleAdmin()) ApplyUi(); }
 
         // Una compra de verdad (con sus avisos, su sonido y su tarjeta), pero sin cobrarla.
         public bool AdminComprar(string key)
@@ -2148,7 +2153,20 @@ namespace Cosecha
         public void AdminLlenar() { if (Admin.LlenarCorrales(S) > 0) AdminSync(); }
         public void AdminCasa() { if (Admin.AbrirCasa(S)) AdminSync(); }
         public void AdminTodo() { if (Admin.Todo(S) > 0) AdminSync(); }
+        public void AdminTodoElJuego() { if (Admin.TodoElJuego(S) > 0) AdminSync(); }
         public void AdminHallazgo(Hallazgo h) => PonerHallazgo(h);
+        public void AdminRitmo() { if (Admin.RitmoAlMaximo(S) > 0) AdminSync(); }
+        public void AdminPapel()
+        {
+            if (!Admin.Papel(S)) return;
+            hud?.Toast("Tenés papel de armar. Apretá G para armarte uno.", 6);
+            AdminSync();
+        }
+
+        // Lo que en la partida llega con el tiempo, ya: el encargo del Gordo, el pedido del pizarrón y la humedad.
+        public void AdminEncargo() { if (Admin.Encargo(S, Random.value)) { AnunciarEncargo(); S.Save(); hud?.RefreshAdmin(); } }
+        public void AdminPedido() { if (Admin.Pedido(S, Random.value)) { AnunciarPedido(); hud?.RefreshAdmin(); } }
+        public void AdminHumedad() { if (Admin.Humedecer(S) > 0) { S.Save(); hud?.RefreshAdmin(); } }
 
         public void AdminMadurar()
         {

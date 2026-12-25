@@ -887,3 +887,29 @@ Lo que encontró `/simplify` sobre §8.29 y §8.30. Nada de esto cambia lo que s
 - **Build vigente: `Build/Torreta3`.**
 - **Queda una pregunta para el usuario:** hoy la piedra de la gomera de mano espanta solo si cae a menos de 1,8 m de una cotorra, y como tira tendido casi nunca pasa. La torreta además espanta al pasar cerca. ¿La de mano también, o «errar es errar»?
 - **Sin tocar, a propósito:** juntar los tres rebotes (cajas, borde, piso) en uno y los cuatro «adentro del círculo»: mucho movimiento para poco, y unificar los rebotes cambia cómo pican.
+
+### 8.32 Panel de admin: «todo el juego» de un toque (24/12, 23 h; hecho, sin publicar)
+El usuario bajó la v0.3, usó el panel para probar todo y notó que faltaban cosas. Causa encontrada: «Desbloquear todo» dejaba la deuda como estaba, así que la cueva seguía con candado, y no abría la casa del Gordo; para tener todo había que tocar cuatro botones en orden, y el botón estaba abajo, fuera de la primera pantalla. Falta que confirme si era eso lo que le faltaba.
+- `Admin.TodoElJuego`: salda la deuda, abre la casa y compra todo, arriba y abajo. Test en `AdminTests` (593/593).
+- El panel abre con una fila nueva arriba de todo, «Desbloquear todo», con dos botones: «Todo el juego» y «Solo la chacra» (lo de antes, sin tocar la deuda).
+- **Build: `Build/AdminTodo`** (Build Succeeded, 218 MB, 0 errores). Capturas en `Capturas/admintodo` (`ad_4m_boton_de_todo`, `ad_5_todo`, `ad_7_todo_la_cueva`); el registro dice deuda saldada, cueva abierta y casa abierta con un solo toque.
+- **La v0.3 publicada no lo trae.** Publicarlo (v0.3.1) espera el pedido del usuario.
+
+### 8.33 Panel de admin: lo que «Todo el juego» no alcanzaba (24/12, 22:30; hecho, sin publicar)
+Repaso del panel contra todo lo que tiene el juego, mientras se espera qué le faltó al usuario. Cinco cosas no se podían probar desde el panel; ahora sí.
+- **Papel de armar** (`Admin.Papel`): el Gordo lo tira recién a los 3 minutos de partida, así que en una partida nueva no se podía fumar. Tarjeta «Papel de armar» en Avance; «Todo el juego» y «Solo la chacra» lo dan.
+- **Ritmo de la cuadrilla** (`Admin.RitmoAlMaximo`, `RitmoFalta`): «Todo» contrataba a los siete y los dejaba en ritmo 0 de 5. Ahora los sube al tope; tarjeta «Ritmo de la cuadrilla» en Avance.
+- **Encargo del Gordo** (`Admin.Encargo`): «Pedir uno» lo arma ya, con su aviso y su grito. Solo aparece con la deuda en pie (con la deuda saldada el juego apaga los encargos): para probarlos va «Solo la chacra».
+- **Pedido del pizarrón** (`Admin.Pedido`): «Escribir uno», sin dormir. Aparece con un grupo de macetas prendido.
+- **Humedad de la cueva** (`Admin.Humedecer`, `Humedad.Llenar`): medidor al tope en los grupos prendidos. Con la ventilación al máximo la humedad se queda en 0,30 y el moho (umbral 0,60) no salía nunca; con el botón hay unos 28 s por encima del umbral.
+- De paso: las tarjetas «Cogollos especiales» y «Hallazgos» pasan a todo el ancho (el título de Hallazgos se partía en dos renglones).
+- En `Game`, los avisos del encargo y del pedido quedaron en `AnunciarEncargo` y `AnunciarPedido`, compartidos con el reloj.
+- 6 tests nuevos en `AdminTests`: **599/599**. **Build: `Build/AdminTodo2`** (0 errores). Capturas en `Capturas/admintodo2` (`ad_4n` a `ad_4q2`); sin excepciones en el registro.
+- Sigue sin publicar: v0.3.1 espera el pedido del usuario.
+
+### 8.34 El admin también se abre desde la pausa (25/12, 0 h; hecho, sin publicar)
+El usuario contó que sin el panel de admin no puede avanzar para probar. Lectura sin confirmar: no llega al panel (en muchas notebooks F1 es una tecla de brillo o de volumen y hace falta Fn). Ahora no depende de la tecla.
+- **Atajo «[F1] admin» en la pausa y en el inicio**, abajo a la izquierda, espejo del «[Esc] seguir». Es un botón: se cliquea (`Hud.BuildPause`, `.admin-atajo` en `Hud.uss`).
+- **F1 también anda desde la pausa y desde el inicio** (antes solo jugando). La regla quedó en `UiStack.ToggleAdmin`: el admin entra en lugar de la pausa, así al cerrarlo volvés derecho a jugar; con otro menú arriba (mostrador, opciones, cuadrilla, mesas) no hace nada.
+- 5 tests nuevos en `UiStackTests`: **604/604**. **Build: `Build/AdminPausa`** (0 errores). Capturas en `Capturas/adminpausa` (`ui_1`, `ui_6`, `ui_6d`); el registro dice «admin desde la pausa → admin=True pausa=False» y «Esc en el admin → admin=False pausa=False». El recorrido llama a la misma función que el botón; el clic del mouse en sí no se probó.
+- **Publicado el 25/12 como v0.3.1** (pedido del usuario: «dejalo así y subí la versión para probarlo»), con todo lo de §8.32 a §8.34.

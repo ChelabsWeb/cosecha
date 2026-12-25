@@ -143,5 +143,67 @@ namespace Cosecha.Tests
             Assert.AreEqual((UiPanel.Pausa, false), ui.Escape());
             Assert.AreEqual(UiPanel.Blackjack, ui.Top);
         }
+
+        // El admin (F1 o el atajo de la pausa, 25/12): se abre jugando o desde la pausa, y la pausa se va con él,
+        // así al cerrarlo volvés derecho a jugar. Con otro menú arriba no hace nada.
+        [Test]
+        public void F1_jugando_abre_el_admin_y_F1_de_nuevo_lo_cierra()
+        {
+            var ui = new UiStack();
+            Assert.IsTrue(ui.ToggleAdmin());
+            Assert.AreEqual(UiPanel.Admin, ui.Top);
+            Assert.IsTrue(ui.ToggleAdmin());
+            Assert.IsFalse(ui.Any);
+        }
+
+        [Test]
+        public void F1_en_la_pausa_la_cambia_por_el_admin()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Pausa);
+            Assert.IsTrue(ui.ToggleAdmin());
+            Assert.AreEqual(UiPanel.Admin, ui.Top);
+            Assert.IsFalse(ui.IsOpen(UiPanel.Pausa));
+            Assert.AreEqual((UiPanel.Admin, false), ui.Escape());
+            Assert.IsFalse(ui.Any);
+        }
+
+        [Test]
+        public void F1_con_otro_menu_arriba_no_hace_nada()
+        {
+            foreach (var p in new[] { UiPanel.Mostrador, UiPanel.NuevaRaza, UiPanel.Cuadrilla, UiPanel.Brujo, UiPanel.Blackjack })
+            {
+                var ui = new UiStack();
+                ui.Open(p);
+                Assert.IsFalse(ui.ToggleAdmin(), p.ToString());
+                Assert.AreEqual(p, ui.Top);
+                Assert.IsFalse(ui.IsOpen(UiPanel.Admin));
+            }
+        }
+
+        [Test]
+        public void F1_en_las_opciones_no_hace_nada_y_la_pausa_sigue_abajo()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Pausa);
+            ui.Open(UiPanel.Opciones);
+            Assert.IsFalse(ui.ToggleAdmin());
+            Assert.AreEqual(UiPanel.Opciones, ui.Top);
+            Assert.IsTrue(ui.IsOpen(UiPanel.Pausa));
+        }
+
+        // en mitad de una mano Esc pausa arriba de la mesa: el admin entra por ahí y al cerrarlo seguís sentado
+        [Test]
+        public void F1_en_la_pausa_de_una_mano_de_blackjack_deja_la_mesa_abajo()
+        {
+            var ui = new UiStack();
+            ui.Open(UiPanel.Blackjack);
+            ui.Open(UiPanel.Pausa);
+            Assert.IsTrue(ui.ToggleAdmin());
+            Assert.AreEqual(UiPanel.Admin, ui.Top);
+            Assert.IsFalse(ui.IsOpen(UiPanel.Pausa));
+            Assert.AreEqual((UiPanel.Admin, false), ui.Escape());
+            Assert.AreEqual(UiPanel.Blackjack, ui.Top);
+        }
     }
 }

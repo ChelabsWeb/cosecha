@@ -31,7 +31,7 @@ La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLo
 | Otro tema (mientras se elige la música) | N |
 | Herramienta, manguera, gomera (cuando las tenés) | 1 2 3 |
 | Saltear el tutorial | T |
-| Panel de pruebas (desbloquear cosas para testear) | F1 |
+| Panel de pruebas (desbloquear cosas para testear) | F1, o «admin» en la pausa |
 | Pausa | Esc |
 
 ## Proyecto

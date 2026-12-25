@@ -185,6 +185,9 @@ namespace Cosecha
             // borrar la partida queda afuera del panel y chico: se usa poco y no se toca sin querer
             reset = Btn("Empezar de cero", OnReset, "btn--ghost"); pauseScrim.Add(reset);
             escSeguir = Pie((new[] { "Esc" }, "seguir")); escSeguir.AddToClassList("esc-seguir"); pauseScrim.Add(escSeguir);
+            // el panel de pruebas también se abre de acá: en las notebooks F1 suele ser una tecla de brillo o de volumen
+            var admin = new Button(() => g.ToggleAdmin()) { text = "" }; admin.AddToClassList("admin-atajo"); admin.focusable = false;
+            admin.Add(Key("F1")); admin.Add(L("foot-text", "admin")); pauseScrim.Add(admin);
         }
 
         void OnSalir()

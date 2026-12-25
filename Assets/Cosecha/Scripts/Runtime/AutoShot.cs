@@ -957,7 +957,27 @@ namespace Cosecha
                 Debug.Log($"[Cosecha] AutoShot admin: cuota vencida {Deuda.Vencida(g.S)}, recargos {g.S.recargos}, la cuota pasó de {antes} a {Deuda.Proxima(g.S)}");
             }
             g.ToggleAdmin();
-            g.AdminTodo(); g.AdminSaldar(); g.AdminTodo(); g.AdminCasa();
+            yield return new WaitForSeconds(0.4f); yield return Shot("ad_4m_boton_de_todo");
+            // con la deuda en pie: el papel, el ritmo y el encargo del Gordo pedido desde el panel
+            g.AdminEncargo();
+            Debug.Log($"[Cosecha] AutoShot admin: encargo pedido {Encargos.Hay(g.S)} ({Encargos.Frase(g.S)})");
+            g.hud.AdminBajar(430);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4n_avance_con_deuda");
+            g.hud.AdminBajar(1000);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4o_en_el_momento_con_deuda");
+            g.hud.AdminBajar(1380);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4o2_encargo_en_curso");
+            g.AdminTodoElJuego();
+            g.AdminPedido(); g.AdminHumedad();
+            Debug.Log($"[Cosecha] AutoShot admin: papel {g.S.papel}, ritmo por subir {Admin.RitmoFalta(g.S)}, pedido del pizarrón {Rancho.Hay(g.S)} ({Rancho.Frase(g.S)}), humedad {Humedad.Nivel(g.S, 0):0.00} {Humedad.Nivel(g.S, 1):0.00} {Humedad.Nivel(g.S, 2):0.00}");
+            g.hud.AdminBajar(430);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4p_avance_con_todo");
+            g.hud.AdminBajar(1000);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4q_en_el_momento_con_todo");
+            g.hud.AdminBajar(1380);
+            yield return new WaitForSeconds(0.3f); yield return Shot("ad_4q2_pedido_y_humedad");
+            Debug.Log($"[Cosecha] AutoShot admin: todo de un toque, deuda saldada {Deuda.Saldada(g.S)}, cueva abierta {Cueva.Abierta(g.S)}, casa abierta {Casa.Abierta(g.S)}, herramientas {g.S.tools.Count} de {Economy.Tools.Length}");
+            g.hud.AdminBajar(0);
             yield return new WaitForSeconds(0.5f); yield return Shot("ad_5_todo");
             g.hud.AdminBajar(1500);
             yield return new WaitForSeconds(0.3f); yield return Shot("ad_6_todo_abajo");
@@ -2074,6 +2094,13 @@ namespace Cosecha
             g.Escape();        // Esc en opciones: vuelve a la pausa
             yield return new WaitForSeconds(0.4f);
             yield return Shot("ui_6c_pausa_de_vuelta");
+            g.ToggleAdmin();   // el atajo de la pausa (o F1): el admin entra en lugar de la pausa
+            yield return new WaitForSeconds(0.5f);
+            yield return Shot("ui_6d_admin_desde_la_pausa");
+            Debug.Log($"[Cosecha] autoshot-ui: admin desde la pausa → admin={g.AdminOpen} pausa={g.Paused}");
+            g.Escape();        // Esc en el admin: derecho al juego
+            Debug.Log($"[Cosecha] autoshot-ui: Esc en el admin → admin={g.AdminOpen} pausa={g.Paused}");
+            yield return new WaitForSeconds(0.3f);
 
             // anillos de rebrote: plantas del corral 1 a medio crecer, vistas desde el camino
             g.SetPaused(false);

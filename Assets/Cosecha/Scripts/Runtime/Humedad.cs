@@ -72,6 +72,13 @@ namespace Cosecha
             s.moho = Mathf.Clamp(s.moho, 0, s.bag - s.gold);
         }
 
+        // El medidor de un grupo al tope (el panel de admin, para probar el moho).
+        public static void Llenar(GameState s, int g)
+        {
+            Asegurar(s);
+            if (g >= 0 && g < s.humedad.Length) s.humedad[g] = 1f;
+        }
+
         static void Asegurar(GameState s)
         {
             if (s.humedad == null || s.humedad.Length != Macetas.Grupos)

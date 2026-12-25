@@ -71,6 +71,54 @@ namespace Cosecha
             return true;
         }
 
+        // ---------- el papel de armar ----------
+        // El Gordo lo tira a los tres minutos de partida (Fumar.PapelEn): acá, ya.
+        public static bool Papel(GameState s)
+        {
+            if (s.papel > 0) return false;
+            s.papel = 1;
+            return true;
+        }
+
+        // ---------- la cuadrilla ----------
+        public static bool RitmoFalta(GameState s)
+        {
+            for (int i = 0; i < Peones.Cuantos(s); i++) if (Peones.Ritmo(s, i) < Peones.RitmoMax) return true;
+            return false;
+        }
+
+        // El ritmo de cada contratado, hasta el tope, sin cobrarlo. Devuelve cuántos niveles subió.
+        public static int RitmoAlMaximo(GameState s)
+        {
+            int n = 0; float antes = s.money;
+            for (int i = 0; i < Peones.Cuantos(s); i++)
+                while (Peones.Ritmo(s, i) < Peones.RitmoMax)
+                {
+                    s.money = Mathf.Max(antes, Peones.CostoRitmo(s, i));
+                    if (!Peones.MejorarRitmo(s, i)) break;
+                    n++;
+                }
+            s.money = antes;
+            return n;
+        }
+
+        // ---------- lo que llega solo con el tiempo ----------
+        // Un encargo del Gordo ya, sin esperar el reloj. Solo con la deuda en pie y sin otro en curso (Encargos.Activos).
+        public static bool Encargo(GameState s, float r01) => Encargos.Activos(s) && !Encargos.Hay(s) && Encargos.Nuevo(s, r01) >= 0;
+
+        // Un pedido en el pizarrón del rancho, sin dormir. Pide un grupo de macetas prendido (Rancho.Abierto).
+        public static bool Pedido(GameState s, float r01) => Rancho.Abierto(s) && !Rancho.Hay(s) && Rancho.Nuevo(s, r01) >= 0;
+
+        // El medidor de humedad al tope en los grupos prendidos, para ver el moho aunque tengan ventilación.
+        // Devuelve cuántos grupos mojó.
+        public static int Humedecer(GameState s)
+        {
+            int n = 0;
+            for (int g = 0; g < Macetas.Grupos; g++)
+                if (Macetas.Activa(s, g)) { Humedad.Llenar(s, g); n++; }
+            return n;
+        }
+
         // ---------- las listas del panel ----------
         public static List<string> Herramientas() { var l = new List<string>(); foreach (var t in Economy.Tools) l.Add(t.Key); return l; }
         public static List<string> Mejoras() { var l = new List<string>(); foreach (var u in Economy.Upgrades) l.Add(u.Key); return l; }
@@ -95,8 +143,18 @@ namespace Cosecha
             return l;
         }
 
-        // Desbloquea todo: da vueltas por la lista comprando gratis hasta que la tienda no venda nada más
-        // (una compra puede destrabar otra: las tijeras, la aspiradora; un corral, el siguiente).
+        // El juego entero de un toque: da la deuda por saldada (eso abre la cueva), abre la casa del Gordo y compra
+        // todo, arriba y abajo. Devuelve cuántas cosas cambió.
+        public static int TodoElJuego(GameState s)
+        {
+            int n = Saldar(s);
+            if (AbrirCasa(s)) n++;
+            return n + Todo(s);
+        }
+
+        // Desbloquea la chacra (y la cueva, si ya está abierta): da vueltas por la lista comprando gratis hasta que la tienda no venda nada más
+        // (una compra puede destrabar otra: las tijeras, la aspiradora; un corral, el siguiente). Al final, lo que
+        // no pasa por el mostrador: el ritmo de cada empleado y el papel de armar.
         public static int Todo(GameState s)
         {
             int n = 0; bool algo;
@@ -109,6 +167,8 @@ namespace Cosecha
                     if (c > 0) { n += c; algo = true; }
                 }
             } while (algo && n < Tope);
+            n += RitmoAlMaximo(s);
+            if (Papel(s)) n++;
             return n;
         }
     }
