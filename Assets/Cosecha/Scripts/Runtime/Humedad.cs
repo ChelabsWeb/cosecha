@@ -28,6 +28,9 @@ namespace Cosecha
             new[] { 90000f, 600000f },
             new[] { 160000f, 950000f },
             new[] { 300000f, 1500000f },
+            new[] { 520000f, 2400000f },
+            new[] { 900000f, 3800000f },
+            new[] { 1500000f, 6000000f },
         };
 
         public static string KeyVent(int g) => "vent" + g;
@@ -43,7 +46,7 @@ namespace Cosecha
         public static float Equilibrio(GameState s, int g) =>
             Macetas.Activa(s, g) ? Sube[Macetas.Luz(s, g)] / Seca[Vent(s, g)] : 0f;
 
-        // Avanza los tres medidores. Solución exacta de dh/dt = sube - seca·h: no depende del paso.
+        // Avanza el medidor de cada grupo. Solución exacta de dh/dt = sube - seca·h: no depende del paso.
         public static void Tick(GameState s, float dt)
         {
             if (dt <= 0) return;

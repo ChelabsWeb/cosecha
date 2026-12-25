@@ -15,8 +15,8 @@ namespace Cosecha
         public float[] lucesBase;
 
         [Header("Nivel 1: macetas, lámparas y tablero (Macetas.cs)")]
-        public Transform[] macetas;                      // la boca de cada maceta (0..14), donde va la planta
-        public Renderer[] bombitas;                      // la bombita de cada lámpara de grupo (0..2)
+        public Transform[] macetas;                      // la boca de cada maceta (Macetas.Total), donde va la planta
+        public Renderer[] bombitas;                      // la bombita de cada lámpara de grupo (Macetas.Grupos)
         public Transform[] palancas;                     // las llaves del tablero, una por grupo
         public Transform tableroSpot;                    // parado acá se abre el tablero
         public Transform[] montones;                     // la carga apilada en la jaula (la arma Game con los bultos)
@@ -96,7 +96,7 @@ namespace Cosecha
         float[] giro, vueltas;
         GameState ventS;
         public Vector3[] VentPos { get; private set; }
-        public const float VentRadio = 1.65f;
+        public const float VentRadio = 2.5f;             // al costado del cuadro de 4 × 4 macetas (medio lado 1,7 m)
 
         public void ArmarVentilacion()
         {
@@ -209,10 +209,11 @@ namespace Cosecha
         }
 
         // ---------- el piso de la cueva para los cogollos sueltos: un mapa de alturas tomado con rayos al arrancar ----------
-        float[] piso; int pw, ph; const float PisoPaso = 0.5f, PisoX0 = -11f, PisoZ0 = -5f;
+        // La galería grande (25/12) va de x = -12 a 28 y de z = -5 a 41 desde el eje del pozo (cueva.py: el piso entero).
+        float[] piso; int pw, ph; const float PisoPaso = 0.5f, PisoX0 = -12f, PisoZ0 = -5f, PisoAncho = 40f, PisoLargo = 46f;
         public void ArmarPiso()
         {
-            pw = Mathf.CeilToInt(22f / PisoPaso) + 1; ph = Mathf.CeilToInt(34f / PisoPaso) + 1;
+            pw = Mathf.CeilToInt(PisoAncho / PisoPaso) + 1; ph = Mathf.CeilToInt(PisoLargo / PisoPaso) + 1;
             piso = new float[pw * ph];
             float hondo = suelo - Cueva.Hondo;
             for (int j = 0; j < ph; j++)

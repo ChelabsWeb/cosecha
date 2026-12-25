@@ -1,5 +1,6 @@
 // El tablero eléctrico de la cueva (Macetas.cs): el mismo mostrador crema, sin el Gordo ni las pestañas.
 // Una tarjeta por grupo de macetas con su lámpara y la raza que crece ahí; abajo, la jaula y los niveles.
+// Con seis grupos (25/12) las tarjetas van de a dos por renglón y la ventilación solo muestra los grupos prendidos.
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -28,7 +29,7 @@ namespace Cosecha
             if (Macetas.Luz(S, 0) > 0)
             {
                 shopList.Add(L("section", "Ventilación"));
-                for (int gr = 0; gr < Macetas.Grupos; gr++) VentRow(gr);
+                for (int gr = 0; gr < Macetas.Grupos; gr++) if (Macetas.Luz(S, gr) > 0) VentRow(gr);
             }
             shopList.Add(L("section", "Montacargas"));
             foreach (var k in new[] { Macetas.KeyCarga, Macetas.KeyNivel })
@@ -51,7 +52,7 @@ namespace Cosecha
             string titulo = $"Grupo {gr + 1} · {Macetas.Luces[luz]}";
             string desc = locked ? blocked : Macetas.Efecto(S, k);
             var row = Row(titulo, desc, out var tx);
-            row.AddToClassList("item--grupo");
+            row.AddToClassList("item--tablero");
             row.EnableInClassList("is-max", max); row.EnableInClassList("is-locked", locked);
             var pips = new VisualElement(); pips.AddToClassList("pips"); tx[0].Add(pips);
             for (int i = 0; i < Macetas.LuzMax; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < luz); pips.Add(pip); }
@@ -79,7 +80,7 @@ namespace Cosecha
         {
             var S = g.S;
             int prendidos = 0; for (int gr = 0; gr < Macetas.Grupos; gr++) if (Macetas.Activa(S, gr)) prendidos++;
-            if (prendidos == 0) return "Cada llave prende las lámparas de un grupo de cinco macetas. Sin luz, abajo no crece nada.";
+            if (prendidos == 0) return $"Cada llave prende la lámpara de un grupo de {Macetas.PorGrupo} macetas. Sin luz, abajo no crece nada.";
             for (int gr = 0; gr < Macetas.Grupos; gr++)
                 if (Macetas.Activa(S, gr) && Humedad.Nivel(S, gr) > Humedad.Umbral)
                     return $"El grupo {gr + 1} está pasado de humedad: los cogollos salen con moho y valen la mitad. Un ventilador lo baja.";
