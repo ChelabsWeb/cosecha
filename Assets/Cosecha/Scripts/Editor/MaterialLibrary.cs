@@ -96,6 +96,12 @@ namespace Cosecha.EditorTools
             ["M_CuevaMadera"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 6f, rim = 0.2f },
             ["M_CuevaTiza"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0 },
             ["M_CuevaPintura"] = new Spec { color = "#ffffff", spec = 0.3f, smooth = 0.5f, rim = 0.3f, noise = 0.03f, noiseScale = 9f },
+            // --- hongos (línea hongos, 25/12): lo que brilla en los hongos de la galería (hongos.py). Luz propia, sin vertex color
+            ["M_Glow_Azul"] = new Spec { color = "#58c8ff", rim = 0.7f, noise = 0, vc = 0.35f, emission = "#2f8fd0", shadow = "#58c8ff" },      // el sombrero entero de la Gota Azul
+            ["M_Glow_Crema"] = new Spec { color = "#fff0c8", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#8f8462", shadow = "#fff0c8" },
+            ["M_Glow_Naranja"] = new Spec { color = "#ffc45a", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#b07824", shadow = "#ffc45a" },
+            ["M_Glow_Violeta"] = new Spec { color = "#b06aff", rim = 0.6f, noise = 0, vc = 0.35f, emission = "#7438c4", shadow = "#b06aff" },
+            ["M_Glow_Blanco"] = new Spec { color = "#fff8e6", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#8c877a", shadow = "#fff8e6" },
             ["M_DronCasco"] = new Spec { color = "#ffffff", spec = 0.8f, smooth = 0.78f, rim = 0.5f, noise = 0 },
             ["M_DronLuz"] = new Spec { color = "#ffffff", rim = 0.2f, noise = 0, emission = "#6a6a6a" },
             ["M_DronCable"] = new Spec { color = "#2a2a2e", rim = 0f, noise = 0 },

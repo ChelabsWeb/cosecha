@@ -152,8 +152,8 @@ namespace Cosecha
             for (int e = 0; e < Hongos.Especies; e++)
             {
                 var zona = hv.Lugar(Cultivo.Indice(e, 0, 5)); var otra = hv.Lugar(Cultivo.Indice(e, 3, 5));
-                var medio = (zona + otra) / 2; bool fila1 = medio.z - c.z < 18f;
-                Mirar(new Vector3(medio.x - 0.4f, hv.PisoY + 0.05f, medio.z + (fila1 ? 3.9f : -3.9f)), medio + Vector3.up * 0.25f);
+                var medio = (zona + otra) / 2;
+                Mirar(new Vector3(medio.x - 1.7f, hv.PisoY + 0.05f, medio.z - 4.3f), medio + Vector3.up * 0.25f);
                 yield return Foto($"hongos_{26 + e}_{claves[e]}.png", 0.5f);
             }
             {
@@ -175,7 +175,7 @@ namespace Cosecha
 
             // --- la canasta: con el abanico chico (como recién empezás) y con el grande
             S.SetLv(Hongos.KeyAbanico, 0); S.SetLv(Hongos.KeyCanasta, 0);
-            Mirar(H(-1.5f, 10.4f), H(-1.5f, 14f, 0.3f));
+            Mirar(H(-3.15f, 10.9f), H(-3.15f, 12.55f, 0.3f));
             yield return new WaitForSeconds(0.5f);
             int antes = Hongos.EnCanasta(S);
             g.forzarCanasta = true;
@@ -210,7 +210,7 @@ namespace Cosecha
             yield return Foto("hongos_40_rebrotando.png", 5f);
 
             // --- la venta: a la jaula con R, sube sola, vende y vuelve
-            Mirar(H(0.3f, 2.3f), H(0, 0, 1.2f));
+            Mirar(H(0.2f, 1.6f), H(0, 0, 1.2f));
             yield return Foto("hongos_41_junto_al_montacargas.png", 0.8f);
             Debug.Log($"[Cosecha] autoshot-hongos: junto al montacargas {g.NearMontacargas}, acá {g.McAca}, otra parada {g.OtraParadaDestino}");
             float plata = S.money; int llevaba = Hongos.EnCanasta(S);
@@ -229,7 +229,7 @@ namespace Cosecha
             g.OpenAdmin(false);
 
             // --- vuelta: H a las macetas, la reja y la llamada
-            Mirar(H(0.3f, 2.3f), H(0, 0, 1.2f));
+            Mirar(H(0.2f, 1.6f), H(0, 0, 1.2f));
             yield return new WaitForSeconds(0.5f);
             g.OtraParada();
             yield return new WaitForSeconds(0.3f);

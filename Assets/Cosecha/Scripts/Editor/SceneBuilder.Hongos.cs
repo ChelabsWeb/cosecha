@@ -128,6 +128,8 @@ namespace Cosecha.EditorTools
             new Vector2(17.5f, 22.4f), new Vector2(8f, 22.4f), new Vector2(-1.5f, 22.4f),
         };
         // Los cuatro canteros de una zona (2,4 × 1,2 m cada uno), con un pasillo de 90 cm entre ellos.
+        // A tamaño 1 el Rey del Sótano (0,69 m) no entra de a 12 en un cantero: va más chico. Los demás, como vienen.
+        static readonly float[] EscalaHongo = { 1f, 1f, 1f, 0.92f, 1f, 0.66f };
         static readonly Vector2[] CanteroEn = { new Vector2(-1.65f, -1.05f), new Vector2(1.65f, -1.05f), new Vector2(-1.65f, 1.05f), new Vector2(1.65f, 1.05f) };
 
         static void BuildCultivo(HongosVista vista, Transform go, Game game)
@@ -150,11 +152,7 @@ namespace Cosecha.EditorTools
                 if (!mat) return;
                 mat.SetColor("_EmissionColor", c); mat.SetFloat("_RimStrength", rim); EditorUtility.SetDirty(mat);
             }
-            Emite("M_Glow_Azul", new Color(0.16f, 0.5f, 0.9f), 0.7f);
-            Emite("M_Glow_Crema", new Color(0.62f, 0.55f, 0.36f), 0.5f);
-            Emite("M_Glow_Naranja", new Color(0.8f, 0.46f, 0.1f), 0.5f);
-            Emite("M_Glow_Violeta", new Color(0.5f, 0.22f, 0.85f), 0.6f);
-            Emite("M_Glow_Blanco", new Color(0.6f, 0.58f, 0.5f), 0.5f);
+            // (los M_Glow_* tienen su luz en MaterialLibrary, bloque «hongos»)
             Emite("M_Hongo_champi", new Color(0.16f, 0.15f, 0.12f), 0.5f);
             Emite("M_Hongo_oreja", new Color(0.2f, 0.1f, 0.03f), 0.5f);
             Emite("M_Hongo_sombrero", new Color(0.2f, 0.04f, 0.03f), 0.5f);
@@ -254,7 +252,7 @@ namespace Cosecha.EditorTools
                         }
                         h.SetParent(grupo, true);
                         h.name = $"Hongo_{Hongos.Claves[e]}_{c}_{k}";
-                        h.localScale *= Azar(0.86f, 1.14f);
+                        h.localScale *= EscalaHongo[e] * Azar(0.86f, 1.14f);
                         vista.hongo[i] = h; vista.hongoRend[i] = h.GetComponentInChildren<Renderer>();
                         hechos++;
                     }
@@ -263,15 +261,22 @@ namespace Cosecha.EditorTools
 
             // --- un cartelito por zona, del lado del pasillo del medio
             var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Crema/DynaPuff-600.ttf");
+            // la tabla: madera oscura (los cubos no traen color pintado y saldrían blancos)
+            var tabla = madera;
+            if (madera)
+            {
+                tabla = new Material(madera) { name = "M_HongosCartel" };
+                tabla.SetColor("_BaseColor", new Color(0.3f, 0.21f, 0.14f)); tabla.SetFloat("_VertexColorStrength", 0); tabla.SetColor("_EmissionColor", new Color(0.05f, 0.035f, 0.02f));
+                SaveAsset(tabla, $"{Gen}/M_HongosCartel.mat");
+            }
             vista.carteles = new TextMesh[Hongos.Especies];
             for (int e = 0; e < Hongos.Especies; e++)
             {
-                bool fila1 = ZonaHongos[e].y < 18f;
                 var cartel = new GameObject("Cartel_" + Hongos.Claves[e]).transform; cartel.SetParent(raiz, false);
-                cartel.localPosition = new Vector3(ZonaHongos[e].x, 0, ZonaHongos[e].y + (fila1 ? 2.55f : -2.55f));
-                cartel.localRotation = Quaternion.LookRotation(fila1 ? Vector3.back : Vector3.forward, Vector3.up);   // la cara, hacia el pasillo
-                Caja(cartel, "Poste", new Vector3(0, 0.45f, 0), new Vector3(0.07f, 0.9f, 0.07f), madera).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                Caja(cartel, "Tabla", new Vector3(0, 1.02f, 0), new Vector3(1.75f, 0.46f, 0.045f), madera).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                cartel.localPosition = new Vector3(ZonaHongos[e].x, 0, ZonaHongos[e].y - 2.55f);   // del lado del pozo: lo leés al llegar
+                cartel.localRotation = Quaternion.identity;
+                Caja(cartel, "Poste", new Vector3(0, 0.45f, 0), new Vector3(0.07f, 0.9f, 0.07f), tabla).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                Caja(cartel, "Tabla", new Vector3(0, 1.02f, 0), new Vector3(1.75f, 0.46f, 0.045f), tabla).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 if (!font) continue;
                 var tx = new GameObject("Letras"); tx.transform.SetParent(cartel, false); tx.transform.localPosition = new Vector3(0, 1.02f, -0.03f);
                 var tm = tx.AddComponent<TextMesh>();
@@ -288,9 +293,9 @@ namespace Cosecha.EditorTools
             if (kpf && camT)
             {
                 var mano = new GameObject("CanastaMano").transform; mano.SetParent(camT, false);
-                mano.localPosition = new Vector3(0.33f, -0.07f, 0.6f); mano.localRotation = Quaternion.Euler(-24f, -14f, 5f);
+                mano.localPosition = new Vector3(0.36f, -0.1f, 0.62f); mano.localRotation = Quaternion.Euler(-24f, -14f, 5f); mano.localScale = Vector3.one * 0.7f;
                 var k = Poner(kpf, mano, Vector3.zero, 0, "Canasta");
-                Emite("M_Canasta_Mimbre", new Color(0.2f, 0.15f, 0.08f), 0.5f);
+                Emite("M_Canasta_Mimbre", new Color(0.08f, 0.055f, 0.03f), 0.35f);
                 var fondo = PlantField.FindDeep(k.transform, "Canasta_Fondo"); var boca = PlantField.FindDeep(k.transform, "Canasta_Boca");
                 var colmo = new List<Transform>();
                 // lo que asoma: hongos chiquitos que se van apilando del fondo a la boca
