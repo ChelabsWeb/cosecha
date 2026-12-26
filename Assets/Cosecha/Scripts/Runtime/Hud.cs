@@ -1122,6 +1122,7 @@ namespace Cosecha
                 else SetPrompt("", "");
             }
             else if (g.Montado) SetPrompt("", "");
+            else if (MovilPrompt()) { }
             else if (g.EnCueva)
             {
                 if (g.NearMontacargas) SetPrompt("E", g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");

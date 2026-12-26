@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Cosecha
 {
-    public sealed class Sfx : MonoBehaviour
+    public sealed partial class Sfx : MonoBehaviour
     {
         public bool muted;
         const int SR = 44100;
