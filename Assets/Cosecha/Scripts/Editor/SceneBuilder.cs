@@ -64,6 +64,7 @@ namespace Cosecha.EditorTools
             game.vehiculos = BuildVehiculos(hopper);
             game.cuerpo = BuildCuerpo();
             BuildHerramientas(game, vm, game.cuerpo, club.transform);   // línea chacra: guadaña y ciclón con modelo propio (SceneBuilder.Chacra.cs)
+            game.pistaccio = BuildPistaccio(hopper);   // línea mascota (SceneBuilder.Pistaccio.cs)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

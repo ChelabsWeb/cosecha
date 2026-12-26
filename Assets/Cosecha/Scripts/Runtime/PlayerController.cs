@@ -36,6 +36,7 @@ namespace Cosecha
         // La tercera persona (Tercera.cs): el juego dice si vale; la cámara sale de los ojos y va detrás del hombro.
         [HideInInspector] public bool tercera;
         float paseVista, largoCam, brazoRodando; Transform mira;
+        float fondoCam;                             // lo que quedó libre del tramo de atrás (Tercera.Fondo)
         public float PaseVista => paseVista;        // 0 = primera persona, 1 = tercera
         public float LargoCamara => largoCam;       // a cuánto quedó la cámara de los ojos
         // Desde dónde y hacia dónde apunta todo lo que usa la cruz del centro. En primera persona es la cámara.
@@ -90,6 +91,7 @@ namespace Cosecha
                 velocity = Vector3.Lerp(velocity, target, 1 - Mathf.Exp(-12 * dt));
             }
 
+            Vector3 antes = transform.position; bool movio = false;
             if (montura)
             {
                 velocity = Vector3.zero; vy = -1f; grounded = true; saltando = false;
@@ -101,11 +103,10 @@ namespace Cosecha
                 bool quiereSaltar = forzarSalto || (!inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame); forzarSalto = false;
                 if (!rodando && quiereSaltar && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
                 vy -= 20 * dt;
-                Vector3 antes = transform.position;
+                antes = transform.position; movio = true;
                 var flags = cc.Move(new Vector3(velocity.x, vy, velocity.z) * dt);
                 if ((flags & CollisionFlags.Below) != 0 || cc.isGrounded) { if (vy < 0) vy = -1f; grounded = true; }
                 else grounded = false;
-                if (rodando) Rodar(antes, dt);
             }
             // nunca salir del campo
             var p = transform.position;
@@ -119,6 +120,8 @@ namespace Cosecha
                 Vector2 vn = off.normalized; Vector2 vv = new Vector2(velocity.x, velocity.z);
                 float out_ = Vector2.Dot(vv, vn); if (out_ > 0) { vv -= vn * out_; velocity.x = vv.x; velocity.z = vv.y; }   // se desliza por el borde
             }
+            // rodando: recién acá, con el borde del campo ya contado, se mide lo que de verdad avanzó
+            if (rodando && movio) Rodar(antes, dt);
 
             float hs = new Vector2(velocity.x, velocity.z).magnitude;
             if (grounded && hs > 0.5f && !rodando) bob += dt * hs * 2.4f;
@@ -150,19 +153,27 @@ namespace Cosecha
             var ct = cam.transform;
             if (paseVista <= 0)
             {
-                if (largoCam != 0) { ct.localPosition = Vector3.zero; largoCam = 0; }
+                if (largoCam != 0) { ct.localPosition = Vector3.zero; largoCam = 0; fondoCam = 0; }
                 return;
             }
             brazoRodando = Mathf.Lerp(brazoRodando, rodando ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
             Vector3 brazo = Vector3.Lerp(Tercera.Brazo(false), Tercera.Brazo(true), brazoRodando) * Tercera.Curva(paseVista);
-            Vector3 ojo = cameraPivot.position, hacia = cameraPivot.rotation * brazo;
-            float largo = hacia.magnitude;
-            if (largo < 1e-4f) { ct.localPosition = Vector3.zero; largoCam = 0; return; }
-            Vector3 dir = hacia / largo;
-            // la esfera arranca adentro del propio jugador, así que a él no lo cuenta
-            bool choco = Physics.SphereCast(ojo, Tercera.Radio, dir, out var hit, largo, ~0, QueryTriggerInteraction.Ignore);
-            largoCam = Tercera.Seguir(largoCam, Tercera.Libre(largo, choco, hit.distance), dt);
-            ct.position = ojo + dir * largoCam;
+            Vector3 ojo = cameraPivot.position;
+            if (brazo.sqrMagnitude < 1e-8f) { ct.localPosition = Vector3.zero; largoCam = 0; fondoCam = 0; return; }
+            // En dos tramos (Tercera.Costado y Tercera.Fondo): primero al hombro y después para atrás. Las esferas arrancan
+            // adentro o al lado del propio jugador, así que a él no lo cuentan.
+            Vector3 costado = cameraPivot.rotation * Tercera.Costado(brazo); float lc = costado.magnitude, libreC = lc;
+            if (lc > 1e-4f)
+            {
+                bool tapa = Physics.SphereCast(ojo, Tercera.Radio, costado / lc, out var hc, lc, ~0, QueryTriggerInteraction.Ignore);
+                libreC = Tercera.LibreCostado(lc, tapa, hc.distance);
+            }
+            Vector3 hombro = ojo + cameraPivot.rotation * Tercera.Camara(brazo, libreC, 0f), dir = -cameraPivot.forward;
+            float fondo = Tercera.Fondo(brazo);
+            bool choco = Physics.SphereCast(hombro, Tercera.Radio, dir, out var hit, fondo, ~0, QueryTriggerInteraction.Ignore);
+            fondoCam = Tercera.Seguir(fondoCam, Tercera.Libre(fondo, choco, hit.distance), dt);
+            ct.position = hombro + dir * fondoCam;
+            largoCam = Vector3.Distance(ct.position, ojo);
             if (!mira) { mira = new GameObject("Mira").transform; mira.SetParent(transform, false); }
             mira.SetPositionAndRotation(Tercera.Mira(ct.position, ct.forward, ojo), ct.rotation);
         }
@@ -174,7 +185,7 @@ namespace Cosecha
         {
             var p = transform.position;
             float real = new Vector2(p.x - antes.x, p.z - antes.z).magnitude / Mathf.Max(dt, 1e-5f);
-            if (real < marcha.rapidez * 0.8f) marcha.rapidez = Mathf.Lerp(marcha.rapidez, real, 0.5f);
+            marcha.rapidez = Vehiculos.Choque(marcha.rapidez, real);
             var q = Vehiculos.FueraDeCorral(vehiculo, new Vector2(p.x, p.z), out bool freno);
             if (!freno) return;
             cc.enabled = false; transform.position = new Vector3(q.x, p.y, q.y); cc.enabled = true;

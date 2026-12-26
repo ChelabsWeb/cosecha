@@ -142,6 +142,7 @@ namespace Cosecha
             AdminFila("Hallazgos", "Aparece uno al lado de una planta.", null,
                       (Hallazgos.Nombre(Hallazgo.Copo), () => g.AdminHallazgo(Hallazgo.Copo)), (Hallazgos.Nombre(Hallazgo.Barra), () => g.AdminHallazgo(Hallazgo.Barra))).AddToClassList("item--grupo");
             AdminMovil();
+            AdminPistaccio();   // línea mascota (al final de este archivo)
 
             if (Encargos.Activos(S))
                 AdminFila("Encargo del Gordo", Encargos.Hay(S) ? Encargos.Frase(S) + "." : "Te lo pide ya, sin esperar el reloj. Dura mientras haya deuda.",
@@ -169,6 +170,18 @@ namespace Cosecha
                 foreach (var k in Admin.DeLaCueva()) AdminClave(k);
             }
             AdminHongos();   // línea hongos (HudHongos.cs)
+        }
+
+        // ---- línea mascota: Pistaccio (Game.Pistaccio.cs). Un botón por reacción; arranca cuando se cierra el panel. ----
+        VisualElement filaPistaccio;
+        public void AdminVerPistaccio() { if (adminScroll != null && filaPistaccio != null) adminScroll.ScrollTo(filaPistaccio); }
+        void AdminPistaccio()
+        {
+            if (!g.pistaccio) return;
+            filaPistaccio = AdminFila("Pistaccio", Pistaccio.Estado(g.Pista) + " Elegí una reacción y cerrá el panel para verla.", null,
+                      (Pistaccio.Nombre(Reaccion.Habla), () => g.AdminPistaccio(Reaccion.Habla)), (Pistaccio.Nombre(Reaccion.Contento), () => g.AdminPistaccio(Reaccion.Contento)),
+                      (Pistaccio.Nombre(Reaccion.Susto), () => g.AdminPistaccio(Reaccion.Susto)), (Pistaccio.Nombre(Reaccion.Dormido), () => g.AdminPistaccio(Reaccion.Dormido)));
+            filaPistaccio.AddToClassList("item--grupo");
         }
     }
 }

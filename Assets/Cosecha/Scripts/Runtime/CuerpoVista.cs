@@ -15,6 +15,11 @@ namespace Cosecha
         public Transform modelo;
         [Tooltip("La aspiradora que lleva en la mano derecha (instancia de Aspiradora.fbx). Opcional.")]
         public Transform aspiradora;
+        [Tooltip("La pistola de la manguera, en la mano derecha (instancia de Manguera.fbx). Opcional.")]
+        public Transform manguera;
+        [Tooltip("La gomera, en la mano izquierda (instancia de Gomera.fbx), y sus dos gomas. Opcional.")]
+        public Transform gomera;
+        public LineRenderer gomaI, gomaD;
         [Tooltip("Es el peón de relleno: se tiñe para que no se confunda con los empleados.")]
         public bool provisorio;
 
@@ -33,6 +38,9 @@ namespace Cosecha
         }
 
         Transform cadera, cuerpo, cabeza, mano, boca;
+        // La manguera y la gomera (tanda 2 de la mascota): la boca de la pistola, el puño izquierdo y las piezas de la gomera.
+        Transform manoI, bocaManguera, gomBolsa, gomPiedra, gomPuntaI, gomPuntaD;
+        Quaternion gomBase = Quaternion.identity; Vector3 gomBolsaRest; float tiron, tironV;
         Miembro brazoI, brazoD, piernaI, piernaD;
         Quaternion qCuerpo, qCabeza;
         // La aspiradora: cómo va en la mano, y lo que hace falta para acostarla en el cajón del vehículo.
@@ -42,7 +50,7 @@ namespace Cosecha
         Postura pose; bool armado, visible, hayPose;
 
         // De dónde salen los cogollos y adónde llega lo aspirado en tercera persona: la punta de lo que lleva en la mano.
-        public Transform Boca { get { Armar(); return boca; } }
+        public Transform Boca { get { Armar(); return bocaManguera && manguera && manguera.gameObject.activeSelf ? bocaManguera : boca; } }
         public bool Visible => visible;
         public float Yaw => yaw;
 
@@ -152,10 +160,60 @@ namespace Cosecha
                 else aspiradora.position = mano.position;
                 aspPos = aspiradora.localPosition; aspRot = aspiradora.localRotation;
             }
+            if (manguera)
+            {
+                // la pistola de la manguera va en la mano igual que la aspiradora (tienen la misma empuñadura)
+                var punta = PlantField.FindDeep(manguera, "MangueraTip");
+                Empunar(manguera, mano, punta);
+                bocaManguera = new GameObject("BocaManguera").transform; bocaManguera.SetParent(mano, false);
+                bocaManguera.position = punta ? punta.position : boca.position;
+                manguera.gameObject.SetActive(false);
+            }
+            if (gomera)
+            {
+                // el puño izquierdo, y los ejes de la gomera: «arriba» va del mango a la horqueta y «adelante» hacia donde
+                // sale la piedra. Cada cuadro se la para en el puño, de frente a la mira.
+                var tramoI = aI ? aI : bI;
+                if (tramoI)
+                {
+                    manoI = new GameObject("ManoI").transform; manoI.SetParent(tramoI, true);
+                    manoI.position = gI ? gI.position : new Vector3(tramoI.position.x, Abajo(tramoI, tramoI.position.y - 0.3f) + 0.06f, tramoI.position.z);
+                }
+                Transform G(string n) => PlantField.FindDeep(gomera, n);
+                gomBolsa = G("Bolsa"); gomPiedra = G("Piedra"); gomPuntaI = G("PuntaI"); gomPuntaD = G("PuntaD");
+                var tip = G("GomeraTip");
+                if (gomPiedra && gomBolsa) gomPiedra.SetParent(gomBolsa, true);
+                gomera.SetParent(transform, true);
+                Vector3 medio = gomPuntaI && gomPuntaD ? (gomPuntaI.position + gomPuntaD.position) * 0.5f : gomera.position + gomera.up * 0.1f;
+                Vector3 arriba = (medio - gomera.position).normalized, adelante = tip ? tip.position - medio : gomera.forward;
+                adelante -= arriba * Vector3.Dot(adelante, arriba);
+                if (arriba.sqrMagnitude > 0.5f && adelante.sqrMagnitude > 1e-8f) gomBase = Quaternion.Inverse(Quaternion.LookRotation(adelante.normalized, arriba)) * gomera.rotation;
+                if (gomBolsa) gomBolsaRest = gomBolsa.localPosition;
+                gomera.gameObject.SetActive(false);
+            }
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            if (gomaI) gomaI.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (gomaD) gomaD.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (provisorio) Tenir();
             transform.rotation = rot0; yaw = rot0.eulerAngles.y * Mathf.Deg2Rad;
             visible = true; Ver(false);
+        }
+
+        // Acomoda en la mano derecha algo con empuñadura y punta: en reposo (el brazo colgando) apunta para abajo, a lo
+        // largo del antebrazo, con el lomo hacia adelante. Sus ejes se leen de dónde le queda la punta.
+        static void Empunar(Transform h, Transform mano, Transform punta)
+        {
+            h.SetParent(mano, true);
+            if (punta)
+            {
+                Vector3 Mayor(Vector3 v) { Vector3 a = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); return a.x >= a.y && a.x >= a.z ? new Vector3(Mathf.Sign(v.x), 0, 0) : a.y >= a.z ? new Vector3(0, Mathf.Sign(v.y), 0) : new Vector3(0, 0, Mathf.Sign(v.z)); }
+                Vector3 l = h.InverseTransformPoint(punta.position);
+                Vector3 largo = Mayor(l), resto = l - Vector3.Scale(l, new Vector3(Mathf.Abs(largo.x), Mathf.Abs(largo.y), Mathf.Abs(largo.z)));
+                Vector3 lomo = resto.sqrMagnitude > 1e-10f ? Mayor(resto) : new Vector3(largo.y, largo.z, largo.x);
+                var ahora = Quaternion.LookRotation(h.TransformDirection(largo), h.TransformDirection(lomo));
+                h.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Inverse(ahora) * h.rotation;
+            }
+            h.position = mano.position;
         }
 
         void Tenir()
@@ -199,6 +257,7 @@ namespace Cosecha
             var mira = pl.Mira; Vector3 mf = mira.forward;
             float miraYaw = Mathf.Atan2(mf.x, mf.z);
             var gesto = g.GestoActual;
+            if (!hayPose) yaw = Tercera.YawAlEntrar(miraYaw, vv, pl.marcha.rumbo);
             yaw = Tercera.Yaw(yaw, miraYaw, plano, gesto != Gesto.Nada, vv, pl.marcha.rumbo, dt);
 
             var e = new EstadoCuerpo
@@ -206,7 +265,8 @@ namespace Cosecha
                 paso = paso, rapidez = hs, enElAire = !vv && !pl.Grounded, vehiculo = vv ? v : Vehiculo.Ninguno,
                 pedal = vv ? vv.Pedal : 0, manillar = pl.marcha.manillar, gesto = gesto,
                 mira = Mathf.Asin(Mathf.Clamp(mf.y, -1f, 1f)), miraYaw = Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, miraYaw * Mathf.Rad2Deg) * Mathf.Deg2Rad,
-                tension = g.Tension,
+                tension = g.Tension, reloj = Time.time,
+                lleva = aspiradora && !vv && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada,
             };
             var meta = Tercera.Pose(e);
             pose = hayPose ? Mezclar(pose, meta, 1 - Mathf.Exp(-14f * dt)) : meta;
@@ -256,6 +316,34 @@ namespace Cosecha
                     aspiradora.SetPositionAndRotation(punta - hacia * aspLargo, Quaternion.LookRotation(hacia, r.forward) * aspBase);
                 }
                 else if (ver) aspiradora.SetLocalPositionAndRotation(aspPos, aspRot);
+            }
+            // la pistola de la manguera en la derecha (el gesto de regar ya apunta el antebrazo a la mira)
+            if (manguera) { bool ver = g.ConManguera && !vv; if (manguera.gameObject.activeSelf != ver) manguera.gameObject.SetActive(ver); }
+            if (gomera)
+            {
+                bool ver = g.ConGomera && !vv && manoI;
+                if (gomera.gameObject.activeSelf != ver) gomera.gameObject.SetActive(ver);
+                if (!ver) { tiron = 0; tironV = 0; }
+                else
+                {
+                    // la horqueta parada en el puño izquierdo, de frente a la mira; la bolsa va hacia la mano derecha mientras
+                    // estirás y sale para adelante al soltar (el mismo resorte que en primera persona)
+                    Vector3 arriba = Vector3.up - mf * mf.y;
+                    if (arriba.sqrMagnitude < 1e-4f) arriba = torso * Vector3.up;
+                    gomera.SetPositionAndRotation(manoI.position, Quaternion.LookRotation(mf, arriba.normalized) * gomBase);
+                    Gomera.Resorte(ref tiron, ref tironV, g.Tension, dt);
+                    Vector3 enBolsa = gomera.position;
+                    if (gomBolsa)
+                    {
+                        gomBolsa.localPosition = gomBolsaRest;
+                        gomBolsa.position = Vector3.LerpUnclamped(gomBolsa.position, mano.position, tiron * 0.92f);
+                        enBolsa = gomBolsa.position;
+                    }
+                    if (gomPiedra) { bool hay = g.GomeraCargada && tiron > -0.05f; if (gomPiedra.gameObject.activeSelf != hay) gomPiedra.gameObject.SetActive(hay); }
+                    float ancho = ViewModel.AnchoGoma * Gomera.Afina(tiron);
+                    if (gomaI && gomPuntaI) { gomaI.SetPosition(0, gomPuntaI.position); gomaI.SetPosition(1, enBolsa); gomaI.widthMultiplier = ancho; }
+                    if (gomaD && gomPuntaD) { gomaD.SetPosition(0, gomPuntaD.position); gomaD.SetPosition(1, enBolsa); gomaD.widthMultiplier = ancho; }
+                }
             }
             Ver(Tercera.SeVe(pl.PaseVista, pl.LargoCamara));
         }

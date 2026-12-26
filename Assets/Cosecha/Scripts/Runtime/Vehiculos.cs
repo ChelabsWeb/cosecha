@@ -159,6 +159,12 @@ namespace Cosecha
 
         public static Vector2 Rumbo(float rumbo) => new Vector2(Mathf.Sin(rumbo), Mathf.Cos(rumbo));
 
+        // Lo que chocó le saca el envión: «real» es lo que de verdad avanzó (m/s) después de paredes, vallas y el borde
+        // del campo. Si avanzó bastante menos que lo que marcaba, la rapidez baja a mitad de camino; si no, queda igual.
+        public const float ChoqueDesde = 0.8f;    // de la rapidez que llevaba: avanzando menos que esto, chocó
+        public static float Choque(float rapidez, float real) =>
+            real < rapidez * ChoqueDesde ? Mathf.Lerp(rapidez, Mathf.Max(0f, real), 0.5f) : rapidez;
+
         // Lo que giró una rueda (grados) después de andar esos metros.
         public static float GiroRueda(float metros, float radio) => radio > 1e-4f ? metros / radio * Mathf.Rad2Deg : 0f;
 
@@ -232,6 +238,10 @@ namespace Cosecha
                 default: return vehiculo - f * (Perfil(v).Largo * 0.5f + Aire);
             }
         }
+
+        // ¿Entre el vehículo y donde quedarías parado hay una valla? Uno adentro de un corral y el otro afuera (o en otro):
+        // ahí no te bajás, que sería atravesarla. Por la tranquera no se cruza bajándose: se camina.
+        public static bool CruzaValla(Vector2 vehiculo, Vector2 bajada) => Corrales.En(vehiculo) != Corrales.En(bajada);
 
         static float Plano(Vector3 d) => Mathf.Sqrt(d.x * d.x + d.z * d.z);
     }

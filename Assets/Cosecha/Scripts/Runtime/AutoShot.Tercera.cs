@@ -59,6 +59,10 @@ namespace Cosecha
             pl.Teleport(medio, 0, -0.15f);
             pl.forzarPaso = new Vector2(0, 1);
             yield return new WaitForSeconds(0.85f); yield return Shot("t3_05_caminando");
+            // de frente: camina hacia la cámara con la aspiradora en la mano
+            pl.forzarPaso = new Vector2(0, -1);
+            yield return new WaitForSeconds(0.9f); yield return Shot("t3_05b_caminando_de_frente");
+            pl.Teleport(medio, 0, -0.15f);
             pl.forzarPaso = new Vector2(1, 0);
             yield return new WaitForSeconds(0.7f); yield return Shot("t3_06_caminando_de_costado");
             pl.forzarPaso = Vector2.zero;
@@ -99,16 +103,52 @@ namespace Cosecha
             yield return Shot("t3_09_tirando_a_la_tolva");
             yield return new WaitForSeconds(0.5f); g.forzarTiro = false;
             yield return new WaitForSeconds(1.4f);
-            Debug.Log($"[Cosecha] autoshot-tercera: tirando en tercera entraron {g.S.sold - vendidos}");
+            {
+                var m = pl.Mira; Vector3 boca = hop + Vector3.up * 0.2f;
+                Debug.Log($"[Cosecha] autoshot-tercera: tirando en tercera de lejos (a {g.DistTolva:0.0} m, tiro libre) entraron {g.S.sold - vendidos}; la cruz pasaba a {Vector3.Cross(m.forward, boca - m.position).magnitude:0.00} m de la boca");
+            }
+            // y de cerca, donde el juego emboca solo (como en primera persona)
+            Vector3 pegado = Piso(new Vector3(hop.x + 0.5f, 0, hop.z + 2.8f));
+            Mirar(pegado, hop + Vector3.up * 0.2f);
+            int tenia = g.S.bag; if (tenia < 12) { g.TankAdd(0, 12 - tenia); tenia = g.S.bag; }
+            yield return new WaitForSeconds(0.6f);
+            vendidos = g.S.sold;
+            g.forzarTiro = true; yield return new WaitForSeconds(0.25f);
+            yield return Shot("t3_09b_tirando_de_cerca");
+            yield return new WaitForSeconds(0.6f); g.forzarTiro = false;
+            yield return new WaitForSeconds(1.4f);
+            Debug.Log($"[Cosecha] autoshot-tercera: tirando en tercera de cerca (a {g.DistTolva:0.0} m) tenía {tenia}, entraron {g.S.sold - vendidos}");
 
             // 6) la gomera
             pl.Teleport(medio, 0.5f, 0.25f);
             g.Sacar(Extra.Gomera);
+            yield return new WaitForSeconds(0.7f); yield return Shot("t3_10a_gomera_en_la_mano");
             g.forzarGomera = true;
             yield return new WaitForSeconds(0.9f); yield return Shot("t3_10_gomera");
+            // de costado, para ver la horqueta en la izquierda y la bolsa en la derecha
+            pl.yaw += 1.35f;
+            yield return new WaitForSeconds(0.5f); yield return Shot("t3_10b_gomera_de_costado");
+            pl.yaw -= 1.35f;
+            // apuntando el cuerpo gira con la mira y tapa la mano de adelante: se la mira con una cámara aparte
+            yield return new WaitForSeconds(0.5f);
+            yield return ShotDesde("t3_10f_gomera_de_adelante", g, new Vector3(-1.1f, 0.25f, 1.9f));
+            yield return ShotDesde("t3_10g_gomera_del_lado_izquierdo", g, new Vector3(-2.2f, 0.2f, 0.3f));
             g.forzarGomera = false;
             yield return new WaitForSeconds(0.5f);
             Debug.Log($"[Cosecha] autoshot-tercera: con la gomera={g.ConGomera}");
+            // la manguera: la pistola en la derecha, y regando sale el agua de su pico
+            g.Sacar(Extra.Manguera);
+            pl.Teleport(medio, 0.5f, -0.2f);
+            yield return new WaitForSeconds(0.7f); yield return Shot("t3_10c_manguera_en_la_mano");
+            g.forzarRiego = true;
+            yield return new WaitForSeconds(0.9f); yield return Shot("t3_10d_regando");
+            Vector3 pico = g.cuerpo ? g.cuerpo.Boca.position : Vector3.zero;
+            Debug.Log($"[Cosecha] autoshot-tercera: con la manguera={g.ConManguera}, regando={g.regando}, el pico a {Vector3.Distance(pico, pl.transform.position + Vector3.up * 1.2f):0.00} m del pecho");
+            pl.yaw += 1.35f;
+            yield return new WaitForSeconds(0.5f); yield return Shot("t3_10e_regando_de_costado");
+            yield return ShotDesde("t3_10h_regando_de_adelante", g, new Vector3(1.2f, 0.25f, 1.9f));
+            g.forzarRiego = false;
+            yield return new WaitForSeconds(0.3f);
             g.Sacar(Extra.Nada);
 
             // 7) de espaldas al mostrador: la cámara no se mete en el club
@@ -196,7 +236,9 @@ namespace Cosecha
                 yield return new WaitForSeconds(0.5f); yield return Shot("t3_22_casa_la_v_avisa");
                 g.SalirCasa();
                 yield return new WaitForSeconds(Casa.Fundido * 2f + 1.4f);
-                // sale con la pared del club pegada a la espalda y la cámara se le viene encima: se anota y se aleja
+                // sale con la pared del club pegada a la espalda: la cámara queda cerca, al costado del hombro, y el cuerpo
+                // se tiene que seguir viendo (antes se metía en la cabeza, a 0,78 m, y el cuerpo se ocultaba)
+                yield return Shot("t3_22b_recien_salido_de_la_casa");
                 Debug.Log($"[Cosecha] autoshot-tercera: recién salido, contra la pared · {Estado()}");
                 pl.Teleport(medio, 0, -0.12f);
                 yield return new WaitForSeconds(0.9f);
@@ -265,6 +307,23 @@ namespace Cosecha
             yield return new WaitForSecondsRealtime(0.3f); yield return Shot("t3_33_admin");
             g.OpenAdmin(false);
             Application.Quit();
+        }
+
+        // Una captura con una cámara aparte, puesta respecto del cuerpo (x a su derecha, y arriba del pecho, z adelante):
+        // para mirar lo que la cámara del juego no alcanza a ver, como la mano de adelante cuando apunta.
+        IEnumerator ShotDesde(string name, Game g, Vector3 desde)
+        {
+            var juego = Camera.main;
+            if (!juego || !g.cuerpo) yield break;
+            Transform cuerpo = g.cuerpo.transform;
+            Vector3 pecho = cuerpo.position + Vector3.up * 1.15f;
+            var go = new GameObject("CamaraDeCaptura");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(juego); cam.depth = juego.depth + 10; cam.fieldOfView = 50f;
+            go.transform.position = pecho + cuerpo.rotation * desde;
+            go.transform.LookAt(pecho);
+            yield return Shot(name);
+            Destroy(go);
         }
     }
 }

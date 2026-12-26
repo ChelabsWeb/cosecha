@@ -23,6 +23,8 @@ namespace Cosecha
         public float mira;          // el cabeceo de la mira (radianes, positivo = arriba)
         public float miraYaw;       // hacia dónde apunta la mira respecto del cuerpo (radianes, positivo = derecha)
         public float tension;       // la gomera, 0..1
+        public float reloj;         // segundos: lo que se mueve aunque esté parado (arrancar a mano)
+        public bool lleva;          // de a pie lleva la aspiradora en la mano derecha
     }
 
     // La postura, en los ejes del cuerpo (x = derecha, y = arriba, z = adelante). Los brazos se dan como direcciones y
@@ -60,6 +62,20 @@ namespace Cosecha
 
         public static Vector3 Brazo(bool rodando) =>
             rodando ? new Vector3(HombroRodando, ArribaRodando, -AtrasRodando) : new Vector3(Hombro, Arriba, -Atras);
+
+        // El brazo va en dos tramos: primero al costado y arriba de los ojos (el hombro) y después para atrás. Si algo
+        // tapa, cada tramo se acorta por su lado: con una pared en la espalda la cámara queda cerca pero al costado del
+        // hombro y el cuerpo se sigue viendo. (Con un solo tramo se metía en la cabeza y el cuerpo se ocultaba.)
+        public static Vector3 Costado(Vector3 brazo) => new Vector3(brazo.x, brazo.y, 0f);
+        public static float Fondo(Vector3 brazo) => Mathf.Max(0f, -brazo.z);
+        // El tramo del costado: lo pedido o, si algo lo tapa, hasta un poco antes (puede quedar en nada).
+        public static float LibreCostado(float largo, bool choco, float golpe) => !choco ? largo : Mathf.Clamp(golpe - Aire, 0f, largo);
+        // Dónde queda la cámara, en los ejes de la cabeza, con lo que quedó libre de cada tramo.
+        public static Vector3 Camara(Vector3 brazo, float costadoLibre, float fondoLibre)
+        {
+            Vector3 c = Costado(brazo); float l = c.magnitude;
+            return (l > 1e-5f ? c / l * Mathf.Min(l, Mathf.Max(0f, costadoLibre)) : Vector3.zero) + Vector3.back * Mathf.Max(0f, fondoLibre);
+        }
 
         // ¿Vale la tercera persona ahora? La opción la pide; estos lugares y momentos fuerzan la primera.
         public static bool Forzada(bool enCasa, bool sentado, bool montacargas, bool fumando, bool durmiendo) =>
@@ -122,6 +138,10 @@ namespace Cosecha
             return Mathf.Repeat(actual + d * (1 - Mathf.Exp(-ritmo * dt)) + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
         }
 
+        // Al pasar a tercera persona (o al volver a verse el cuerpo): de espaldas a la cámara, mirando lo que mirás; arriba
+        // de un vehículo, su rumbo. Sin esto el cuerpo aparecía mirando para donde había quedado la última vez.
+        public static float YawAlEntrar(float miraYaw, bool rodando, float rumbo) => rodando ? rumbo : miraYaw;
+
         // Una dirección en los ejes del cuerpo a partir de dos ángulos: «adelante» (0 = colgando, 90 = horizontal al
         // frente, 180 = al cielo) y «afuera» (grados hacia el lado del brazo; lado = -1 izquierda, +1 derecha).
         public static Vector3 Dir(float adelante, float afuera, float lado)
@@ -156,6 +176,9 @@ namespace Cosecha
         public const float TorsoBici = 10f, TorsoCuatri = 10f;
         public const float Zancada = 32f, Braceo = 28f;             // grados de la pierna y del brazo en el extremo del paso
         public const float CodoApunta = 62f;                        // cuánto dobla el codo del brazo que lleva la herramienta
+        public const float ArrancaRitmo = 9f;                       // rad/s: el vaivén de las manos arrancando
+        // Con la aspiradora en la mano: el brazo un poco adelante, el codo doblado y esta parte del braceo del otro brazo.
+        public const float LlevaBrazo = 10f, LlevaCodo = 36f, BraceoLleva = 0.3f, LlevaVaiven = 4f;
 
         // El brazo que lleva la herramienta: el codo doblado y el antebrazo siguiendo a la mira.
         static void Apuntar(ref Vector3 brazo, ref float codo, float apunta, float afuera, float lado, float dobla)
@@ -203,6 +226,14 @@ namespace Cosecha
                 p.codoL = -(18 + 12 * k) + s * 10 * k; p.codoR = -(18 + 12 * k) - s * 10 * k;
                 p.sube = Mathf.Abs(c) * 0.04f * k; p.torso = 5 * k;
             }
+            // Con la aspiradora en la mano el brazo derecho no bracea como el otro: la lleva con el codo doblado, casi
+            // quieta, y sube y baja apenas con cada paso. (Colgando del brazo estirado era un péndulo duro.)
+            if (e.lleva && !rodando && !e.enElAire)
+            {
+                float anda = e.rapidez > CaminaDesde ? Mathf.Clamp01(e.rapidez / 4f) : 0f;
+                p.brazoR = Dir(LlevaBrazo + Mathf.Sin(e.paso) * Braceo * BraceoLleva * anda, 7, 1);
+                p.codoR = -(LlevaCodo + Mathf.Cos(e.paso * 2f) * LlevaVaiven * anda);
+            }
             // las manos
             float apunta = Mathf.Clamp(90 + mira, 25f, 165f);    // el antebrazo siguiendo a la mira
             switch (e.gesto)
@@ -223,7 +254,7 @@ namespace Cosecha
                 case Gesto.Arranca:
                     // las dos manos a la planta, alternando
                     p.derechaOcupada = true;
-                    float w = Mathf.Sin(e.paso * 3f) * 10;
+                    float w = Mathf.Sin(e.reloj * ArrancaRitmo) * 10;    // con el reloj: parado frente a la planta también alterna
                     Apuntar(ref p.brazoR, ref p.codoR, apunta - 6 + w, 4, 1, 45);
                     if (!rodando) { Apuntar(ref p.brazoL, ref p.codoL, apunta - 6 - w, 4, -1, 45); p.torso += 10; }
                     break;

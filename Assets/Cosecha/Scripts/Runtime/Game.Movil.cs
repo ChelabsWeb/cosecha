@@ -97,7 +97,7 @@ namespace Cosecha
             {
                 var b = Vehiculos.Bajada(v, new Vector2(p.x, p.z), rumbo, i);
                 var q = new Vector3(b.x, GroundShape.Height(b.x, b.y) + 0.05f, b.y);
-                if (!Libre(q)) continue;
+                if (Vehiculos.CruzaValla(new Vector2(p.x, p.z), b) || !Libre(q)) continue;
                 player.Teleport(q, player.yaw, player.pitch);
                 break;
             }
@@ -147,12 +147,13 @@ namespace Cosecha
         void MovilTick(float dt)
         {
             TerceraTick(dt);
+            PistaccioTick(dt);   // línea mascota (Game.Pistaccio.cs)
             avisoMovilCd -= dt; bocinaCd -= dt;
             var v = EnVehiculo;
             if (v == Vehiculo.Ninguno) return;
             if (!Vehiculos.Tiene(S, v) || EnCasa || EnCueva || Montado) { Soltar(); return; }
             var kb = Keyboard.current; var mouse = Mouse.current;
-            if (Saco != Extra.Nada) { Sacar(Extra.Nada); MovilAviso(Traba.Extras); }
+            if (!Vehiculos.Extras(v) && Saco != Extra.Nada) { Sacar(Extra.Nada); MovilAviso(Traba.Extras); }
             if (!ui.Any && kb != null)
             {
                 if (Extras.Alguna(S) && (kb.digit2Key.wasPressedThisFrame || kb.digit3Key.wasPressedThisFrame)) MovilAviso(Traba.Extras);
@@ -170,6 +171,7 @@ namespace Cosecha
             if (bocinaCd > 0) return;
             bocinaCd = 0.45f;
             sfx?.Bocina(v);
+            PistaccioBocina();   // al lado de Pistaccio, lo asusta (Game.Pistaccio.cs)
             // con las zapatillas con resorte, Espacio saltaba la valla: arriba no, y se avisa si la tenés enfrente
             var p = player.transform.position; var f = Vehiculos.Rumbo(player.marcha.rumbo);
             var p2 = new Vector2(p.x, p.z);

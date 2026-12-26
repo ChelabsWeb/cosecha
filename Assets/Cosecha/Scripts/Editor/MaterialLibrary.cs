@@ -213,6 +213,15 @@ namespace Cosecha.EditorTools
             ["M_BJLampara"] = new Spec { color = "#3f9a5e", spec = 0.8f, smooth = 0.8f, rim = 0.4f, noise = 0, emission = "#163c22" },
             ["M_BJPano"] = new Spec { color = "#2a6b4a", rim = 0.1f, noise = 0.08f, noiseScale = 30f, shadow = "#1c4a3a" },
             ["M_DadoBrujoNum"] = new Spec { color = "#ffd25e", spec = 0.8f, smooth = 0.7f, rim = 0.3f, noise = 0, emission = "#3a2800" },
+            // --- línea mascota: Pistaccio (mascota_v3.py) y su posadero, el «!» del susto y las «z» del sueño
+            ["M_PistaCascara"] = new Spec { color = "#fbf0da", rim = 0.3f, noise = 0.03f, shadow = "#dcb994", rampS = 0.2f },
+            ["M_PistaAdentro"] = new Spec { color = "#b88250", rim = 0.1f, noise = 0, shadow = "#7c4c38" },
+            ["M_PistaFruto"] = new Spec { color = "#aad76a", spec = 0.4f, smooth = 0.7f, rim = 0.3f, noise = 0, shadow = "#6f9a3e" },
+            ["M_PistaPiel"] = new Spec { color = "#d43c7a", rim = 0.3f, noise = 0, shadow = "#8e2a5e" },
+            ["M_PistaHoja"] = new Spec { color = "#7cc850", rim = 0.3f, noise = 0, shadow = "#4a8a3a" },
+            ["M_PistaTabla"] = new Spec { color = "#a9764a", rim = 0.2f, noise = 0.12f, noiseScale = 5f },
+            ["M_PistaSenal"] = new Spec { color = "#ffcf3a", rim = 0, noise = 0, emission = "#6a4400" },
+            ["M_PistaZeta"] = new Spec { color = "#f4f1ff", rim = 0, noise = 0, emission = "#4a4670" },
             ["Placeholder"] = new Spec { color = "#d8c6a6", rim = 0.3f },
         };
 
