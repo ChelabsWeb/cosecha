@@ -52,6 +52,7 @@ namespace Cosecha
             BuildTutorial(izq);   // HudTutorial.cs: los primeros pasos, hasta que los termina o los saltea con T
             BuildPedido(izq);  // HudRancho.cs: el pedido del pizarrón del rancho, solo en la cueva
             BuildHumedad(izq); // HudHumedad.cs: la humedad de cada grupo de macetas, solo en la cueva
+            BuildHongos(izq);  // HudHongos.cs: la canasta de la galería de hongos
             pegueBox = new VisualElement(); pegueBox.AddToClassList("pegue"); pegueBox.pickingMode = PickingMode.Ignore; izq.Add(pegueBox);
             pegueText = L("pegue-text", ""); pegueBox.Add(pegueText);
             var pk = new VisualElement(); pk.AddToClassList("pegue-key"); pk.pickingMode = PickingMode.Ignore; pegueBox.Add(pk);
@@ -1110,6 +1111,7 @@ namespace Cosecha
             TutorialTick(dt);
             HumedadTick();
             PedidoTick(dt);
+            HongosHudTick(dt);
             EquipoTick(dt);
             TimbaTick(dt);
 

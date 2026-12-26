@@ -33,6 +33,7 @@ namespace Cosecha
         void TableroRefresh()
         {
             var S = g.S;
+            if (g.EnHongos) TableroHongos();   // línea hongos: abajo, lo de los hongos va primero
             shopList.Add(L("section", "Lámparas"));
             for (int gr = 0; gr < Macetas.Grupos; gr++) GrupoRow(gr);
             shopList.Add(L("section", "Razas de cueva"));
@@ -52,6 +53,7 @@ namespace Cosecha
                 row.EnableInClassList("is-max", max); row.EnableInClassList("is-locked", locked);
                 AddBuy(row, tx, k, name, max ? "Completo" : k == Macetas.KeyNivel && locked ? "Próxima tanda" : locked ? "Bloqueado" : null);
             }
+            if (!g.EnHongos) TableroHongos();  // línea hongos: en las macetas, al final
         }
 
         void GrupoRow(int gr)
@@ -103,6 +105,7 @@ namespace Cosecha
         string TableroDice()
         {
             var S = g.S;
+            if (g.EnHongos) return HongosDice();
             int prendidos = 0; for (int gr = 0; gr < Macetas.Grupos; gr++) if (Macetas.Activa(S, gr)) prendidos++;
             if (prendidos == 0) return $"Cada llave prende la lámpara de un grupo de {Macetas.PorGrupo} macetas. Sin luz, abajo no crece nada.";
             for (int gr = 0; gr < Macetas.Grupos; gr++)

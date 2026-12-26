@@ -577,3 +577,20 @@
 .raza-pic--lava { background-image: url("Raza_lava.png"); }
 .raza-pic--neon { background-image: url("Raza_neon.png"); }
 .raza-pic--petroleo { background-image: url("Raza_petroleo.png"); }
+/* ───────── línea hongos (25/12): la canasta de la galería de hongos, en la columna de la izquierda (HudHongos.cs).
+   Usa la píldora de papel de la humedad (.humedad, .hum-track, .hum-fill) y le suma la cuenta, los puntos de color
+   por especie y dos renglones. Llena, la barra pasa al rojo de «falta». El punto del tablero es el mismo, más grande. */
+.canasta { min-width: 250px; transform-origin: 0% 50%; }
+.canasta-top { flex-direction: row; align-items: center; justify-content: space-between; }
+.canasta-cuenta { font-size: 19px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 0 2px 14px; padding: 0; }
+.canasta-track { width: 100%; height: 14px; border-radius: 7px; margin: 2px 0 6px 0; }
+.canasta-fill { background-color: var(--pino); }
+.canasta.is-llena .canasta-fill { background-color: var(--falta); }
+.canasta.is-llena .canasta-cuenta { color: var(--falta); }
+.canasta-chips { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 2px; }
+.canasta-chip { flex-direction: row; align-items: center; margin-right: 12px; }
+.canasta-punto { width: 16px; height: 16px; border-radius: 8px; border-width: 2px; border-color: var(--choco); margin-right: 5px; }
+.canasta-n { font-size: 17px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.canasta-valor { font-size: 18px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.canasta-hum { font-size: 16px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
+.hongo-punto { width: 24px; height: 24px; border-radius: 12px; border-width: 3px; border-color: var(--choco); margin-right: 10px; flex-shrink: 0; }
