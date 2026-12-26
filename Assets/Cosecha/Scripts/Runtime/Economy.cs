@@ -25,7 +25,18 @@ namespace Cosecha
 
     public static class Economy
     {
-        public const float AspiCono = 1.5f;
+        public const float AspiCono = 1.5f;   // el cono ×1,5 aprobado el 10/12: desde el 25/12 ya viene adentro de los alcances de abajo
+
+        // ---------- cosechar de a muchas (25/12, línea chacra, tanda 2) · PROVISORIO, a probar jugando ----------
+        // Por escalón: cuántas plantas entran por corte, hasta dónde llega (m) y qué tan abierto es el abanico (radianes
+        // desde la mira). Con las plantas cada 1,3 m, en el abanico entran más o menos ángulo × alcance² / 1,7.
+        public static readonly Reach AlcMano = new Reach(1, 2.5f, 0.3f);
+        public static readonly Reach AlcTijeras = new Reach(2, 2.8f, 0.3f), AlcPodar = new Reach(4, 2.8f, 0.3f), AlcGuadana = new Reach(8, 3.4f, 1.0f);
+        public static readonly Reach AlcAspi = new Reach(6, 4.8f, 0.5f), AlcBoq = new Reach(12, 5.6f, 0.65f), AlcMoto = new Reach(24, 7.2f, 0.8f), AlcCiclon = new Reach(40, 9f, 0.9f);
+        public const string Guadana = "guadana", Ciclon = "ciclon";
+        public const float CostoGuadana = 120, CostoCiclon = 30000;
+        // Lo que lleva encima: el tanque de la aspiradora (base + paso por nivel, ×3 con el Tanque grande) y el canasto de las tijeras.
+        public const int TanqueBase = 160, TanquePaso = 40, Canasto = 60, Carretilla = 150;
         public const float GoldChance = 0.025f, GoldMult = 8f, AwayMax = 7200f, AwayEff = 0.6f, Justo = 0.7f;
 
         static readonly ToolKind[] M = { ToolKind.Mano }, T = { ToolKind.Tijeras }, A = { ToolKind.Aspiradora }, TA = { ToolKind.Tijeras, ToolKind.Aspiradora }, MT = { ToolKind.Mano, ToolKind.Tijeras };
@@ -48,15 +59,17 @@ namespace Cosecha
         {
             new ToolItem { Key = "guantes", Name = "Guantes", Cost = 5, Desc = "Arrancar pasa de 0,5 s a 0,35 s por cogollo", Stage = M },
             new ToolItem { Key = "bolso", Name = "Bolso más grande", Cost = 12, Desc = "El bolso pasa de 10 a 20 cogollos", Stage = M },
-            new ToolItem { Key = "tijeras", Name = "Tijeras", Cost = 25, Desc = "Un tijeretazo corta la planta entera · canasto de 30", Stage = M },
-            new ToolItem { Key = "podar", Name = "Tijera de podar", Cost = 60, Desc = "Corta 2 plantas vecinas de un tijeretazo", Stage = T },
+            new ToolItem { Key = "tijeras", Name = "Tijeras", Cost = 25, Desc = $"Un tijeretazo corta {AlcTijeras.N} plantas enteras · canasto de {Canasto}", Stage = M },
+            new ToolItem { Key = "podar", Name = "Tijera de podar", Cost = 60, Desc = $"Corta {AlcPodar.N} plantas vecinas de un tijeretazo", Stage = T },
+            new ToolItem { Key = Guadana, Name = "Guadaña", Cost = CostoGuadana, Desc = $"Corta en abanico: hasta {AlcGuadana.N} plantas de una pasada", Stage = T, Req = s => s.Has("podar"), ReqText = "Necesita la Tijera de podar" },
             new ToolItem { Key = "justo", Name = "Corte justo", Cost = 40, Desc = "Soltá en la zona blanca del anillo: un cogollo extra por planta", Stage = TA },
-            new ToolItem { Key = "carret", Name = "Carretilla", Cost = 90, Desc = "El canasto pasa de 30 a 60 cogollos", Stage = T },
+            new ToolItem { Key = "carret", Name = "Carretilla", Cost = 90, Desc = $"El canasto pasa de {Canasto} a {Carretilla} cogollos", Stage = T },
             // No va en el mostrador: está rota en un banco al costado del club y se arregla ahí con E (AspiRota.cs).
-            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 300, Desc = "Aspira 3 plantas a distancia · tanque de 40 · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
-            new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 150, Desc = "Aspira 5 plantas a la vez", Stage = A },
+            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 300, Desc = $"Aspira {AlcAspi.N} plantas a distancia · tanque de {TanqueBase} · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
+            new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 150, Desc = $"Aspira {AlcBoq.N} plantas a la vez", Stage = A },
             new ToolItem { Key = "carre", Name = "Tanque grande", Cost = 1800, Desc = "Capacidad del tanque ×3", Stage = A },
-            new ToolItem { Key = "moto", Name = "Turbina", Cost = 4000, Desc = "Aspira 8 plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
+            new ToolItem { Key = "moto", Name = "Turbina", Cost = 4000, Desc = $"Aspira {AlcMoto.N} plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
+            new ToolItem { Key = Ciclon, Name = "Ciclón", Cost = CostoCiclon, Desc = $"Aspira {AlcCiclon.N} plantas de un saque: medio corral por aspirada", Stage = A, Req = s => s.Has("moto"), ReqText = "Necesita la Turbina" },
             new ToolItem { Key = Salto.Item, Name = "Zapatillas con resorte", Cost = 450, Desc = "Con Espacio saltás las vallas de los corrales y caés con envión", Req = s => s.Lv("zap") > 0, ReqText = "Primero comprá unas Zapatillas" },
             new ToolItem { Key = Dron.Item, Name = "Dron", Cost = 9000, Desc = "Duplica el ritmo de los empleados y junta lo que quedó tirado en el pasto", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
             // Aparece en el mostrador cuando abrís Cof Cof Frutilla (Cano.cs).
@@ -71,7 +84,7 @@ namespace Cosecha
             new ToolItem { Key = Tolvas.Item, Name = "Arreglar la tolva del fondo", Cost = Tolvas.Costo, Desc = "Una segunda tolva al final del camino, al lado de los corrales del fondo" },
         };
 
-        public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", "justo", "carret", "tij", "moch", "boq", "carre", "moto" };
+        public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", Guadana, "justo", "carret", "tij", "moch", "boq", "carre", "moto", Ciclon };
         public static readonly string[] ChacOrder = { Cotorras.Gomera, AutoGomera.Item, "rinde", "tost", "zap", Salto.Item, "fert", Abono, "emp", Cano.Item, Dron.Item };   // la quebrada salió el 15/12: la chacra la cierra la última cuota (Deuda.cs)
 
         static Dictionary<string, Upgrade> _up; static Dictionary<string, ToolItem> _tools;
@@ -267,8 +280,8 @@ namespace Cosecha
             int l = lvl ?? s.Lv("moch");
             switch (CurrentTool(s))
             {
-                case ToolKind.Aspiradora: return (40 + 10 * l) * (s.Has("carre") ? 3 : 1);
-                case ToolKind.Tijeras: return s.Has("carret") ? 60 : 30;
+                case ToolKind.Aspiradora: return (TanqueBase + TanquePaso * l) * (s.Has("carre") ? 3 : 1);
+                case ToolKind.Tijeras: return s.Has("carret") ? Carretilla : Canasto;
                 default: return s.Has("bolso") ? 20 : 10;
             }
         }
@@ -282,13 +295,13 @@ namespace Cosecha
         {
             switch (CurrentTool(s))
             {
-                case ToolKind.Mano: return new Reach(1, 2.5f, 0.3f);
-                case ToolKind.Tijeras: return new Reach(s.Has("podar") ? 2 : 1, 2.8f, 0.3f);
+                case ToolKind.Mano: return AlcMano;
+                case ToolKind.Tijeras: return s.Has(Guadana) ? AlcGuadana : s.Has("podar") ? AlcPodar : AlcTijeras;
                 default:
-                    // cono ×1,5 (aprobado el 10/12/26): con el de antes la aspiradora rendía menos que las tijeras
-                    if (s.Has("moto")) return new Reach(8, 6.2f, 0.4f * AspiCono);
-                    if (s.Has("boq")) return new Reach(5, 5f, 0.33f * AspiCono);
-                    return new Reach(3, 4.6f, 0.27f * AspiCono);
+                    if (s.Has(Ciclon)) return AlcCiclon;
+                    if (s.Has("moto")) return AlcMoto;
+                    if (s.Has("boq")) return AlcBoq;
+                    return AlcAspi;
             }
         }
 

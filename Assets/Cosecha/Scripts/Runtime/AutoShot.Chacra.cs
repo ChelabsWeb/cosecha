@@ -35,6 +35,7 @@ namespace Cosecha
         {
             System.IO.Directory.CreateDirectory(dir);
             if (chacra == "tour") return ChacraTour(g);
+            if (chacra == "barrido") return ChacraBarrido(g);
             return ChacraPerf(g);
         }
 
@@ -43,7 +44,7 @@ namespace Cosecha
         {
             var S = g.S;
             for (int c = 0; c < Razas.Count; c++) S.plantas[c] = Economy.PlantasMax;
-            foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre" }) S.Give(t);
+            foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre", Economy.Ciclon }) S.Give(t);
             S.SetLv("rinde", 3); S.SetLv("moch", 8); S.mayor = Economy.Mayor.Length - 1; S.tutoFuera = true;
             S.money = 5000000;
             g.field.Sync(S, false); g.corrales?.Sync(S, false); g.viewModel?.SwitchTool(g.Tool);
@@ -135,16 +136,21 @@ namespace Cosecha
             foreach (var (nombre, desde, hacia) in lugares)
             {
                 ChacraMirar(g, desde, hacia);
-                yield return new WaitForSeconds(1.2f);
+                yield return new WaitForSeconds(CalidadAuto.I ? 14f : 1.2f);   // con la resolución automática, hasta que se acomoda
                 if (g.Paused) g.SetPaused(false);
                 float fps = 0, bajo = 0, ms = 0;
                 yield return Medir(4f, (a, b, c) => { fps = a; bajo = b; ms = c; });
-                L($"{nombre,-7} {fps,6:0.0} fps · 1 % más lento {bajo,6:0.0} fps · {ms:0.00} ms por cuadro");
+                L($"{nombre,-7} {fps,6:0.0} fps · 1 % más lento {bajo,6:0.0} fps · {ms:0.00} ms por cuadro" + (CalidadAuto.I ? $" · dibujando al {CalidadAuto.I.Escala * 100:0} %" : ""));
                 suma += fps; minimo = Mathf.Min(minimo, fps);
                 ScreenCapture.CaptureScreenshot(P($"perf_{nombre}.png"));
                 yield return new WaitForSeconds(0.4f);
             }
-            L($"promedio {suma / lugares.Length:0.0} fps · el peor lugar {minimo:0.0} fps");
+            L($"promedio {suma / lugares.Length:0.0} fps · el peor lugar {minimo:0.0} fps" + (CalidadAuto.I ? " · con la resolución automática (-calidad-auto)" : ""));
+            if (CalidadAuto.I)
+            {
+                System.IO.File.WriteAllText(P("rendimiento_auto.txt"), sb.ToString());
+                Application.Quit(); yield break;
+            }
 
             // el peor lugar a 640×360: si acá sube mucho, lo que frena es la placa (píxeles); si no, el procesador o la geometría
             int w = Screen.width, h = Screen.height;
@@ -172,6 +178,7 @@ namespace Cosecha
             IEnumerator Probar(string nombre, System.Action apagar, System.Action prender)
             {
                 apagar?.Invoke();
+                ChacraMirar(g, lugares[0].desde, lugares[0].hacia);   // siempre desde el mismo lugar
                 yield return new WaitForSeconds(0.7f);
                 if (g.Paused) g.SetPaused(false);
                 float fps = 0, ms = 0;
@@ -205,13 +212,158 @@ namespace Cosecha
                 yield return Probar("dibujando al 80 %", () => urp.renderScale = 0.8f, () => urp.renderScale = escala);
             }
             yield return Probar("plantas sin instancing", () => CampoGpu.Activo = false, () => CampoGpu.Activo = true);
-            foreach (var n in new[] { "Campo", "Pasto", "Vegetacion", "Corrales", "Club", "Cueva", "Terreno" }) yield return ProbarObjeto(n);
+            foreach (var n in new[] { "Campo", "Pasto", "Vegetacion", "Corrales", "Club", "Cueva", "Casa", "Alambrado" }) yield return ProbarObjeto(n);
+
+            // variantes más baratas de lo que más pesa
+            var rdata = RendererPrincipal(urp);
+            if (rdata)
+            {
+                // con la pasada de profundidad que ya hace la oclusión, cada píxel se pinta una sola vez (sin capas de hojas tapadas)
+                var antesP = rdata.depthPrimingMode;
+                yield return Probar("profundidad primero", () => rdata.depthPrimingMode = DepthPrimingMode.Auto, null);
+                ScreenCapture.CaptureScreenshot(P("perf_profundidad_primero.png"));
+                yield return new WaitForSeconds(0.5f);
+                rdata.depthPrimingMode = antesP;
+                yield return new WaitForSeconds(0.5f);
+            }
+            if (ssao)
+            {
+                object[] antes = OclusionLeer(ssao);
+                yield return Probar("oclusión a media resolución", () => OclusionPoner(ssao, true, null, null), () => OclusionVolver(ssao, antes));
+                yield return Probar("oclusión media, sin normales", () => OclusionPoner(ssao, true, null, 0), () => OclusionVolver(ssao, antes));
+                yield return Probar("oclusión media, tras opacos", () => OclusionPoner(ssao, true, true, 0), () => OclusionVolver(ssao, antes));
+            }
+            var solData = sol ? sol.GetUniversalAdditionalLightData() : null;
+            if (solData)
+            {
+                var q = solData.softShadowQuality;
+                yield return Probar("sombras suaves medias", () => solData.softShadowQuality = SoftShadowQuality.Medium, () => solData.softShadowQuality = q);
+                yield return Probar("sombras suaves bajas", () => solData.softShadowQuality = SoftShadowQuality.Low, () => solData.softShadowQuality = q);
+                var modo = sol.shadows;
+                yield return Probar("sombras duras", () => sol.shadows = LightShadows.Hard, () => sol.shadows = modo);
+            }
+            if (urp != null)
+            {
+                int cascadas = urp.shadowCascadeCount;
+                yield return Probar("sombras en 3 cascadas", () => urp.shadowCascadeCount = 3, () => urp.shadowCascadeCount = cascadas);
+                int res = urp.mainLightShadowmapResolution;
+                yield return Probar("sombras de 1024", () => urp.mainLightShadowmapResolution = 1024, () => urp.mainLightShadowmapResolution = res);
+            }
+            var veg = GameObject.Find("Vegetacion");
+            if (veg)
+            {
+                var todos = veg.GetComponentsInChildren<MeshRenderer>();
+                var modos = new UnityEngine.Rendering.ShadowCastingMode[todos.Length];
+                for (int i = 0; i < todos.Length; i++) modos[i] = todos[i].shadowCastingMode;
+                yield return Probar("vegetación sin sombra", () => { foreach (var r in todos) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; },
+                    () => { for (int i = 0; i < todos.Length; i++) todos[i].shadowCastingMode = modos[i]; });
+                IEnumerator SinLos(string nombre, System.Func<Transform, bool> cuales)
+                {
+                    var lista = new List<GameObject>();
+                    foreach (Transform h in veg.transform) if (h.gameObject.activeSelf && cuales(h)) lista.Add(h.gameObject);
+                    yield return Probar($"sin {nombre} ({lista.Count})", () => { foreach (var o in lista) o.SetActive(false); }, () => { foreach (var o in lista) o.SetActive(true); });
+                }
+                float Lejos(Transform h) => Vector2.Distance(new Vector2(h.position.x, h.position.z), GroundShape.PlayC);
+                bool Arbol(Transform h) => h.name.Contains("Tree") || h.name.Contains("Pine");
+                yield return SinLos("árboles", Arbol);
+                yield return SinLos("árboles de adentro", h => Arbol(h) && Lejos(h) < GroundShape.PlayR + 2);
+                yield return SinLos("árboles de afuera", h => Arbol(h) && Lejos(h) >= GroundShape.PlayR + 2);
+                yield return SinLos("lo que no es árbol", h => !Arbol(h));
+            }
 
             System.IO.File.WriteAllText(P("rendimiento.txt"), sb.ToString());
             Application.Quit();
         }
 
+        // Cosechar de a muchas (tanda 2): cada escalón barre un corral lleno caminando por el medio, y queda anotado
+        // cuántas plantas cortó, cuántos cogollos sueltos llegó a haber en el aire y cómo quedó el tanque.
+        IEnumerator ChacraBarrido(Game g)
+        {
+            string P(string n) => System.IO.Path.Combine(dir, n);
+            var sb = new StringBuilder();
+            void L(string s) { sb.AppendLine(s); Debug.Log("[Cosecha] Barrido: " + s); }
+            g.SetPaused(false);
+            ChacraLlena(g);
+            g.S.SetLv("tij", 4);
+            yield return new WaitForSeconds(1.2f);
+            L($"{System.DateTime.Now:dd/MM HH:mm} · corrales de {Economy.PlantasMax} plantas · rinde {Economy.YieldP(g.S.Lv("rinde"))} cogollos por planta");
+
+            // un escalón: camina por el medio del corral, de la tranquera al fondo, con el botón apretado
+            IEnumerator Pasada(string nombre, int corral, System.Action armar, float seg)
+            {
+                armar();
+                g.S.bag = 0; g.S.gold = 0; g.S.arco = 0; g.viewModel?.SwitchTool(g.Tool);
+                foreach (var p in g.field.plants) { p.g = 1; p.res = null; p.gold = false; }
+                var r = Corrales.Valla(corral); var R = Economy.GetReach(g.S);
+                Vector2 a = new Vector2(r.center.x, r.yMin + 0.4f), b = new Vector2(r.center.x, r.yMax - 1.5f);
+                ChacraMirar(g, a, b + Vector2.up * 6f, 0.5f);
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot($"barrido_{nombre}_0_antes");
+                int cortes0 = g.S.cuts, maxSueltos = 0, fotos = 0; float t = 0, sigFoto = 0.25f;
+                g.forzarAspirar = true;
+                while (t < seg)
+                {
+                    if (g.Paused) g.SetPaused(false);
+                    ChacraMirar(g, Vector2.Lerp(a, b, t / seg), b + Vector2.up * 6f, 0.5f);
+                    maxSueltos = Mathf.Max(maxSueltos, g.Sueltos);
+                    if (t >= sigFoto && fotos < 3) { fotos++; sigFoto += seg * 0.3f; yield return Shot($"barrido_{nombre}_{fotos}"); }
+                    yield return null; t += Time.deltaTime;
+                }
+                g.forzarAspirar = false;
+                yield return new WaitForSeconds(1.2f);
+                int cortadas = g.S.cuts - cortes0, quedan = 0;
+                foreach (var p in g.field.plants) if (p.raza == corral && p.g >= 1) quedan++;
+                L($"{nombre,-10} corta {R.N,2} por vez a {R.R:0.0} m · en {seg:0.0} s cortó {cortadas,3} plantas ({cortadas / seg:0.0} por segundo), quedaron {quedan} maduras en el corral · sueltos en el aire, máximo {maxSueltos} · {Economy.BagName(g.Tool).ToLower()} {g.S.bag} de {Economy.Capacity(g.S)}");
+                yield return Shot($"barrido_{nombre}_4_despues");
+            }
+            void Solo(params string[] cosas)
+            {
+                foreach (var k in new[] { "tijeras", "podar", Economy.Guadana, "carret", "aspi", "boq", "moto", Economy.Ciclon, "carre" }) g.S.tools.Remove(k);
+                foreach (var k in cosas) g.S.Give(k);
+            }
+            yield return Pasada("ciclon", 2, () => Solo("tijeras", "aspi", "boq", "moto", Economy.Ciclon, "carre"), 4f);
+            yield return Pasada("turbina", 3, () => Solo("tijeras", "aspi", "boq", "moto", "carre"), 5f);
+            yield return Pasada("boquilla", 4, () => Solo("tijeras", "aspi", "boq", "carre"), 6f);
+            yield return Pasada("aspiradora", 5, () => Solo("tijeras", "aspi"), 6f);
+            yield return Pasada("guadana", 0, () => Solo("tijeras", "podar", Economy.Guadana, "carret"), 6f);
+            yield return Pasada("podar", 1, () => Solo("tijeras", "podar", "carret"), 6f);
+            System.IO.File.WriteAllText(P("barrido.txt"), sb.ToString());
+            Application.Quit();
+        }
+
+        // Los ajustes de la oclusión son internos de URP: para medir variantes se tocan por reflexión (solo acá, midiendo).
+        const System.Reflection.BindingFlags Adentro = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public;
+        static readonly string[] OclusionCampos = { "Downsample", "AfterOpaque", "Source" };
+        static object OclusionAjustes(ScriptableRendererFeature f) => f.GetType().GetField("m_Settings", Adentro)?.GetValue(f);
+        static object[] OclusionLeer(ScriptableRendererFeature f)
+        {
+            var a = OclusionAjustes(f); var v = new object[OclusionCampos.Length];
+            if (a != null) for (int i = 0; i < v.Length; i++) v[i] = a.GetType().GetField(OclusionCampos[i], Adentro)?.GetValue(a);
+            return v;
+        }
+        static void OclusionVolver(ScriptableRendererFeature f, object[] v)
+        {
+            var a = OclusionAjustes(f); if (a == null) return;
+            for (int i = 0; i < v.Length; i++) if (v[i] != null) a.GetType().GetField(OclusionCampos[i], Adentro)?.SetValue(a, v[i]);
+        }
+        static void OclusionPoner(ScriptableRendererFeature f, bool? media, bool? trasOpacos, int? fuente)
+        {
+            var a = OclusionAjustes(f);
+            if (a == null) { Debug.Log("[Cosecha] Perf: no se pudieron leer los ajustes de la oclusión"); return; }
+            if (media.HasValue) a.GetType().GetField("Downsample", Adentro)?.SetValue(a, media.Value);
+            if (trasOpacos.HasValue) a.GetType().GetField("AfterOpaque", Adentro)?.SetValue(a, trasOpacos.Value);
+            var fu = a.GetType().GetField("Source", Adentro);
+            if (fuente.HasValue && fu != null) fu.SetValue(a, System.Enum.ToObject(fu.FieldType, fuente.Value));
+        }
+
         // La oclusión ambiental del renderer (ScreenSpaceAmbientOcclusion), para apagarla y prenderla.
+        static UniversalRendererData RendererPrincipal(UniversalRenderPipelineAsset urp)
+        {
+            if (urp == null) return null;
+            foreach (var rd in urp.rendererDataList) if (rd is UniversalRendererData u) return u;
+            return null;
+        }
+
         static ScriptableRendererFeature Oclusion(UniversalRenderPipelineAsset urp)
         {
             if (urp == null) return null;
@@ -282,6 +434,14 @@ namespace Cosecha
             yield return new WaitForSeconds(0.5f);
             ChacraMirar(g, new Vector2(0.5f, -2.5f), Corrales.CentroDe(0), 0.5f);
             yield return new WaitForSeconds(0.8f); yield return Shot("chacra_15_partida_nueva");
+            // 13) el panel de admin sobre la partida nueva: «Todo el juego» abre y llena los seis corrales del tamaño nuevo
+            g.AdminTodoElJuego();
+            yield return new WaitForSeconds(0.6f);
+            int llenos = 0; foreach (var p in g.field.plants) if (p.root.gameObject.activeSelf) llenos++;
+            Debug.Log($"[Cosecha] Chacra: admin «Todo el juego» → {llenos} plantas a la vista de {Razas.Count * Economy.PlantasMax} · guadaña {g.S.Has(Economy.Guadana)} · ciclón {g.S.Has(Economy.Ciclon)} · {Economy.BagName(g.Tool)} {Economy.Capacity(g.S)}");
+            foreach (var p in g.field.plants) { p.g = 1; p.res = null; }
+            ChacraMirar(g, new Vector2(0, Corrales.Arranque - 3f), new Vector2(0, Corrales.ZFondo), 0.6f);
+            yield return new WaitForSeconds(0.8f); yield return Shot("chacra_16_admin_todo");
             Application.Quit();
         }
     }

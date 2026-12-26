@@ -62,6 +62,7 @@ namespace Cosecha
             for (int i = transform.childCount - 1; i >= 0; i--)
             {
                 var c = transform.GetChild(i).gameObject;
+                if (!c.name.StartsWith("Planta_")) continue;      // las macetas de la cueva también cuelgan de acá
                 if (Application.isPlaying) Destroy(c); else DestroyImmediate(c);
             }
             plants.Clear(); all.Clear();
@@ -220,7 +221,17 @@ namespace Cosecha
             return null;
         }
 
-        void Awake() { mpb = new MaterialPropertyBlock(); if (plants.Count == 0) { CollectExisting(); ArmarGpu(); } }
+        // Las plantas de los corrales se arman al arrancar (25/12): con 384 en la escena, el archivo pesaba 49 MB.
+        // Si la escena las trae puestas (una armada a mano en el editor), se usan esas.
+        void Awake()
+        {
+            mpb = new MaterialPropertyBlock();
+            if (all.Count > 0) return;
+            bool puestas = false;
+            foreach (Transform h in transform) if (h.name.StartsWith("Planta_")) { puestas = true; break; }
+            if (puestas) { CollectExisting(); ArmarGpu(); }
+            else Build();
+        }
 
         // Al entrar en Play, reconstruir la lista desde los hijos ya puestos por el SceneBuilder
         void CollectExisting()
@@ -228,6 +239,7 @@ namespace Cosecha
             plants.Clear(); all.Clear();
             foreach (Transform go in transform)
             {
+                if (!go.name.StartsWith("Planta_")) continue;
                 var p = new Plant { root = go, x = go.localPosition.x, z = go.localPosition.z, yaw = go.localEulerAngles.y, scale = go.localScale.x };
                 var slots = new List<Transform>();
                 for (int s = 0; s < 8; s++) { var t = FindDeep(go, "BudSlot_" + s); if (t) slots.Add(t); }

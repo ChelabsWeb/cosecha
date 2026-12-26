@@ -257,12 +257,13 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void La_aspiradora_agarra_con_un_cono_un_50_por_ciento_mas_ancho()
+        public void La_aspiradora_agarra_con_un_abanico_mas_ancho_en_cada_escalon()
         {
+            // el cono ×1,5 del 10/12 quedó adentro de los alcances nuevos: ninguno es más angosto que aquel
             var s = new GameState(); s.Give("tijeras"); s.Give("aspi");
-            Assert.AreEqual(0.27f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
-            s.Give("boq"); Assert.AreEqual(0.33f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
-            s.Give("moto"); Assert.AreEqual(0.4f * 1.5f, Economy.GetReach(s).Cone, 1e-4f);
+            Assert.AreEqual(Economy.AlcAspi.Cone, Economy.GetReach(s).Cone, 1e-4f); Assert.GreaterOrEqual(Economy.AlcAspi.Cone, 0.27f * Economy.AspiCono);
+            s.Give("boq"); Assert.AreEqual(Economy.AlcBoq.Cone, Economy.GetReach(s).Cone, 1e-4f); Assert.GreaterOrEqual(Economy.AlcBoq.Cone, 0.33f * Economy.AspiCono);
+            s.Give("moto"); Assert.AreEqual(Economy.AlcMoto.Cone, Economy.GetReach(s).Cone, 1e-4f); Assert.GreaterOrEqual(Economy.AlcMoto.Cone, 0.4f * Economy.AspiCono);
         }
 
         [Test]

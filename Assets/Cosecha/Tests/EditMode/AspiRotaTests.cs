@@ -64,7 +64,7 @@ namespace Cosecha.Tests
         [Test]
         public void El_Gordo_te_la_recomienda_y_te_manda_al_banco()
         {
-            var s = new GameState(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret");
+            var s = new GameState(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret"); s.Give(Economy.Guadana);
             s.SetLv("filo", 4); s.SetLv("zap", 5); s.SetLv("fert", 6); s.mayor = 4;
             for (int c = 0; c < Razas.Count; c++) s.plantas[c] = Economy.PlantasMax;
             // el riego (manguera $150, aspersores desde $150) también se compra afuera y es más barato: ya lo tiene

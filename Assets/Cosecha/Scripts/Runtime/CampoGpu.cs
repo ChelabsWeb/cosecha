@@ -18,7 +18,7 @@ namespace Cosecha
     {
         // ---------- números (puros, con tests) ----------
         // Hasta dónde llega cada nivel de detalle, en metros desde la cámara: 0 = la malla entera, cada nivel la mitad.
-        public static readonly float[] Lejos = { 8f, 15f, 24f, 36f };
+        public static readonly float[] Lejos = { 10f, 22f };   // de lejos no baja de un cuarto de los triángulos: más simple, desde arriba (Tab) el corral se veía pelado
         public static int Niveles => Lejos.Length + 1;
         public const float SombraHasta = 18f;      // las plantas a menos de esto tiran sombra
         public const int SombraBaja = 2;           // cuántos niveles más simple es la malla de la sombra
@@ -89,7 +89,8 @@ namespace Cosecha
                 for (int k = 0; k < mats.Length && igual; k++) igual = l.mats[k] == mats[k];
                 if (igual) return i;
             }
-            lotes.Add(new Lote(Niveles) { mesh = mf.sharedMesh, mats = mats, lods = Mathf.Max(1, mf.sharedMesh.lodCount), capa = r.gameObject.layer });
+            int lods = Mathf.Max(1, mf.sharedMesh.lodCount);   // una tanda por nivel de la malla: la sombra usa niveles más bajos que la vista
+            lotes.Add(new Lote(lods) { mesh = mf.sharedMesh, mats = mats, lods = lods, capa = r.gameObject.layer });
             return lotes.Count - 1;
         }
 
