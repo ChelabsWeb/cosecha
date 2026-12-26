@@ -126,6 +126,7 @@ namespace Cosecha
         public static List<string> DeLaCueva()
         {
             var l = new List<string>();
+            for (int i = 1; i < Razas.Cueva; i++) l.Add(Macetas.KeySemilla(i));   // las razas de cueva (la primera viene sola)
             for (int g = 0; g < Macetas.Grupos; g++) l.Add(Macetas.KeyLuz(g));
             for (int g = 0; g < Macetas.Grupos; g++) l.Add(Humedad.KeyVent(g));
             l.Add(Macetas.KeyCarga);
@@ -149,7 +150,8 @@ namespace Cosecha
         {
             int n = Saldar(s);
             if (AbrirCasa(s)) n++;
-            return n + Todo(s);
+            n += Todo(s);
+            return n + Macetas.Repartir(s);   // una raza de cueva distinta en cada grupo, para verlas todas
         }
 
         // Desbloquea la chacra (y la cueva, si ya está abierta): da vueltas por la lista comprando gratis hasta que la tienda no venda nada más

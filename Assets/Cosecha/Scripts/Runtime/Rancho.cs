@@ -5,7 +5,7 @@
 // - La cama hace pasar una noche fija (Noche segundos): crece todo, arriba y abajo, y la humedad sube como si
 //   estuvieras. Al despertar se guarda la partida.
 // - Los pedidos tienen plazo en noches dormidas, no en minutos: despierto no te apura ningún reloj.
-// Un pedido pide una raza de las que abriste arriba y se cumple tirando a la jaula cogollos sanos de esa raza
+// Un pedido pide una raza de cueva de las que tenés abiertas (25/12; antes, de las de arriba) y se cumple tirando a la jaula cogollos sanos de esa raza
 // (los con moho no cuentan). Al completarlo se cobra el premio, aparte de lo que paga la jaula al vender.
 // El primero aparece al prender el primer grupo; después, uno nuevo cada mañana si no hay otro corriendo.
 using UnityEngine;
@@ -61,7 +61,7 @@ namespace Cosecha
         public static int Falta(GameState s) => Hay(s) ? Mathf.Max(0, s.ranPide - s.ranLleva) : 0;
         public static float Avance(GameState s) => Hay(s) && s.ranPide > 0 ? Mathf.Clamp01((float)s.ranLleva / s.ranPide) : 0;
 
-        // Cuánto pide: dos cosechas de un grupo de cinco con la mejor lámpara que tengas, redondeado a 5.
+        // Cuánto pide: dos cosechas de un grupo entero con la mejor lámpara que tengas, redondeado a 5.
         public static int Pedido(GameState s)
         {
             int l = Mathf.Clamp(LuzMax(s), 1, Macetas.LuzMax);
@@ -72,10 +72,30 @@ namespace Cosecha
 
         public static float Premio(GameState s, int raza, int n) => Mathf.Round(Extra * n * Economy.ValorCogollo(s, raza));
 
-        // Arma un pedido nuevo: una raza de las abiertas arriba, sin repetir la del anterior si hay otra.
+        // De qué raza: al azar entre las de cueva abiertas, sin repetir la del pedido anterior si hay otra.
+        public static int ElegirRaza(GameState s, float r01)
+        {
+            var abiertas = new int[Razas.Cueva];
+            for (int i = 0; i < Razas.Cueva; i++) abiertas[i] = Macetas.Abierta(s, Razas.PrimeraCueva + i) ? 1 : 0;
+            int i0 = Encargos.ElegirRaza(abiertas, s.ranUltima - 1 - Razas.PrimeraCueva, r01);
+            return i0 < 0 ? -1 : Razas.PrimeraCueva + i0;
+        }
+
+        // Una partida de antes de las razas de cueva puede traer un pedido de una raza de la chacra, que abajo ya no
+        // crece: pasa a la primera de cueva, con la misma cuenta y el premio recalculado. Verdadero si lo cambió.
+        public static bool Migrar(GameState s)
+        {
+            if (s.ranUltima > 0 && !Razas.EsDeCueva(s.ranUltima - 1)) s.ranUltima = 0;
+            if (!Hay(s) || Razas.EsDeCueva(s.ranRaza - 1)) return false;
+            s.ranRaza = Razas.PrimeraCueva + 1;
+            s.ranPremio = Premio(s, Razas.PrimeraCueva, s.ranPide);
+            return true;
+        }
+
+        // Arma un pedido nuevo: una raza de cueva de las abiertas, sin repetir la del anterior si hay otra.
         public static int Nuevo(GameState s, float r01)
         {
-            int raza = Encargos.ElegirRaza(s.plantas, s.ranUltima - 1, r01);
+            int raza = ElegirRaza(s, r01);
             if (raza < 0) return -1;
             s.ranRaza = raza + 1; s.ranUltima = raza + 1;
             s.ranPide = Pedido(s); s.ranLleva = 0; s.ranNoches = Plazo;

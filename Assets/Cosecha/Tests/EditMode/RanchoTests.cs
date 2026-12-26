@@ -8,10 +8,12 @@ namespace Cosecha.Tests
     // el plazo de los pedidos se cuenta en noches dormidas.
     public sealed class RanchoTests
     {
-        static GameState Rico(int razas = Razas.Count, float plata = 1e9f)
+        // «razas»: cuántas de cueva tiene abiertas (la primera viene sola).
+        static GameState Rico(int razas = Razas.Cueva, float plata = 1e9f)
         {
             var s = new GameState { money = plata };
-            for (int c = 0; c < Razas.Count; c++) s.plantas[c] = c < razas ? 4 : 0;
+            for (int c = 0; c < Razas.Count; c++) s.plantas[c] = 4;
+            for (int i = 1; i < razas; i++) s.SetLv(Macetas.KeySemilla(i), 1);
             return s;
         }
 
@@ -47,16 +49,36 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void El_pedido_es_de_una_raza_abierta_arriba()
+        public void El_pedido_es_de_una_raza_de_cueva_abierta()
         {
             var s = Rico(razas: 2);
             Luz(s, 0, 1);
+            bool primera = false, segunda = false;
             for (int i = 0; i < 20; i++)
             {
-                s.ranRaza = 0;
+                s.ranRaza = 0; s.ranUltima = 0;
                 Rancho.Nuevo(s, i / 20f);
-                Assert.Less(Rancho.Raza(s), 2);
+                Assert.IsTrue(Razas.EsDeCueva(Rancho.Raza(s)), "abajo no se piden razas de la chacra");
+                Assert.Less(Rancho.Raza(s), Razas.PrimeraCueva + 2);
+                primera |= Rancho.Raza(s) == Razas.PrimeraCueva; segunda |= Rancho.Raza(s) == Razas.PrimeraCueva + 1;
             }
+            Assert.IsTrue(primera && segunda, "salen las dos abiertas");
+        }
+
+        [Test]
+        public void Un_pedido_viejo_de_una_raza_de_la_chacra_pasa_a_la_primera_de_cueva()
+        {
+            var s = Rico();
+            Luz(s, 0, 1);
+            s.ranRaza = 3 + 1; s.ranUltima = 2 + 1; s.ranPide = 40; s.ranLleva = 12; s.ranNoches = 1; s.ranPremio = 123f;
+            Assert.IsTrue(Rancho.Migrar(s));
+            Assert.AreEqual(Razas.PrimeraCueva, Rancho.Raza(s));
+            Assert.AreEqual(40, s.ranPide); Assert.AreEqual(12, s.ranLleva); Assert.AreEqual(1, s.ranNoches);
+            Assert.AreEqual(Rancho.Premio(s, Razas.PrimeraCueva, 40), s.ranPremio);
+            Assert.AreEqual(0, s.ranUltima);
+            Assert.IsFalse(Rancho.Migrar(s), "ya está al día");
+            var vacio = Rico();
+            Assert.IsFalse(Rancho.Migrar(vacio), "sin pedido no hay nada que cambiar");
         }
 
         [Test]
@@ -101,7 +123,7 @@ namespace Cosecha.Tests
             var s = Rico();
             Luz(s, 0, 1);
             Rancho.Primero(s, 0.4f);
-            int r = Rancho.Raza(s), otra = (r + 1) % Razas.Count, pide = s.ranPide;
+            int r = Rancho.Raza(s), otra = Razas.PrimeraCueva + (r + 1) % Razas.Cueva, pide = s.ranPide;
             float premio = s.ranPremio, plata = s.money, ganado = s.earned;
             Assert.IsFalse(Rancho.Entrega(s, otra, 500));
             Assert.AreEqual(0, s.ranLleva);
@@ -159,10 +181,10 @@ namespace Cosecha.Tests
             var s = Rico(razas: 1);
             Luz(s, 0, 1);
             Rancho.Primero(s, 0.9f);
-            Assert.AreEqual(0, Rancho.Raza(s));
-            Rancho.Entrega(s, 0, s.ranPide);
+            Assert.AreEqual(Razas.PrimeraCueva, Rancho.Raza(s));
+            Rancho.Entrega(s, Razas.PrimeraCueva, s.ranPide);
             Rancho.Dormir(s, 0.9f);
-            Assert.AreEqual(0, Rancho.Raza(s));
+            Assert.AreEqual(Razas.PrimeraCueva, Rancho.Raza(s));
         }
 
         [Test]

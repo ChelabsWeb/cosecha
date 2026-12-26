@@ -88,8 +88,9 @@ namespace Cosecha
 
         public const float TostPaso = 0.10f;   // Tostadero: cada nivel sube el precio de todos los pistachos
         public static float TostMult(int lv) => Mathf.Pow(1 + TostPaso, lv);
-        public static float ValorCogollo(GameState s, int raza) => Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)] * Escalon(s).Mult * TostMult(s.Lv("tost"));
-        public static float Rebrote(GameState s, int raza) => RebroteBase[Mathf.Clamp(raza, 0, Razas.Count - 1)] * FertMult(s.Lv("fert"));
+        // Las razas de cueva (Razas.PrimeraCueva en adelante) tienen su tabla en Macetas; los multiplicadores son los mismos.
+        public static float ValorCogollo(GameState s, int raza) => (Razas.EsDeCueva(raza) ? Macetas.ValorBase(raza) : Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)]) * Escalon(s).Mult * TostMult(s.Lv("tost"));
+        public static float Rebrote(GameState s, int raza) => (Razas.EsDeCueva(raza) ? Macetas.RebroteBase(raza) : RebroteBase[Mathf.Clamp(raza, 0, Razas.Count - 1)]) * FertMult(s.Lv("fert"));
 
         // ---------- dorados y multicolores ----------
         // Al madurar, una planta puede traer el cogollo de arriba especial: dorado (×8) o, uno de cada diez especiales,

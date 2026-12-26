@@ -186,13 +186,14 @@ namespace Cosecha.EditorTools
         };
 
         // Materiales por raza (M_Bud_<key>, M_Pistil_<key>, M_Frost_<key>): el mismo look que los de arriba,
-        // con el color base de cada raza. Mono con Navaja lleva la escarcha más brillante (resina).
+        // con el color base de cada raza. Mono con Navaja lleva la escarcha más brillante (resina); de las de cueva
+        // (25/12, razas_cueva.json: frost_rough), Menta Glacial y Oro Negro.
         static MaterialLibrary()
         {
-            for (int i = 0; i < Razas.Count; i++)
+            for (int i = 0; i < Razas.Total; i++)
             {
                 string k = Razas.Keys[i];
-                bool resina = k == "mono";
+                bool resina = k == "mono" || k == "menta" || k == "petroleo";
                 Specs["M_Bud_" + k] = new Spec { color = Razas.Cuerpo[i], spec = 0.35f, smooth = 0.55f, rim = 0.55f, noise = 0.08f, noiseScale = 30, hue = 0.02f,
                                                  shadow = SombraDe(Razas.Cuerpo[i]), rampC = 0.4f };
                 Specs["M_Pistil_" + k] = new Spec { color = Razas.Pelitos[i], rim = 0.4f, noise = 0 };

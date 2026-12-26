@@ -51,7 +51,7 @@ namespace Cosecha.EditorTools
             game.deuda = BuildDeuda();
             game.casa = BuildCasa(club.transform);
             game.cueva = BuildCueva();
-            BuildGaleria(game.cueva);   // línea cueva: faroles, vía y geodas (SceneBuilder.Galeria.cs)
+            BuildGaleria(game, field);   // línea cueva: faroles, razas de cueva, vía y geodas (SceneBuilder.Galeria.cs)
             game.rancho = BuildRancho(game.cueva);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

@@ -83,7 +83,7 @@ namespace Cosecha
             if (tope) row.Add(L("item-tag", "Completo"));
             else if (tengo) row.Add(L("item-tag", "Lo tenés"));
             else if (trabado) row.Add(L("item-tag", "Bloqueado"));
-            else if (tool != null || asp >= 0) row.Add(AdminBtn("Dar", () => g.AdminComprar(k)));
+            else if (tool != null || asp >= 0 || Macetas.SemillaDe(k) >= 0) row.Add(AdminBtn("Dar", () => g.AdminComprar(k)));
             else
             {
                 row.Add(AdminBtn("+1", () => g.AdminComprar(k)));
@@ -145,6 +145,7 @@ namespace Cosecha
                 AdminFila("Pedido del pizarrón", Rancho.Hay(S) ? Rancho.Frase(S) + "." : "Aparece escrito en el rancho de la cueva, sin dormir.",
                           Rancho.Hay(S) ? "Escrito" : null, ("Escribir uno", g.AdminPedido));
                 AdminFila("Humedad de la cueva", "Llena el medidor de los grupos prendidos: lo que está maduro se va llenando de moho.", null, ("Al tope", g.AdminHumedad));
+                AdminCueva();   // línea cueva: razas, vagoneta y geodas (HudAdminCueva.cs)
             }
 
             adminList.Add(L("section", "Herramientas"));

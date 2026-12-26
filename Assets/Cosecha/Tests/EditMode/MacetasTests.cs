@@ -61,13 +61,15 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void La_primera_lampara_arranca_con_la_raza_mas_cara_abierta()
+        public void La_primera_lampara_arranca_con_la_raza_de_cueva_mas_cara_abierta()
         {
             var s = new GameState { money = 1e9f };
-            s.plantas[0] = 8; s.plantas[1] = 4; s.plantas[2] = 4;   // hasta Mandarina
+            s.plantas[0] = 8; s.plantas[1] = 4; s.plantas[2] = 4;   // lo de arriba ya no cuenta abajo
+            Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeySemilla(1)));
+            Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeySemilla(2)));
             Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeyLuz(0)));
             Assert.AreEqual(1, Macetas.Luz(s, 0));
-            Assert.AreEqual(2, Macetas.Raza(s, 0));
+            Assert.AreEqual(Razas.PrimeraCueva + 2, Macetas.Raza(s, 0));
             Assert.IsTrue(Macetas.Activa(s, 0));
         }
 
@@ -84,7 +86,7 @@ namespace Cosecha.Tests
                 Assert.GreaterOrEqual(Macetas.Extra[l], extra);
                 antes = r; extra = Macetas.Extra[l];
             }
-            // con sodio rebrota igual que arriba; con el sol, 3,5 veces más rápido
+            // con sodio rebrota lo que dice la tabla de la raza; con el sol, 3,5 veces más rápido
             Assert.AreEqual(Economy.Rebrote(s, Macetas.Raza(s, 0)) / 3.5f, Macetas.Rebrote(s, 0), 1e-3f);
             Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyLuz(0), out _, out string b));
             Assert.AreEqual("Al máximo", b);
@@ -118,19 +120,23 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Se_elige_solo_una_raza_abierta_y_con_lampara()
+        public void Se_elige_solo_una_raza_de_cueva_abierta_y_con_lampara()
         {
+            int c0 = Razas.PrimeraCueva;
             var s = new GameState { money = 1e9f };
             s.plantas[0] = 8; s.plantas[1] = 4;
-            Assert.IsFalse(Macetas.Elegir(s, 0, 0), "sin lámpara no");
+            Macetas.TryBuy(s, Macetas.KeySemilla(1));
+            Assert.IsFalse(Macetas.Elegir(s, 0, c0), "sin lámpara no");
             Macetas.TryBuy(s, Macetas.KeyLuz(0));
-            Assert.AreEqual(1, Macetas.Raza(s, 0));
-            Assert.IsFalse(Macetas.Elegir(s, 0, 1), "ya es esa");
-            Assert.IsFalse(Macetas.Elegir(s, 0, 4), "cerrada arriba");
-            Assert.IsTrue(Macetas.Elegir(s, 0, 0));
-            Assert.AreEqual(0, Macetas.Raza(s, 0));
-            Assert.IsFalse(Macetas.Elegir(s, Macetas.Grupos, 0));
+            Assert.AreEqual(c0 + 1, Macetas.Raza(s, 0));
+            Assert.IsFalse(Macetas.Elegir(s, 0, c0 + 1), "ya es esa");
+            Assert.IsFalse(Macetas.Elegir(s, 0, c0 + 4), "cerrada");
+            Assert.IsFalse(Macetas.Elegir(s, 0, 1), "las de la chacra no crecen abajo");
+            Assert.IsTrue(Macetas.Elegir(s, 0, c0));
+            Assert.AreEqual(c0, Macetas.Raza(s, 0));
+            Assert.IsFalse(Macetas.Elegir(s, Macetas.Grupos, c0));
             Assert.IsFalse(Macetas.Elegir(s, 0, -1));
+            Assert.IsFalse(Macetas.Elegir(s, 0, Razas.Total));
         }
 
         [Test]

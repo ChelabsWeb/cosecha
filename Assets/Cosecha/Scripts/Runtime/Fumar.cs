@@ -36,7 +36,7 @@ namespace Cosecha
         public int Quedan => Pitadas - pitadas;
 
         // La pitada n (1, 2, 3) hace toser: la primera de tu vida y todas las de Cof Cof Frutilla.
-        public bool Tose(int n) => raza == 3 || (primera && n == 1);
+        public bool Tose(int n) => Razas.Efecto(raza) == 3 || (primera && n == 1);   // Cof Cof Frutilla y la que hereda su pegue
 
         public bool Pitar()
         {
@@ -180,6 +180,14 @@ namespace Cosecha
             new Pegue { Nombre = "Cof cof", Nota = "Dulce como frutilla, raspa como lija. Vas a toser un rato." },
             new Pegue { Nombre = "Película vieja", Nota = "Todo en sepia, como en las fotos del abuelo. El Gordo se ve cabezón." },
             new Pegue { Nombre = "Bailan las plantas", Nota = "Las plantas se ponen a bailar y vos te ladeás con ellas." },
+            // Las de cueva (25/12): nombre y nota propios; lo que se ve y se oye es lo de la raza de arriba que le toca
+            // en orden (Razas.Efecto).
+            new Pegue { Nombre = "Ojos de lechuza", Nota = "No pegás un ojo en toda la noche. Los colores tampoco se duermen." },
+            new Pegue { Nombre = "Globo rosa", Nota = "Sabe a chicle olvidado en la mochila. Todo va a mil y el Gordo habla finito." },
+            new Pegue { Nombre = "Aliento polar", Nota = "Fresca como heladera abierta. El cielo no se decide de qué color ser." },
+            new Pegue { Nombre = "Quema lento", Nota = "Sube despacito y raspa como brasa. Vas a toser un rato." },
+            new Pegue { Nombre = "Cartel prendido", Nota = "Zumba como tubo de kiosco a las tres de la mañana. Todo queda de foto vieja." },
+            new Pegue { Nombre = "Pozo surgente", Nota = "Espesa y cara. Las plantas se ponen a bailar y vos con ellas." },
         };
 
         public static bool Puede(GameState s, out string porQue)

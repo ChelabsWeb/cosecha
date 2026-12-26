@@ -3,6 +3,8 @@
 //
 // - Seis grupos de dieciséis macetas (25/12, la galería grande: antes eran tres de cinco). Cada grupo tiene su
 //   lámpara (sin lámpara, sodio, LED, sol de bolsillo) y la raza que le elegiste. Sin lámpara o sin raza no crece nada.
+// - Abajo crecen las seis razas de cueva (Razas 6 a 11), no las de la chacra. La primera viene con la cueva; las otras
+//   se abren en el tablero, en orden y de la más barata a la más cara, y cada grupo elige entre las abiertas.
 // - La luz acelera el rebrote y suma cogollos por planta.
 // - Abajo no hay tolva: tirás a la jaula del montacargas, la mandás arriba con R y la carga se vende al llegar.
 // - Los precios son provisorios (16/12): el sim da unos $9.900/s al final de la chacra. Los de los grupos 4 a 6 y
@@ -35,13 +37,50 @@ namespace Cosecha
         static readonly float[] CostoCarga = { 150000f, 600000f, 2000000f };
         public static readonly float[] CostoNivel = { 12000000f, 40000000f };   // niveles 2 y 3 de la cueva
 
+        // ---------- las razas de cueva (25/12). Todo provisorio y sin medir, junto para ajustarlo de una ----------
+        // Lo que vale un cogollo antes de los multiplicadores del mostrador (Mono con Navaja, la mejor de arriba: 120).
+        public static readonly float[] ValorCueva = { 180f, 300f, 500f, 850f, 1400f, 2400f };
+        // Segundos que tarda en rebrotar con sodio y sin abono (Mono con Navaja: 40).
+        public static readonly float[] RebroteCueva = { 40f, 44f, 48f, 52f, 56f, 60f };
+        // Lo que cuesta abrir cada una en el tablero. La primera viene con la cueva.
+        public static readonly float[] CostoSemilla = { 0f, 400000f, 1500000f, 5000000f, 15000000f, 45000000f };
+
         public const string KeyCarga = "carga", KeyNivel = "nivelcueva";
         public static string KeyLuz(int g) => "luz" + g;
         static string KeyRaza(int g) => "raza" + g;                 // guarda raza + 1 (0 = sin elegir)
+        public static string KeySemilla(int i) => "semilla" + i;    // i: 0 a 5, la raza de cueva Razas.PrimeraCueva + i
 
         public static int Grupo(int maceta) => Mathf.Clamp(maceta / PorGrupo, 0, Grupos - 1);
         public static int Luz(GameState s, int g) => Mathf.Clamp(s.Lv(KeyLuz(g)), 0, LuzMax);
-        public static int Raza(GameState s, int g) => s.Lv(KeyRaza(g)) - 1;
+        // La raza del grupo, siempre de cueva. Las partidas de antes guardaban una de la chacra: pasan a la primera.
+        public static int Raza(GameState s, int g)
+        {
+            int v = s.Lv(KeyRaza(g)) - 1;
+            return v < 0 ? -1 : Razas.EsDeCueva(v) ? v : Razas.PrimeraCueva;
+        }
+
+        static int Cv(int raza) => Mathf.Clamp(raza - Razas.PrimeraCueva, 0, Razas.Cueva - 1);
+        public static float ValorBase(int raza) => ValorCueva[Cv(raza)];
+        public static float RebroteBase(int raza) => RebroteCueva[Cv(raza)];
+        // Abierta: la primera siempre; las demás, con sus semillas compradas.
+        public static bool Abierta(GameState s, int raza) =>
+            Razas.EsDeCueva(raza) && (raza == Razas.PrimeraCueva || s.Lv(KeySemilla(raza - Razas.PrimeraCueva)) > 0);
+        public static int Abiertas(GameState s) { int n = 0; for (int r = Razas.PrimeraCueva; r < Razas.Total; r++) if (Abierta(s, r)) n++; return n; }
+        public static int SemillaDe(string key) =>
+            key != null && key.StartsWith("semilla") && int.TryParse(key.Substring(7), out int i) && i >= 0 && i < Razas.Cueva ? i : -1;
+
+        // Pone al día una partida de antes de las razas de cueva: los grupos que tenían una raza de la chacra pasan a
+        // la primera de cueva. Devuelve cuántos cambió.
+        public static int Migrar(GameState s)
+        {
+            int n = 0;
+            for (int g = 0; g < Grupos; g++)
+            {
+                int v = s.Lv(KeyRaza(g)) - 1;
+                if (v >= 0 && !Razas.EsDeCueva(v)) { s.SetLv(KeyRaza(g), Razas.PrimeraCueva + 1); n++; }
+            }
+            return n;
+        }
         public static bool Activa(GameState s, int g) => Luz(s, g) > 0 && Raza(s, g) >= 0;
         public static int Cap(GameState s) => Capacidad[Mathf.Clamp(s.Lv(KeyCarga), 0, Capacidad.Length - 1)];
         public static int Niveles(GameState s) => 1 + s.Lv(KeyNivel);
@@ -53,24 +92,33 @@ namespace Cosecha
             return l <= 0 || r < 0 ? float.PositiveInfinity : Economy.Rebrote(s, r) / Vel[l];
         }
 
-        // La raza más cara que tenés abierta arriba: con esa arranca un grupo al prenderle la lámpara.
+        // La raza de cueva más cara que tenés abierta: con esa arranca un grupo al prenderle la lámpara.
         public static int MejorRaza(GameState s)
         {
-            for (int c = Razas.Count - 1; c >= 0; c--) if (s.Plantas(c) > 0) return c;
-            return 0;
+            for (int r = Razas.Total - 1; r > Razas.PrimeraCueva; r--) if (Abierta(s, r)) return r;
+            return Razas.PrimeraCueva;
         }
 
-        // Elegir la raza de un grupo: solo las que abriste arriba, y solo si el grupo tiene lámpara. Verdadero si cambió.
+        // Elegir la raza de un grupo: solo las de cueva que abriste, y solo si el grupo tiene lámpara. Verdadero si cambió.
         public static bool Elegir(GameState s, int g, int raza)
         {
-            if (g < 0 || g >= Grupos || raza < 0 || raza >= Razas.Count) return false;
-            if (Luz(s, g) == 0 || s.Plantas(raza) == 0 || Raza(s, g) == raza) return false;
+            if (g < 0 || g >= Grupos || !Razas.EsDeCueva(raza)) return false;
+            if (Luz(s, g) == 0 || !Abierta(s, raza) || Raza(s, g) == raza) return false;
             s.SetLv(KeyRaza(g), raza + 1);
             return true;
         }
 
+        // Una raza de cueva distinta en cada grupo prendido, en orden (el panel de admin, para verlas todas a la vez).
+        // Devuelve cuántos grupos cambió.
+        public static int Repartir(GameState s)
+        {
+            int n = 0;
+            for (int g = 0; g < Grupos; g++) if (Elegir(s, g, Razas.PrimeraCueva + g % Razas.Cueva)) n++;
+            return n;
+        }
+
         // ---------- tienda (el tablero eléctrico) ----------
-        public static bool Es(string key) => GrupoDe(key) >= 0 || Humedad.GrupoDe(key) >= 0 || key == KeyCarga || key == KeyNivel;
+        public static bool Es(string key) => GrupoDe(key) >= 0 || Humedad.GrupoDe(key) >= 0 || SemillaDe(key) >= 0 || key == KeyCarga || key == KeyNivel;
         public static int GrupoDe(string key) =>
             key != null && key.StartsWith("luz") && int.TryParse(key.Substring(3), out int g) && g >= 0 && g < Grupos ? g : -1;
 
@@ -85,6 +133,15 @@ namespace Cosecha
                 if (l >= LuzMax) { blocked = "Al máximo"; return false; }
                 if (g > 0 && Luz(s, g - 1) == 0) { blocked = "Primero prendé el grupo " + g; return false; }
                 cost = CostoLuz[g][l];
+                return s.money >= cost;
+            }
+            int sem = SemillaDe(key);
+            if (sem >= 0)
+            {
+                int raza = Razas.PrimeraCueva + sem;
+                if (Abierta(s, raza)) { blocked = "Al máximo"; return false; }
+                if (!Abierta(s, raza - 1)) { blocked = "Primero abrí " + Razas.Nombres[raza - 1]; return false; }
+                cost = CostoSemilla[sem];
                 return s.money >= cost;
             }
             if (key == KeyCarga)
@@ -106,7 +163,7 @@ namespace Cosecha
             return false;
         }
 
-        // Cobra y aplica. Al prender un grupo por primera vez arranca con la raza más cara que tenés.
+        // Cobra y aplica. Al prender un grupo por primera vez arranca con la raza de cueva más cara que tenés abierta.
         public static bool TryBuy(GameState s, string key)
         {
             if (Humedad.GrupoDe(key) >= 0) return Humedad.TryBuy(s, Humedad.GrupoDe(key));
@@ -127,6 +184,7 @@ namespace Cosecha
             if (Humedad.GrupoDe(key) >= 0) return Humedad.Nombre(s, Humedad.GrupoDe(key));
             int g = GrupoDe(key);
             if (g >= 0) { int l = Luz(s, g); return l >= LuzMax ? Luces[LuzMax] : Luces[l + 1]; }
+            if (SemillaDe(key) >= 0) return Razas.Nombres[Razas.PrimeraCueva + SemillaDe(key)];
             if (key == KeyCarga) return "Montacargas más grande";
             if (key == KeyNivel) return Niveles(s) >= 3 ? "Nivel 3" : "Abrir el nivel " + (Niveles(s) + 1);
             return key;
@@ -142,6 +200,11 @@ namespace Cosecha
                 if (l >= LuzMax) return $"Rebrote ×{Economy.Num(Vel[l], 1)} · +{Extra[l]} cogollos por planta";
                 if (l == 0) return $"Prende las {PorGrupo} macetas del grupo";
                 return $"Rebrote ×{Economy.Num(Vel[l], 1)} → ×{Economy.Num(Vel[l + 1], 1)}" + (Extra[l + 1] > 0 ? $" · +{Extra[l + 1]} " + (Extra[l + 1] == 1 ? "cogollo" : "cogollos") + " por planta" : "");
+            }
+            if (SemillaDe(key) >= 0)
+            {
+                int raza = Razas.PrimeraCueva + SemillaDe(key);
+                return $"{Economy.Money(Economy.ValorCogollo(s, raza))} el cogollo · rebrota en {Economy.Num(Economy.Rebrote(s, raza), 0)} s con sodio";
             }
             if (key == KeyCarga)
             {
