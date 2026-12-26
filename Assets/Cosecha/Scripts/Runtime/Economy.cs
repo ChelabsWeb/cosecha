@@ -69,6 +69,9 @@ namespace Cosecha
             // Aparece en el mostrador cuando ya tenés la gomera.
             new ToolItem { Key = AutoGomera.Item, Name = "Gomera automática", Cost = AutoGomera.Costo, Desc = "Una gomera en un poste, entre los corrales: cuando bajan las cotorras les tira sola. Las plumas las juntás vos", Req = Cotorras.TieneGomera, ReqText = "Primero comprá la Gomera" },
             new ToolItem { Key = Tolvas.Item, Name = "Arreglar la tolva del fondo", Cost = Tolvas.Costo, Desc = "Una segunda tolva al final del camino, al lado de los corrales del fondo" },
+            // Línea movil (Vehiculos.cs, PROGRESION.md tanda 2): quedan estacionados al costado del club y se manejan con E.
+            new ToolItem { Key = Vehiculos.Bici, Name = "Bicicleta", Cost = Vehiculos.CostoBici, Desc = Vehiculos.DescBici, Stage = A, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
+            new ToolItem { Key = Vehiculos.Cuatri, Name = "Cuatriciclo", Cost = Vehiculos.CostoCuatri, Desc = Vehiculos.DescCuatri, Stage = A, Req = s => s.Has(Vehiculos.Bici), ReqText = "Primero comprá la Bicicleta" },
         };
 
         public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", "justo", "carret", "tij", "moch", "boq", "carre", "moto" };
@@ -267,7 +270,7 @@ namespace Cosecha
             int l = lvl ?? s.Lv("moch");
             switch (CurrentTool(s))
             {
-                case ToolKind.Aspiradora: return (40 + 10 * l) * (s.Has("carre") ? 3 : 1);
+                case ToolKind.Aspiradora: return Mathf.RoundToInt((40 + 10 * l) * (s.Has("carre") ? 3 : 1) * Vehiculos.TanqueMult(s));   // el cuatriciclo carga ×1,5
                 case ToolKind.Tijeras: return s.Has("carret") ? 60 : 30;
                 default: return s.Has("bolso") ? 20 : 10;
             }

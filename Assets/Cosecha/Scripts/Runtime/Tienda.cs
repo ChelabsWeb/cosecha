@@ -15,7 +15,7 @@ namespace Cosecha
         public static readonly string[] Titulos = { "Herramientas", "Razas", "Venta", "Timba" };
 
         // Los empleados entran desde el 11/12/26 (el primero es el Chef Churri); el caño y el dron, desde el 15/12 (tanda 4).
-        static readonly string[] ChacraDemo = { Cotorras.Gomera, AutoGomera.Item, "rinde", "tost", "zap", Salto.Item, "fert", Economy.Abono, "emp", Cano.Item, Dron.Item };
+        static readonly string[] ChacraDemo = { Cotorras.Gomera, AutoGomera.Item, "rinde", "tost", "zap", Salto.Item, Vehiculos.Bici, Vehiculos.Cuatri, "fert", Economy.Abono, "emp", Cano.Item, Dron.Item };
 
         public static bool Visible(GameState s, Pestana p) => p < Pestana.Timba || (s != null && Timba.Abierta(s));
 

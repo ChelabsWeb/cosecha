@@ -136,6 +136,7 @@ namespace Cosecha
             AdminFila("Llenar el tanque", "Lo que llevás encima, hasta el tope, de la mejor raza que tengas.", null, ("Llenar", g.AdminTanque));
             AdminFila("Hallazgos", "Aparece uno al lado de una planta.", null,
                       (Hallazgos.Nombre(Hallazgo.Copo), () => g.AdminHallazgo(Hallazgo.Copo)), (Hallazgos.Nombre(Hallazgo.Barra), () => g.AdminHallazgo(Hallazgo.Barra))).AddToClassList("item--grupo");
+            AdminMovil();
 
             if (Encargos.Activos(S))
                 AdminFila("Encargo del Gordo", Encargos.Hay(S) ? Encargos.Frase(S) + "." : "Te lo pide ya, sin esperar el reloj. Dura mientras haya deuda.",

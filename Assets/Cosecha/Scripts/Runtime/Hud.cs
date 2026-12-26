@@ -1123,6 +1123,7 @@ namespace Cosecha
             }
             else if (HongosPrompt()) { }   // línea hongos: el montacargas con paradas y la galería (HudHongos.cs)
             else if (g.Montado) SetPrompt("", "");
+            else if (MovilPrompt()) { }
             else if (g.EnCueva)
             {
                 if (g.NearMontacargas) SetPrompt("E", g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");

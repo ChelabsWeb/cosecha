@@ -1,5 +1,6 @@
 // Movimiento en primera persona. Mismos números que el prototipo web: velocidad 4·1,1^zapatillas,
 // suavizado exp(-12·dt), salto 6 m/s, gravedad 20, balanceo de cámara con el paso.
+// Arriba de la bici o del cuatriciclo (Vehiculos.cs) las mismas teclas manejan: no camina de costado, dobla.
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -25,6 +26,12 @@ namespace Cosecha
         // Montado en el montacargas (Cueva.cs): los pies siguen ese punto de la plataforma y solo se mira alrededor.
         [HideInInspector] public Transform montura; [HideInInspector] public Vector3 monturaLocal;
         public event System.Action Despega, Aterriza;        // para el sonido y el comentario del Gordo
+        // Arriba de la bici o del cuatriciclo (Vehiculos.cs): la marcha la lee la vista del vehículo.
+        [HideInInspector] public Vehiculo vehiculo; [HideInInspector] public Marcha marcha;
+        public event System.Action<Traba> Trabado;           // el vehículo no deja pasar: el juego lo avisa
+        [HideInInspector] public Vector2 forzarPaso;         // las capturas caminan y manejan sin teclado: (costado, adelante)
+        float asiento, atras, radioPie = -1;                 // cuánto bajan y se atrasan los ojos sentado, suavizado · el radio de a pie
+        public bool Rodando => vehiculo != Vehiculo.Ninguno && !montura;
 
         CharacterController cc;
         float vy;
@@ -59,11 +66,21 @@ namespace Cosecha
                 yaw += d.x * k;
                 pitch = Mathf.Clamp(pitch + d.y * k, -1.45f, 1.45f);
             }
+            if (!inputBlocked && forzarPaso != Vector2.zero) { s = forzarPaso.x; f = forzarPaso.y; }
             float l = Mathf.Sqrt(f * f + s * s); if (l > 1) { f /= l; s /= l; }
             float sy = Mathf.Sin(yaw), cy = Mathf.Cos(yaw);
             desdeCaida += dt;
-            Vector3 target = new Vector3(sy * f + cy * s, 0, cy * f - sy * s) * speed * Salto.Envion(desdeCaida);
-            velocity = Vector3.Lerp(velocity, target, 1 - Mathf.Exp(-12 * dt));
+            bool rodando = Rodando; var manejo = Vehiculos.Perfil(vehiculo);
+            if (rodando)
+            {
+                var v2 = Vehiculos.Manejar(ref marcha, manejo, new Vector2(sy * f + cy * s, cy * f - sy * s), speed * manejo.Vel, dt);
+                velocity = new Vector3(v2.x, 0, v2.y);
+            }
+            else
+            {
+                Vector3 target = new Vector3(sy * f + cy * s, 0, cy * f - sy * s) * speed * Salto.Envion(desdeCaida);
+                velocity = Vector3.Lerp(velocity, target, 1 - Mathf.Exp(-12 * dt));
+            }
 
             if (montura)
             {
@@ -73,11 +90,13 @@ namespace Cosecha
             else if (saltando) TickSalto(dt);
             else
             {
-                if (!inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
+                if (!rodando && !inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
                 vy -= 20 * dt;
+                Vector3 antes = transform.position;
                 var flags = cc.Move(new Vector3(velocity.x, vy, velocity.z) * dt);
                 if ((flags & CollisionFlags.Below) != 0 || cc.isGrounded) { if (vy < 0) vy = -1f; grounded = true; }
                 else grounded = false;
+                if (rodando) Rodar(antes, dt);
             }
             // nunca salir del campo
             var p = transform.position;
@@ -93,14 +112,17 @@ namespace Cosecha
             }
 
             float hs = new Vector2(velocity.x, velocity.z).magnitude;
-            if (grounded && hs > 0.5f) bob += dt * hs * 2.4f;
+            if (grounded && hs > 0.5f && !rodando) bob += dt * hs * 2.4f;
             shake *= Mathf.Exp(-9 * dt);
             fovKick = Mathf.Max(0, fovKick - dt * 3.5f);
 
-            float bobY = Mathf.Sin(bob) * 0.04f * Mathf.Min(1, hs / 4);
-            cameraPivot.localPosition = new Vector3(0, eyeHeight + bobY, 0);
+            // sentado los ojos bajan un poco; rodando no hay paso: un traqueteo corto que crece con la velocidad
+            asiento = Mathf.Lerp(asiento, rodando ? manejo.Ojo - Vehiculos.Perfil(Vehiculo.Ninguno).Ojo : 0, 1 - Mathf.Exp(-10 * dt));
+            float bobY = rodando ? Mathf.Sin(marcha.rodado * 7f) * 0.006f * Mathf.Min(1, hs / 6) : Mathf.Sin(bob) * 0.04f * Mathf.Min(1, hs / 4);
+            atras = Mathf.Lerp(atras, rodando ? manejo.OjoAtras : 0, 1 - Mathf.Exp(-10 * dt));
+            cameraPivot.localPosition = new Vector3(-Mathf.Sin(marcha.rumbo) * atras, eyeHeight + asiento + bobY, -Mathf.Cos(marcha.rumbo) * atras);
             Vector3 sh = shake > 0.001f ? new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0) * shake * 0.6f : Vector3.zero;
-            cameraPivot.localRotation = Quaternion.Euler(-pitch * Mathf.Rad2Deg + sh.x, yaw * Mathf.Rad2Deg + sh.y, roll);
+            cameraPivot.localRotation = Quaternion.Euler(-pitch * Mathf.Rad2Deg + sh.x, yaw * Mathf.Rad2Deg + sh.y, roll - (rodando ? marcha.inclina * InclinaCamara : 0));
             if (arriba > 0.0001f)
             {
                 float k = arriba * arriba * (3 - 2 * arriba);
@@ -108,6 +130,36 @@ namespace Cosecha
             }
             if (cam) cam.fieldOfView = baseFov + fovKick * 6f + fovExtra;
         }
+
+        public const float InclinaCamara = 0.35f;   // de lo que se acuesta el vehículo, cuánto se acuesta la vista
+
+        // Después de moverse rodando: lo que chocó le saca el envión, y el que no entra a los corrales queda en la tranquera.
+        void Rodar(Vector3 antes, float dt)
+        {
+            var p = transform.position;
+            float real = new Vector2(p.x - antes.x, p.z - antes.z).magnitude / Mathf.Max(dt, 1e-5f);
+            if (real < marcha.rapidez * 0.8f) marcha.rapidez = Mathf.Lerp(marcha.rapidez, real, 0.5f);
+            var q = Vehiculos.FueraDeCorral(vehiculo, new Vector2(p.x, p.z), out bool freno);
+            if (!freno) return;
+            cc.enabled = false; transform.position = new Vector3(q.x, p.y, q.y); cc.enabled = true;
+            marcha.rapidez *= 0.5f;
+            Trabado?.Invoke(Traba.Corral);
+        }
+
+        // Te subís: quieto, con el rumbo que tenía estacionado. Bajarte te deja parado donde estés.
+        // El cuatri es más ancho que vos: mientras vas arriba, el choque se ensancha para que no atraviese los postes.
+        public void Subir(Vehiculo v, float rumbo)
+        {
+            vehiculo = v; marcha = Vehiculos.Arranque(rumbo); velocity = Vector3.zero; saltando = false;
+            if (radioPie < 0) radioPie = cc.radius;
+            cc.radius = Mathf.Max(radioPie, Vehiculos.Perfil(v).Ancho * AnchoChoque);
+        }
+        public void Bajar()
+        {
+            vehiculo = Vehiculo.Ninguno; marcha.rapidez = 0; velocity = Vector3.zero;
+            if (radioPie > 0) cc.radius = radioPie;
+        }
+        public const float AnchoChoque = 0.46f;     // del ancho del vehículo, el radio con el que choca
 
         // Busca una valla de corral adelante; si se puede, arranca el salto en arco.
         bool IntentaSalto(Vector3 frente)
@@ -156,7 +208,7 @@ namespace Cosecha
         {
             saltando = false;
             cc.enabled = false; transform.position = pos; cc.enabled = true;
-            yaw = yawRad; pitch = pitchRad; velocity = Vector3.zero;
+            yaw = yawRad; pitch = pitchRad; velocity = Vector3.zero; marcha.rapidez = 0;
         }
     }
 }

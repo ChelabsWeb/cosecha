@@ -728,6 +728,7 @@ namespace Cosecha
             if (casa) casa.Bote += k => sfx?.DadoBote(k);
             if (casa && casa.bj) { casa.bj.CartaSale += () => sfx?.Carta(1); casa.bj.FichasCaen += n => sfx?.Ficha(n); }
             ArmarGolpes();
+            MovilStart();
             SetPaused(true);
         }
 
@@ -867,6 +868,7 @@ namespace Cosecha
                     else if (BrujoOpen) Levantarse();
                     else if (BjOpen) LevantarseBJ();
                     else if (Montado) { }
+                    else if (MovilE()) { }
                     else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (EnHongos) HongosE(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
                     else if (EnCasa) { if (NearSalida) SalirCasa(); else if (NearSilla) Sentarse(); else if (NearSillaBJ) SentarseBJ(); }
                     else if (NearTrampilla) Trampilla();
@@ -949,6 +951,7 @@ namespace Cosecha
             HongosTick(dt);
             RanchoTick();
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
+            MovilTick(dt);
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
             var cam = player.cam.transform;
             Vector3 camPos = cam.position, fwd = cam.forward;
@@ -970,7 +973,7 @@ namespace Cosecha
 
             // ---------- cosechar ----------
             var R = Economy.GetReach(S);
-            bool apreta = !ui.Any && Cosecha_ && fumada == null && (forzarAspirar || forzarRiego || forzarGomera || (mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
+            bool apreta = !ui.Any && Cosecha_ && ManosLibres && fumada == null && (forzarAspirar || forzarRiego || forzarGomera || (mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
             bool inputSuck = apreta && Saco == Extra.Nada;
             sucking = inputSuck;
             RiegoTick(dt, apreta && ConManguera && !EnCueva, camPos, fwd, cam);
@@ -2097,6 +2100,7 @@ namespace Cosecha
             }
             if (Macetas.Es(key)) Nivel1Compra(key);
             HongosCompra(key);
+            MovilCompra(key);
             if (key == Deuda.Key) CuotaPagada();
             else if (key.StartsWith("corral")) sfx?.NuevaRaza(); else sfx?.Buy();
             S.Save();
@@ -2117,6 +2121,7 @@ namespace Cosecha
             Saco = Extra.Nada; regando = false; Tension = 0; gomeraApretado = 0; gomeraCd = 0;
             Bandada = new BandadaReloj(); cotorras?.Vaciar();
             cano?.Vaciar(); cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
+            MovilSync(true);
             if (cueva)
             {
                 bool abajo = EnCueva || Montado;
@@ -2211,6 +2216,7 @@ namespace Cosecha
             cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
             if (cueva) { cueva.Sync(Mc, Cueva.Abierta(S), 0); field.SyncCueva(S); cueva.SyncLamparas(S); cueva.SyncVentilacion(S); }
             HongosSync();
+            MovilSync(false);
             viewModel?.SwitchTool(Tool);
             S.Save();
             hud?.RefreshShop(); hud?.RefreshAdmin();
