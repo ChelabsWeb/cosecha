@@ -159,7 +159,7 @@ namespace Cosecha
         {
             var l = new List<string>();
             for (int c = 0; c < Razas.Count; c++) if (s.Plantas(c) > 0) l.Add(Barrido.CurtidoNivel(s, c).ToString());
-            return (l.Count == 1 ? "nivel " : "niveles ") + string.Join(" · ", l);
+            return (l.Count == 1 ? "nivel " : "niveles ") + string.Join("·", l);
         }
 
         // El juego entero de un toque: da la deuda por saldada (eso abre la cueva), abre la casa del Gordo y compra
