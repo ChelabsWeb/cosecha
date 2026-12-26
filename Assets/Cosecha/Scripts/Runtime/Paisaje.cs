@@ -115,8 +115,8 @@ namespace Cosecha
         // va lavando sola (33 %, 55 % y 77 %): eso da los planos con bruma.
         public const int Capas = 3;
         public static readonly float[] CapaRadio = { 165f, 215f, 275f };
-        public static readonly float[] CapaBase = { 17f, 34f, 53f };      // altura mínima de la cresta
-        public static readonly float[] CapaVaria = { 15f, 16f, 21f };     // lo que sube de más en las lomas
+        public static readonly float[] CapaBase = { 36f, 56f, 80f };      // altura mínima de la cresta
+        public static readonly float[] CapaVaria = { 22f, 28f, 36f };     // lo que sube de más en las lomas
         public const int CapaTramos = 120;
 
         // Altura de la cresta de la capa en ese rumbo (se repite sin corte al dar la vuelta).

@@ -23,7 +23,7 @@ namespace Cosecha
             for (int i = 0; i < args.Length; i++)
             {
                 string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido"
-                    : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : null;
+                    : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : args[i] == "-autoshot-herramientas" ? "herramientas" : null;
                 if (modo == null) continue;
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                 var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -39,6 +39,7 @@ namespace Cosecha
             if (chacra == "barrido") return ChacraBarrido(g);
             if (chacra == "paisaje") return ChacraPaisaje(g);
             if (chacra == "arboles") return ChacraArboles(g);
+            if (chacra == "herramientas") return ChacraHerramientas(g);
             return ChacraPerf(g);
         }
 
@@ -610,6 +611,113 @@ namespace Cosecha
             foreach (var p in g.field.plants) { p.g = 1; p.res = null; }
             ChacraMirar(g, new Vector2(0, Corrales.Arranque - 3f), new Vector2(0, Corrales.ZFondo), 0.6f);
             yield return new WaitForSeconds(0.8f); yield return Shot("chacra_16_admin_todo");
+            Application.Quit();
+        }
+
+        // Vuelta 2: la guadaña y el ciclón con modelo propio (Herramientas.cs). Con -autoshot-herramientas C:/carpeta: las
+        // dos en exhibición en el mostrador, cada una en la mano en primera persona (la guadaña en reposo y cortando, el
+        // ciclón quieto y aspirando), las dos en tercera persona y el mostrador ya sin exhibición.
+        IEnumerator ChacraHerramientas(Game g)
+        {
+            g.SetPaused(false);
+            ChacraLlena(g);
+            g.S.SetLv("tij", 0);
+            void Solo(params string[] cosas)
+            {
+                foreach (var k in new[] { "tijeras", "podar", Economy.Guadana, "carret", "aspi", "boq", "moto", Economy.Ciclon, "carre" }) g.S.tools.Remove(k);
+                foreach (var k in cosas) g.S.Give(k);
+                g.viewModel?.SwitchTool(g.Tool);
+                foreach (var p in g.field.plants) { p.g = 1; p.res = null; }
+            }
+            IEnumerator Foto(string nombre, Vector2 desde, Vector2 hacia, float alto, float espera = 0.7f)
+            {
+                ChacraMirar(g, desde, hacia, alto);
+                yield return new WaitForSeconds(espera); yield return Shot(nombre);
+            }
+            yield return new WaitForSeconds(1.2f);
+            var r = Corrales.Valla(0);
+            Vector2 a = new Vector2(r.center.x, r.yMin + 1.6f), b = new Vector2(r.center.x, r.yMax);
+            Vector2 muestra = new Vector2(-2.5f, -7.6f);
+
+            // 1) sin comprar: las dos en exhibición en el mostrador
+            Solo("tijeras", "podar", "carret");
+            yield return Foto("herr_01_mostrador", new Vector2(-2.0f, -4.6f), muestra, 0.9f);
+            yield return Foto("herr_02_mostrador_cerca", new Vector2(-3.7f, -6.0f), muestra, 0.8f);
+            yield return Foto("herr_03_tijeras", a, b, 0.5f);
+
+            // 2) la guadaña en la mano: quieta y a lo largo de un corte
+            Solo("tijeras", "podar", Economy.Guadana, "carret");
+            yield return Foto("herr_04_guadana", a, b, 0.5f);
+            yield return Foto("herr_05_guadana_mirando_arriba", a, b, 2.2f);
+            var hh = FindAnyObjectByType<Herramientas>();
+            if (hh)
+            {
+                float era = hh.mezcla;
+                foreach (var m in new[] { 0f, 0.5f, 0.75f, 1f }) { hh.mezcla = m; yield return Foto($"herr_05_pose_{m * 100:000}", a, b, 0.5f, 0.4f); }
+                hh.mezcla = era;
+            }
+            ChacraMirar(g, a, b, 0.5f);
+            g.forzarAspirar = true;
+            for (int i = 1; i <= 6; i++)
+            {
+                float t = 0; while (t < 0.07f) { if (g.Paused) g.SetPaused(false); yield return null; t += Time.deltaTime; }
+                yield return Shot($"herr_06_guadana_corte_{i}");
+            }
+            g.forzarAspirar = false;
+            yield return new WaitForSeconds(1f);
+
+            // 3) la aspiradora común y el ciclón
+            Solo("tijeras", "aspi", "boq", "moto", "carre");
+            yield return Foto("herr_07_aspiradora", a, b, 0.5f);
+            Solo("tijeras", "aspi", "boq", "moto", Economy.Ciclon, "carre");
+            yield return Foto("herr_08_ciclon", a, b, 0.5f);
+            yield return Foto("herr_09_ciclon_mirando_arriba", a, b, 2.2f);
+            ChacraMirar(g, a, b, 0.5f);
+            g.forzarAspirar = true; yield return new WaitForSeconds(0.35f); yield return Shot("herr_10_ciclon_aspirando"); g.forzarAspirar = false;
+            yield return new WaitForSeconds(0.8f);
+
+            // 4) en tercera persona
+            g.CambiarVista();
+            yield return new WaitForSeconds(0.8f);
+            yield return Foto("herr_11_tercera_ciclon", new Vector2(0.3f, 6f), new Vector2(0, 16f), 0.6f);
+            yield return Foto("herr_12_tercera_ciclon_de_costado", new Vector2(0.3f, 6f), new Vector2(8f, 6.5f), 0.6f);
+            Solo("tijeras", "podar", Economy.Guadana, "carret");
+            yield return Foto("herr_13_tercera_guadana", new Vector2(0.3f, 6f), new Vector2(0, 16f), 0.6f);
+            yield return Foto("herr_14_tercera_guadana_de_costado", new Vector2(0.3f, 6f), new Vector2(8f, 6.5f), 0.6f);
+            if (g.EnTercera) g.CambiarVista();
+
+            // 5) el mostrador con las dos compradas: ya no están en exhibición
+            Solo("tijeras", "podar", Economy.Guadana, "carret", "aspi", "boq", "moto", Economy.Ciclon, "carre");
+            yield return Foto("herr_15_mostrador_comprado", new Vector2(-2.0f, -4.6f), muestra, 0.9f);
+            // 6) tierra curtida y el llamado a la cuadrilla (tanda 3)
+            g.AdminTodoElJuego();
+            g.AdminCurtir(false);
+            float antes = Economy.ValorCogollo(g.S, 0);
+            g.AdminCurtir(true); g.AdminCurtir(true);
+            Debug.Log($"[Cosecha] Curtido: raza 0 de ${antes:0.##} a ${Economy.ValorCogollo(g.S, 0):0.##} con nivel {Barrido.CurtidoNivel(g.S, 0)} · {Barrido.CurtidoTexto(g.S, 0)} · {Admin.CurtidoResumen(g.S)}");
+            g.ToggleAdmin();
+            yield return new WaitForSeconds(0.8f); yield return Shot("herr_16_admin");
+            g.hud.AdminBajar(520); yield return new WaitForSeconds(0.4f); yield return Shot("herr_16_admin_b");
+            g.hud.AdminBajar(1040); yield return new WaitForSeconds(0.4f); yield return Shot("herr_16_admin_c");
+            g.hud.AdminBajar(1560); yield return new WaitForSeconds(0.4f); yield return Shot("herr_16_admin_d");
+            g.ToggleAdmin();
+            yield return new WaitForSeconds(0.4f);
+            var r1 = Corrales.Valla(1);
+            ChacraMirar(g, new Vector2(r1.center.x, r1.yMin + 1.2f), new Vector2(r1.center.x, r1.yMax), 0.6f);
+            yield return new WaitForSeconds(0.3f);
+            string zonasAntes = ""; for (int i = 0; i < Peones.Cuantos(g.S); i++) zonasAntes += g.ZonaPeon(i) + " ";
+            g.LlamarCuadrilla();
+            yield return new WaitForSeconds(0.7f); yield return Shot("herr_17_llamado");
+            string zonas = ""; for (int i = 0; i < Peones.Cuantos(g.S); i++) zonas += g.ZonaPeon(i) + " ";
+            Debug.Log($"[Cosecha] Llamado: corral {g.LlamadoCorral} · quedan {g.LlamadoQueda:0} s · espera {g.LlamadoEspera:0} s · zonas antes [{zonasAntes.Trim()}] ahora [{zonas.Trim()}]");
+            g.LlamarCuadrilla();   // de nuevo: tiene que decir que ya están
+            yield return new WaitForSeconds(9f);
+            yield return Shot("herr_18_llamado_llegan");
+            ChacraMirar(g, new Vector2(r1.xMin + 0.6f, r1.yMin + 0.6f), r1.center, 0.8f);
+            yield return new WaitForSeconds(5f); yield return Shot("herr_19_llamado_trabajan");
+
+            var h = FindAnyObjectByType<Herramientas>();
+            Debug.Log($"[Cosecha] Herramientas: componente {(h ? "sí" : "no")} · guadaña {(h && h.guadana ? h.guadana.gameObject.activeInHierarchy.ToString() : "-")} · kit {(h && h.kit != null && h.kit.Length > 0 && h.kit[0] ? h.kit[0].activeInHierarchy.ToString() : "-")}");
             Application.Quit();
         }
     }

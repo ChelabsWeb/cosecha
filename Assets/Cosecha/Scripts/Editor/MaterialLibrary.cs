@@ -139,6 +139,7 @@ namespace Cosecha.EditorTools
             // --- el paisaje (línea chacra, vuelta 2, 25/12): sierras del fondo, agua, y los hitos de paisaje_campo.py (el color viene en los vértices)
             ["M_Paisaje_Sierra"] = new Spec { color = "#ffffff", rim = 0, noise = 0, shadow = "#8fa0d6", twoSided = true, flipBack = false },
             ["M_Paisaje_Agua"] = new Spec { color = "#5fa9bd", transparent = true, opacity = 0.86f, spec = 1.6f, smooth = 0.92f, rim = 0.9f, noise = 0, twoSided = false },
+            ["M_GuadanaTrapo"] = new Spec { color = "#ffffff", rim = 0.3f, noise = 0, twoSided = true },   // el pañuelo de la guadaña: el celeste va en el color de vértice
             ["M_Charco_Camino"] = new Spec { color = "#3f3a33", transparent = true, opacity = 0.8f, spec = 1.3f, smooth = 0.92f, rim = 0.25f, noise = 0, twoSided = false },
             ["M_Molino_Chapa"] = new Spec { spec = 0.7f, smooth = 0.7f, rim = 0.45f, noise = 0.05f, noiseScale = 3f },
             ["M_Molino_Rojo"] = new Spec { spec = 0.3f, smooth = 0.5f, rim = 0.3f, noise = 0 },

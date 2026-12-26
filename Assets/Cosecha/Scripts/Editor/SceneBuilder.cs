@@ -61,6 +61,7 @@ namespace Cosecha.EditorTools
             game.hongos = BuildHongos(game.cueva, game);   // línea hongos (SceneBuilder.Hongos.cs)
             game.vehiculos = BuildVehiculos(hopper);
             game.cuerpo = BuildCuerpo();
+            BuildHerramientas(game, vm, game.cuerpo, club.transform);   // línea chacra: guadaña y ciclón con modelo propio (SceneBuilder.Chacra.cs)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
