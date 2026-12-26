@@ -333,8 +333,8 @@ namespace Cosecha
             if (k < 0.8f || sfx == null) return;
             gotaT -= dt;
             if (gotaT > 0) return;
-            gotaT = Random.Range(1.4f, 4.5f);
-            sfx.Gota(Random.Range(0.35f, 1f));
+            gotaT = Random.Range(3.5f, 9f);       // las de cerca suenan donde caen (GoterasVista); estas son el eco de lejos
+            sfx.Gota(Random.Range(0.12f, 0.4f));
         }
     }
 }

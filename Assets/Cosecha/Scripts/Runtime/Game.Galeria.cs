@@ -27,6 +27,8 @@ namespace Cosecha
         [Header("La galería (línea cueva)")]
         public VagonetaVista vagoneta;
         public GeodasVista geodas;
+        public GoterasVista goteras;           // el adorno que se mueve (Goteras.cs, Murcielagos.cs): no toca la plata
+        public MurcielagosVista murcielagos;
         readonly Picada picada = new Picada();
         const float BrilloGeodas = 18f;   // hasta qué distancia chispean las geodas enteras
         bool vagonetaVista;
@@ -112,9 +114,27 @@ namespace Cosecha
                     if (!Geodas.Rota(S, i) && a.sqrMagnitude < BrilloGeodas * BrilloGeodas) fx.Sparkle(at + a.normalized * 0.4f + Vector3.up * 0.15f, dt * 3f);
                 }
             }
+            AdornoTick(dt);
+        }
+
+        // Las goteras y los murciélagos: solo con vos abajo (arriba no se ven ni se oyen).
+        void AdornoTick(float dt)
+        {
+            if (!EnCueva) return;
+            var pies = player.transform.position;
+            if (goteras) goteras.Tick(dt, Ojos, sfx, fx);
+            if (murcielagos) murcielagos.Tick(dt, pies, EnVagoneta, vagoneta ? vagoneta.transform.position : pies, sfx);   // la vagoneta quieta no asusta a nadie
         }
 
         // ---------- admin ----------
+        public void AdminMurcielagos()
+        {
+            if (!murcielagos) return;
+            if (!EnCueva) { hud?.Toast("Los murciélagos están abajo, en la cueva. Bajá primero.", 4); return; }
+            murcielagos.Espantar();
+            ToggleAdmin();
+        }
+
         public void AdminVagoneta()
         {
             if (!vagoneta || !vagoneta.Lista || !EnCueva) { hud?.Toast("La vagoneta está abajo, en la cueva. Bajá primero.", 4); return; }

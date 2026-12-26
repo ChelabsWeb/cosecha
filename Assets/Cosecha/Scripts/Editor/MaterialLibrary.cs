@@ -102,6 +102,12 @@ namespace Cosecha.EditorTools
             ["M_Glow_Naranja"] = new Spec { color = "#ffc45a", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#b07824", shadow = "#ffc45a" },
             ["M_Glow_Violeta"] = new Spec { color = "#b06aff", rim = 0.6f, noise = 0, vc = 0.35f, emission = "#7438c4", shadow = "#b06aff" },
             ["M_Glow_Blanco"] = new Spec { color = "#fff8e6", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#8c877a", shadow = "#fff8e6" },
+            // --- línea cueva (vuelta 2): lo que brilla del kit de la cueva (cueva_kit.py), el murciélago y la gota
+            ["M_Glow_Rosa"] = new Spec { color = "#ff7cc4", rim = 0.6f, noise = 0, vc = 0.35f, emission = "#b8366f", shadow = "#ff7cc4" },
+            ["M_Glow_Celeste"] = new Spec { color = "#6fdcff", rim = 0.7f, noise = 0, vc = 0.35f, emission = "#2f96c8", shadow = "#6fdcff" },
+            ["M_Glow_Ambar"] = new Spec { color = "#ffc070", rim = 0.3f, noise = 0, vc = 0.35f, emission = "#e09038", shadow = "#ffc070" },
+            ["M_Murcielago"] = new Spec { color = "#ffffff", rim = 0.7f, noise = 0, twoSided = true, shadow = "#3f3856", emission = "#1c1626" },   // algo de luz propia: en la galería de los hongos, oscuro contra oscuro no se veían
+            ["M_Gota"] = new Spec { color = "#cfeaff", rim = 0.8f, noise = 0, spec = 1f, smooth = 0.9f, emission = "#3f6a86", shadow = "#9cc8e8" },
             ["M_DronCasco"] = new Spec { color = "#ffffff", spec = 0.8f, smooth = 0.78f, rim = 0.5f, noise = 0 },
             ["M_DronLuz"] = new Spec { color = "#ffffff", rim = 0.2f, noise = 0, emission = "#6a6a6a" },
             ["M_DronCable"] = new Spec { color = "#2a2a2e", rim = 0f, noise = 0 },

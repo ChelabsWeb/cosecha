@@ -56,6 +56,7 @@ namespace Cosecha.EditorTools
             BuildGaleria(game, field);   // línea cueva: faroles, razas de cueva, vía y geodas (SceneBuilder.Galeria.cs)
             game.rancho = BuildRancho(game.cueva);
             game.hongos = BuildHongos(game.cueva, game);   // línea hongos (SceneBuilder.Hongos.cs)
+            BuildDecorado(game);   // línea cueva: el kit, el piso, las goteras y los murciélagos (SceneBuilder.Decorado.cs)
             game.vehiculos = BuildVehiculos(hopper);
             game.cuerpo = BuildCuerpo();
 

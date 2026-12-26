@@ -24,10 +24,11 @@ namespace Cosecha
             Debug.Log($"[Cosecha] AutoShot recorrido: {nombre}: {n / t:0} cuadros por segundo (el peor cuadro, {peor * 1000:0} ms)");
         }
 
-        void Resumen(string que, int desde)
+        void Resumen(string que, int desde, int hasta = -1)
         {
             float min = float.MaxValue, suma = 0; int n = 0; string donde = "";
-            for (int i = desde; i < medidas.Count; i++) { var m = medidas[i]; suma += m.fps; n++; if (m.fps < min) { min = m.fps; donde = m.que; } }
+            if (hasta < 0) hasta = medidas.Count;
+            for (int i = desde; i < hasta; i++) { var m = medidas[i]; suma += m.fps; n++; if (m.fps < min) { min = m.fps; donde = m.que; } }
             if (n > 0) Debug.Log($"[Cosecha] AutoShot recorrido: {que}: promedio {suma / n:0} cuadros por segundo en {n} paradas, la peor {min:0} ({donde})");
         }
 
@@ -102,6 +103,20 @@ namespace Cosecha
             g.SetTercera(false);
             yield return new WaitForSeconds(0.6f);
             Resumen("las macetas", 0);
+            // los lugares nuevos del vestido (vuelta 2): aparte, para que el promedio de arriba se pueda comparar con el de antes
+            int nuevasM = medidas.Count;
+            Vector3 M(float x, float z, float alto = 0) => PieC(g, c0 + new Vector3(x, 0, z)) + Vector3.up * alto;
+            yield return Parada(g, "m14_paso_apuntalado", M(0.3f, 1.6f), M(0.3f, 9.6f, 1.7f));
+            yield return Parada(g, "m15_rincon_de_cristales", M(13.6f, 13.0f), M(18.4f, 8.6f, 1.5f));
+            yield return Parada(g, "m16_desvio_viejo", M(-1.2f, 23.0f), M(-8.6f, 24.2f, 1.1f));
+            yield return Parada(g, "m17_gotera_grande", M(9.6f, 30.6f), M(9.2f, 36.0f, 1.3f));
+            yield return Parada(g, "m18_via_apuntalada", M(2.0f, 11.5f), M(9.0f, 10.4f, 1.8f));
+            yield return Parada(g, "m19_rincon_del_sudeste", M(1.0f, 29.5f), M(-3.2f, 34.0f, 1.6f));
+            yield return Parada(g, "m20_piso", M(7.5f, 15.4f, 0.6f), M(4.2f, 11.2f, 0f));
+            if (g.murcielagos) g.murcielagos.Espantar();
+            yield return Parada(g, "m21_murcielagos", M(7.5f, 17.0f), M(7.5f, 12.6f, 4.3f), 1.9f);
+            Resumen("los lugares nuevos de las macetas", nuevasM);
+            Debug.Log($"[Cosecha] AutoShot recorrido: adorno: {(g.goteras ? g.goteras.Cantidad : 0)} goteras (cayeron {(g.goteras ? g.goteras.Cayeron : 0)} gotas), {(g.murcielagos ? g.murcielagos.Cantidad : 0)} murciélagos ({(g.murcielagos ? g.murcielagos.Volando : 0)} volando)");
             int corte = medidas.Count;
 
             // ---------- la galería de los hongos ----------
@@ -127,6 +142,15 @@ namespace Cosecha
                 g.SetTercera(false);
                 yield return new WaitForSeconds(0.4f);
                 Resumen("los hongos", corte);
+                int nuevasH = medidas.Count;
+                yield return Parada(g, "h13_raices_del_pozo", H(1.5f, 9.5f), H(0, 4.5f, 4.6f));
+                yield return Parada(g, "h14_cristales_celestes", H(18.6f, 9.4f), H(23f, 10.8f, 1.6f));
+                yield return Parada(g, "h15_columnas", H(-3.6f, 9.4f), H(-8.6f, 12.2f, 1.8f));
+                yield return Parada(g, "h16_piso", H(3.25f, 9.0f, 0.6f), H(6f, 18f, 0f));
+                if (g.murcielagos) g.murcielagos.Espantar();
+                yield return Parada(g, "h17_murcielagos", H(3.6f, 12.0f), H(3.6f, 8.4f, 5.6f), 1.9f);
+                Resumen("los lugares nuevos de los hongos", nuevasH);
+                Debug.Log($"[Cosecha] AutoShot recorrido: adorno abajo del todo: cayeron {(g.goteras ? g.goteras.Cayeron : 0)} gotas, {(g.murcielagos ? g.murcielagos.Volando : 0)} murciélagos volando");
             }
         }
     }
