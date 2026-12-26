@@ -1367,9 +1367,10 @@ namespace Cosecha
             var c = new List<(Plant p, float a)>();
             foreach (var p in Cosechables) if (p.g >= 1 && p.res == null) { var (a, d) = PlantAng(p, camPos, fwd); if (d < R.R && a < R.Cone) c.Add((p, a)); }
             c.Sort((a, b) => a.a.CompareTo(b.a));
-            int take = T == ToolKind.Tijeras ? 1 : max;
+            bool abanico = T == ToolKind.Tijeras && S.Has(Economy.Guadana);   // la guadaña corta todo lo que entra en el abanico, como la aspiradora
+            int take = T == ToolKind.Tijeras && !abanico ? 1 : max;
             for (int i = 0; i < c.Count && i < take; i++) targets.Add(c[i].p);
-            if (T == ToolKind.Tijeras && targets.Count > 0 && max > 1)
+            if (T == ToolKind.Tijeras && !abanico && targets.Count > 0 && max > 1)
             {
                 var o = targets[0]; var pp = player.transform.position;
                 var near = Cosechables.FindAll(p => p != o && p.g >= 1 && p.res == null && Mathf.Sqrt((p.x - o.x) * (p.x - o.x) + (p.z - o.z) * (p.z - o.z)) < 1.75f);
@@ -1389,14 +1390,24 @@ namespace Cosecha
             // y el corte justo, que corta al soltar, dejaba todo en el piso)
             bool grab = true; bool aspi = Tool == ToolKind.Aspiradora; int mohosos = 0;
             cogollosCortados += y;
-            for (int s = 0; s < y; s++)
+            // En un corte de muchas plantas cada una larga menos objetos y cada uno lleva varios cogollos (Barrido.cs):
+            // el dorado sale siempre solo, y en un corte chico es un objeto por cogollo, como siempre.
+            int oro = p.gold ? 1 : 0, resto = y - oro;
+            int bultos = oro + Barrido.Bultos(resto, corteN, loose.Count);
+            for (int i = 0; i < bultos; i++)
             {
+                bool gold = p.gold && i == 0;
+                int cuantos = gold ? 1 : Barrido.Parte(resto, bultos - oro, i - oro);
+                int s = gold ? 0 : oro + Barrido.Desde(resto, bultos - oro, i - oro);
                 Vector3 sp = p.SlotPos(s);
-                bool gold = p.gold && s == 0;
                 Vector3 v = (nozzleWorld - sp).normalized * 3 + new Vector3(Random.Range(-0.6f, 0.6f), 2.2f, Random.Range(-0.6f, 0.6f));
                 var nb = Spawn(sp, v, gold, 1.6f, 0, grab, p.raza);
                 if (gold && p.arco) Arcoiris(nb);
-                if (!gold && (p.moho & (1 << Mathf.Min(s, 30))) != 0) { nb.nm = 1; Mohoso(nb); mohosos++; }
+                int conMoho = 0;
+                if (!gold) for (int k = s; k < s + cuantos; k++) if ((p.moho & (1 << Mathf.Min(k, 30))) != 0) conMoho++;
+                if (cuantos > 1) { nb.n = cuantos; nb.nm = conMoho; if (conMoho * 2 > cuantos) Mohoso(nb); if (nb.t) nb.t.localScale = nb.esc = nb.s0 * Barrido.Escala(cuantos); }
+                else if (conMoho > 0) { nb.nm = 1; Mohoso(nb); }
+                mohosos += conMoho;
             }
             if (p.gold) fx?.Burst(p.Top, 14, p.arco ? Fx.ArcoColors : Fx.GoldColors, 3);
             if (mohosos > 0)
@@ -1406,13 +1417,16 @@ namespace Cosecha
             }
             p.g = 0; p.res = null; p.tug = 0; p.gold = false; p.arco = false; p.moho = 0; S.cuts++;
             if (byPlayer && aspi) player.fovKick = 1;
-            fx?.Burst(p.Top, byPlayer ? 12 : 6, Fx.LeafColors, 2.4f);
+            fx?.Burst(p.Top, byPlayer && corteN <= Barrido.HojasHasta ? 12 : 6, Fx.LeafColors, 2.4f);   // en un corte grande, menos hojas por planta
         }
 
         void DoCut(bool justo)
         {
             var T = Tool; int n = targets.Count; var top = targets[0].Top;
+            corteN = n; int antes = cogollosCortados;
             foreach (var p in targets.ToArray()) PopPlant(p, true, justo ? 1 : 0);
+            corteN = 1;
+            AvisoBarrido(n, cogollosCortados - antes, top);   // Game.Chacra.cs
             targets.Clear(); prog = 0;
             if (T == ToolKind.Tijeras) { sfx?.Snip(); viewModel?.Snip(); }
             else sfx?.Pop();
@@ -1502,12 +1516,12 @@ namespace Cosecha
                 // un paquete que volvió al tanque: entra entero
                 b.dead = true;
                 S.bag += b.n; S.gold += b.ng; S.arco += b.na; S.moho += b.nm; Humedad.Acotar(S); for (int k = 0; k < b.n; k++) tank.Add(b.raza);
-                viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
+                viewModel?.TankFlash(); Trago();
                 return true;
             }
             if (lleno && !b.grab) return false;
             b.dead = true;
-            S.bag++; tank.Add(b.raza); viewModel?.TankFlash(); sfx?.Gulp((float)S.bag / Economy.Capacity(S));
+            S.bag++; tank.Add(b.raza); viewModel?.TankFlash(); Trago();
             if (b.gold)
             {
                 S.gold++; if (b.arco) S.arco++;

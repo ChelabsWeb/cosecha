@@ -1,0 +1,144 @@
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Cosecha.Tests
+{
+    // Línea chacra, tanda 2 (25/12/26): cosechar de a muchas.
+    public sealed class BarridoTests
+    {
+        [Test]
+        public void Un_corte_chico_larga_todos_los_cogollos_sueltos()
+        {
+            Assert.AreEqual(1, Barrido.Bultos(1, 1, 0));
+            Assert.AreEqual(4, Barrido.Bultos(4, 1, 0));
+            Assert.AreEqual(4, Barrido.Bultos(4, 8, 0));
+            Assert.AreEqual(4, Barrido.Bultos(4, Barrido.PorCorte / 4, 0), "justo lo que entra");
+            Assert.AreEqual(0, Barrido.Bultos(0, 3, 0));
+        }
+
+        [Test]
+        public void Un_corte_grande_junta_los_cogollos_en_menos_bultos()
+        {
+            int plantas = 40, y = 8;
+            int b = Barrido.Bultos(y, plantas, 0);
+            Assert.Less(b, y);
+            Assert.GreaterOrEqual(b, 1);
+            Assert.LessOrEqual(b * plantas, Barrido.PorCorte);
+        }
+
+        [Test]
+        public void Con_el_aire_lleno_cada_planta_larga_uno_solo()
+        {
+            Assert.AreEqual(1, Barrido.Bultos(5, 24, Barrido.Tope));
+            Assert.AreEqual(1, Barrido.Bultos(5, 24, Barrido.Tope + 50));
+            Assert.AreEqual(1, Barrido.Bultos(5, 24, Barrido.Tope - 10), "queda lugar para menos de uno por planta");
+        }
+
+        [Test]
+        public void Los_bultos_se_reparten_todos_los_cogollos()
+        {
+            for (int y = 1; y <= 12; y++)
+                for (int b = 1; b <= y; b++)
+                {
+                    int suma = 0, antes = int.MaxValue;
+                    for (int i = 0; i < b; i++)
+                    {
+                        int n = Barrido.Parte(y, b, i);
+                        Assert.GreaterOrEqual(n, 1);
+                        Assert.LessOrEqual(n, antes, "los primeros llevan el resto");
+                        Assert.AreEqual(suma, Barrido.Desde(y, b, i));
+                        suma += n; antes = n;
+                    }
+                    Assert.AreEqual(y, suma, $"{y} cogollos en {b} bultos");
+                }
+            Assert.AreEqual(0, Barrido.Parte(5, 2, 2));
+            Assert.AreEqual(0, Barrido.Parte(5, 2, -1));
+            Assert.AreEqual(0, Barrido.Parte(5, 0, 0));
+        }
+
+        [Test]
+        public void El_aviso_flotante_sale_con_cortes_de_varias_plantas()
+        {
+            Assert.IsFalse(Barrido.Avisa(1));
+            Assert.IsFalse(Barrido.Avisa(Barrido.Aviso - 1));
+            Assert.IsTrue(Barrido.Avisa(Barrido.Aviso));
+            Assert.Greater(Barrido.EntreTragos, 0);
+        }
+
+        [Test]
+        public void El_bulto_de_varios_cogollos_se_ve_mas_grande_sin_pasarse()
+        {
+            Assert.AreEqual(1f, Barrido.Escala(1));
+            Assert.AreEqual(1f, Barrido.Escala(0));
+            Assert.AreEqual(1.22f, Barrido.Escala(2), 1e-4f);
+            Assert.Greater(Barrido.Escala(4), Barrido.Escala(2));
+            Assert.AreEqual(Barrido.EscalaMax, Barrido.Escala(500));
+        }
+
+        // ---------- los escalones ----------
+        static GameState Con(params string[] cosas) { var s = new GameState(); foreach (var c in cosas) s.Give(c); return s; }
+
+        [Test]
+        public void Cada_escalon_de_herramienta_corta_mas_plantas_que_el_anterior()
+        {
+            var escalones = new[]
+            {
+                Con(), Con("tijeras"), Con("tijeras", "podar"), Con("tijeras", "podar", Economy.Guadana),
+                Con("tijeras", "aspi"), Con("tijeras", "aspi", "boq"), Con("tijeras", "aspi", "boq", "moto"), Con("tijeras", "aspi", "boq", "moto", Economy.Ciclon),
+            };
+            int antes = 0;
+            for (int i = 0; i < escalones.Length; i++)
+            {
+                var r = Economy.GetReach(escalones[i]);
+                if (i != 4) Assert.Greater(r.N, antes, $"escalón {i}");   // la aspiradora recién arreglada corta menos que la guadaña, pero de lejos
+                antes = r.N;
+            }
+            Assert.AreEqual(1, Economy.GetReach(Con()).N);
+            Assert.GreaterOrEqual(Economy.GetReach(escalones[7]).N, Corrales.Plantas / 2, "el último escalón se lleva medio corral");
+            Assert.Greater(Economy.GetReach(escalones[4]).R, Economy.GetReach(escalones[3]).R);
+        }
+
+        [Test]
+        public void En_el_abanico_de_cada_escalon_entran_las_plantas_que_promete()
+        {
+            // con las plantas cada Paso metros, en un abanico de ángulo a y alcance r entran más o menos a × r² / Paso²
+            foreach (var s in new[] { Con("tijeras", "podar", Economy.Guadana), Con("tijeras", "aspi"), Con("tijeras", "aspi", "boq"), Con("tijeras", "aspi", "boq", "moto"), Con("tijeras", "aspi", "boq", "moto", Economy.Ciclon) })
+            {
+                var r = Economy.GetReach(s);
+                float entran = r.Cone * r.R * r.R / (Corrales.Paso * Corrales.Paso);
+                Assert.That(entran, Is.InRange(r.N * 0.75f, r.N * 1.5f), $"N {r.N}, alcance {r.R}, abanico {r.Cone}");
+            }
+        }
+
+        [Test]
+        public void La_guadana_y_el_ciclon_se_compran_despues_de_su_escalon_anterior()
+        {
+            var s = Con("tijeras"); s.money = 1e6f;
+            Assert.IsFalse(Economy.CanBuy(s, Economy.Guadana, out _, out string b1)); Assert.IsNotNull(b1);
+            s.Give("podar");
+            Assert.IsTrue(Economy.CanBuy(s, Economy.Guadana, out float c1, out _)); Assert.AreEqual(Economy.Tool(Economy.Guadana).Cost, c1);
+            var a = Con("tijeras", "aspi", "boq"); a.money = 1e7f;
+            Assert.IsFalse(Economy.CanBuy(a, Economy.Ciclon, out _, out string b2)); Assert.IsNotNull(b2);
+            a.Give("moto");
+            Assert.IsTrue(Economy.TryBuy(a, Economy.Ciclon));
+            CollectionAssert.Contains(Economy.HerrOrder, Economy.Guadana);
+            CollectionAssert.Contains(Economy.HerrOrder, Economy.Ciclon);
+        }
+
+        [Test]
+        public void El_tanque_y_el_canasto_crecen_con_los_corrales()
+        {
+            var t = Con("tijeras");
+            Assert.AreEqual(Economy.Canasto, Economy.Capacity(t));
+            t.Give("carret"); Assert.AreEqual(Economy.Carretilla, Economy.Capacity(t));
+            var a = Con("tijeras", "aspi");
+            Assert.AreEqual(Economy.TanqueBase, Economy.Capacity(a));
+            a.SetLv("moch", 8); a.Give("carre");
+            Assert.AreEqual((Economy.TanqueBase + 8 * Economy.TanquePaso) * 3, Economy.Capacity(a));
+            // el tanque del final aguanta varias aspiradas del último escalón con el rinde al tope
+            a.Give("boq"); a.Give("moto"); a.Give(Economy.Ciclon);
+            int porAspirada = Economy.GetReach(a).N * Economy.YieldP(Economy.Up("rinde").Max);
+            Assert.GreaterOrEqual(Economy.Capacity(a), 5 * porAspirada);
+        }
+    }
+}

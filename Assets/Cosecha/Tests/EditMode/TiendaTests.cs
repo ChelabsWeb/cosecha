@@ -115,7 +115,7 @@ namespace Cosecha.Tests
         [Test]
         public void Para_una_raza_el_Gordo_dice_su_nombre()
         {
-            var s = Nueva(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret");
+            var s = Nueva(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret"); s.Give(Economy.Guadana);
             s.SetLv("filo", 4); s.SetLv("zap", 5); s.SetLv("fert", 6); s.mayor = 4;
             // queda: aspiradora $300, corral 2 $100 → el corral
             Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo));
