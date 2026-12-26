@@ -1,6 +1,6 @@
 // Lo que se ve del caño de vacío (Cano.cs): una boca con embudo al lado de cada corral abierto, el caño que sube por su
 // poste y cruza al medio del camino, el tronco colgado de los arcos y la bajada con la campana de goma sobre la tolva del club.
-// Cuando le entra un tiro, el embudo se aplasta y un bulto viaja por adentro del caño hasta la tolva, que lo acusa.
+// Cuando le entra un tiro, el pistaccio de la boca lo traga y un bulto viaja por adentro del caño hasta la tolva, que lo acusa.
 // Se arma en tiempo de juego con los modelos de cano_dron.py; el caño es una malla hecha acá (Tubo.Malla).
 using System;
 using System.Collections.Generic;
@@ -14,8 +14,9 @@ namespace Cosecha
         public Material material;                 // M_Cano: el galvanizado (el caño de acá y el bulto)
         public GameObject bultoMolde;             // una esfera apagada: de ahí salen los bultos
         public float escala = 1f;
+        public GameObject pistaMolde;             // un pistaccio chico apagado, con su repisa (SceneBuilder.Pistaccio.cs)
 
-        sealed class Boca { public Transform t, salida; public TolvaGolpe golpe; public float pop = 1; }
+        sealed class Boca { public Transform t, salida; public PistaccioVista pista; public float pop = 1; }
         sealed class Bulto { public Transform t; public List<Vector3> ruta; public float s, largo, k; public int n, boca; }
 
         Boca[] bocas;
@@ -31,6 +32,7 @@ namespace Cosecha
 
         public IReadOnlyList<Vector3> Bocas { get { Armar(); return bocaPos; } }
         public Vector3 PicoPos => pico ? pico.position + Vector3.down * 0.43f * escala : tolva + Vector3.up * 0.5f;
+        public PistaccioVista Pista(int c) => bocas != null && c >= 0 && c < bocas.Length ? bocas[c].pista : null;
         public int Viajando => bultos.Count;
         public Vector3 BultoPos => bultos.Count > 0 && bultos[0].t ? bultos[0].t.position : Vector3.zero;
 
@@ -63,7 +65,15 @@ namespace Cosecha
                     b.salida = PlantField.FindDeep(m.transform, "Salida");
                     var boca = PlantField.FindDeep(m.transform, "Boca");
                     var emb = PlantField.FindDeep(m.transform, "Embudo");
-                    if (emb) b.golpe = TolvaGolpe.Envolver(emb, emb.position, root);
+                    // en vez del embudo, un pistaccio chico en su repisa: le tirás en la boca y el caño chupa por abajo
+                    if (pistaMolde)
+                    {
+                        if (emb) emb.gameObject.SetActive(false);
+                        var frenteQ = Quaternion.LookRotation(quiero, Vector3.up);
+                        var go = Instantiate(pistaMolde, root); go.name = "Pistaccio" + c; go.SetActive(true);
+                        go.transform.SetPositionAndRotation(root.position + (Vector3.up * Pistaccio.RepisaCano - quiero * Pistaccio.Retira * Pistaccio.EscalaCano) * escala, frenteQ);
+                        b.pista = go.GetComponent<PistaccioVista>(); b.pista.Armar();   // ahora: con el saltito de aparecer la escala no sirve para medir
+                    }
                     bocaPos[c] = boca ? boca.position : root.position + Vector3.up * 1.36f * escala;
                     salidaPos[c] = b.salida ? b.salida.position : bocaPos[c] + new Vector3(0, 1.94f, 0.6f) * escala;
                     var col = root.gameObject.AddComponent<BoxCollider>();
@@ -170,11 +180,10 @@ namespace Cosecha
             return go;
         }
 
-        // Un tiro entró por la boca del corral c: el embudo lo acusa y sale un bulto por el caño.
+        // Un tiro entró por la boca del corral c: sale un bulto (al pistaccio lo hace tragar Game) por el caño.
         public void Chupar(int c, int n)
         {
             if (bocas == null || c < 0 || c >= bocas.Length) return;
-            bocas[c].golpe?.Golpe(Tiro.Fuerza(n) * 0.8f);
             if (rutas[c] == null) return;
             // los tiros seguidos viajan en el mismo bulto, que engorda
             if (Time.time - ultimoTiro[c] < Cano.Pegados)

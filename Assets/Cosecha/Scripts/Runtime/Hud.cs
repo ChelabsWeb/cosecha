@@ -598,7 +598,7 @@ namespace Cosecha
             promptBox.Add(card);
         }
 
-        // Al lado de la tolva rota del fondo: la misma tarjeta del cartel, con lo que cuesta arreglarla.
+        // Al lado del pistaccio dormido del fondo: la misma tarjeta del cartel, con lo que cuesta despertarlo.
         void TolvaRotaPrompt()
         {
             var S = g.S; float cost = Tolvas.Costo; bool falta = S.money < cost;
@@ -609,8 +609,8 @@ namespace Cosecha
             var card = new VisualElement(); card.AddToClassList("cartel"); card.pickingMode = PickingMode.Ignore;
             var tx = new VisualElement(); tx.AddToClassList("cartel-txt"); tx.pickingMode = PickingMode.Ignore; card.Add(tx);
             tx.style.marginLeft = 12;
-            tx.Add(L("cartel-nombre", "Tolva rota"));
-            tx.Add(L("cartel-sub", "Arreglala y descargá acá"));
+            tx.Add(L("cartel-nombre", "Pistaccio dormido"));
+            tx.Add(L("cartel-sub", "Despertalo y descargá acá"));
             if (falta) tx.Add(L("cartel-need", need));
             var precio = L("cartel-precio", Economy.Money(cost)); precio.EnableInClassList("is-short", falta); card.Add(precio);
             card.Add(Key(Teclas.Usar));
@@ -1072,7 +1072,7 @@ namespace Cosecha
             else if (g.NearTolvaRota) TolvaRotaPrompt();
             else if (g.ConManguera) SetPrompt(Teclas.Mano, g.regando ? "Guardar la manguera" : $"{Teclas.Cosechar} riega · {Teclas.Mano} guarda la manguera");
             else if (g.ConGomera) SetPrompt(Teclas.Mano, g.Tension > 0 ? "Soltá para tirar" : $"Mantené el clic para estirar · {Teclas.Mano} guarda la gomera");
-            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirá al caño" : "Tirá a la tolva");
+            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirale: va por el caño" : "Tirale a Pistaccio");
             else SetPrompt("", "");
             // el subtítulo del Gordo va arriba de la indicación: la tarjeta del cartel llega a tener tres renglones
             float ph = promptBox.childCount > 0 ? promptBox.resolvedStyle.height : 0;

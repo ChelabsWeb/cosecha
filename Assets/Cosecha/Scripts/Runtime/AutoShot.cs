@@ -1209,7 +1209,7 @@ namespace Cosecha
             g.S.money = 1200;
             Mirar(suelo + new Vector3(0.5f, 0, -2.2f), suelo + Vector3.up * 0.6f, -0.28f);
             yield return new WaitForSeconds(0.6f); yield return Shot("tv_2_rota_te_faltan");
-            g.S.money = 6400;
+            g.S.money = Tolvas.Costo + 400;
             yield return new WaitForSeconds(0.4f); yield return Shot("tv_3_rota_alcanza");
             bool ok = g.Buy(Tolvas.Item);
             yield return new WaitForSeconds(0.1f); yield return Shot("tv_4_arreglando");

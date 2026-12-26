@@ -89,7 +89,7 @@ namespace Cosecha
             ops = Tarjeta(Columna(opPaneles[OpSonido], "Volumen")); ops.AddToClassList("opciones--parejas");   // los tres rieles arrancan en la misma línea
             dzGeneral = Deslizador(ops, "General", "Todo lo que suena", 0, 1, Ajustes.VolPaso, () => Opciones.Actual.volGeneral, v => Opciones.Actual.volGeneral = v, Ajustes.Pct);
             dzMusica = Deslizador(ops, "Música", "Los temas de fondo", 0, 1, Ajustes.VolPaso, () => Opciones.Actual.volMusica, v => Opciones.Actual.volMusica = v, Ajustes.Pct);
-            dzEfectos = Deslizador(ops, "Efectos", "La aspiradora, la tolva, los avisos", 0, 1, Ajustes.VolPaso, () => Opciones.Actual.volEfectos, v => Opciones.Actual.volEfectos = v, Ajustes.Pct);
+            dzEfectos = Deslizador(ops, "Efectos", "La aspiradora, Pistaccio, los avisos", 0, 1, Ajustes.VolPaso, () => Opciones.Actual.volEfectos, v => Opciones.Actual.volEfectos = v, Ajustes.Pct);
             Columna(opPaneles[OpSonido], null);   // la mitad derecha queda libre: los deslizadores no se estiran de punta a punta
 
             // Pantalla

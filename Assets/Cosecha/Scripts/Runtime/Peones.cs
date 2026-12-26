@@ -49,7 +49,7 @@ namespace Cosecha
             new Aspecto("Leo Pepsi", "Pepsi", "Junta el canasto, lo apoya en el pasto y la mete de tiro libre, con comba.", Golpe.TiroLibre, Sombrero.Gorra, false, H("#bfe2f7"), H("#1d2230"), H("#f0ecdc")),
             new Aspecto("Diego Porlán", "Porlan", "Le pega de media distancia, con la que tenga más cerca. En el aire la pelota se mueve.", Golpe.Bombazo, Sombrero.Boina, true, H("#6db8ea"), H("#4a6a9a"), H("#d8c08a")),
             new Aspecto("Edinson Canabbani", "Canabbani", "No la deja picar: tira el canasto para arriba y le pega de volea.", Golpe.Volea, Sombrero.Paja, false, H("#6db8ea"), H("#3a5a7a"), H("#e8dcc0")),
-            new Aspecto("Lebrote James", "Lebrote", "No tira de lejos: llega a la tolva y la vuelca de volcada.", Golpe.Volcada, Sombrero.Gorra, true, H("#f5b82e"), H("#6a5a48"), H("#f2c230")),
+            new Aspecto("Lebrote James", "Lebrote", "No tira de lejos: llega hasta la boca y la vuelca de volcada.", Golpe.Volcada, Sombrero.Gorra, true, H("#f5b82e"), H("#6a5a48"), H("#f2c230")),
             new Aspecto("Usain Bong", "Bong", "El más rápido de la chacra. Vuelca, hace la pose y se sienta.", Golpe.Pique, Sombrero.Paja, false, H("#1f8a4c"), H("#3a3a42"), H("#f2d24a"), paso: 1.4f),
             new Aspecto("Novak Porrovic", "Porrovic", "Saca desde el fondo de la chacra. Si no es ace, es doble falta.", Golpe.Saque, Sombrero.Ninguno, false, H("#d9814e"), H("#f2f0ea"), H("#2a3a6a")),
         };

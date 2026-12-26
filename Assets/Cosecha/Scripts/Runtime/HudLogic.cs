@@ -121,7 +121,7 @@ namespace Cosecha
         public static string GordoFrase(string recienComprado, int bag, int cap, float money, string proximo, float proximoCosto, string donde, bool esAspi = false)
         {
             if (recienComprado != null) return $"¿{recienComprado}? Buena compra. Ahora a laburar, nene.";
-            if (bag >= cap) return "Tenés el tanque lleno. Primero vaciá eso en la tolva.";
+            if (bag >= cap) return "Tenés el tanque lleno. Primero dáselo a Pistaccio.";
             if (proximo == null) return "Ya no te queda nada por comprar. Ahora, a pagar la deuda.";
             if (esAspi)
                 return money >= proximoCosto ? $"Con {Economy.Money(money)} te arreglo la aspiradora. {donde}"

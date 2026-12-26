@@ -65,7 +65,7 @@ namespace Cosecha
             new ToolItem { Key = "justo", Name = "Corte justo", Cost = 60, Desc = "Soltá en la zona blanca del anillo: un cogollo extra por planta", Stage = TA },
             new ToolItem { Key = "carret", Name = "Carretilla", Cost = 180, Desc = $"El canasto pasa de {Canasto} a {Carretilla} cogollos", Stage = T },
             // No va en el mostrador: está rota en un banco al costado del club y se arregla ahí con E (AspiRota.cs).
-            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 750, Desc = $"Aspira {AlcAspi.N} plantas a distancia · tanque de {TanqueBase} · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
+            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 750, Desc = $"Aspira {AlcAspi.N} plantas a distancia · tanque de {TanqueBase} · le tira la carga a Pistaccio", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
             new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 300, Desc = $"Aspira {AlcBoq.N} plantas a la vez", Stage = A },
             new ToolItem { Key = "carre", Name = "Tanque grande", Cost = 5000, Desc = "Capacidad del tanque ×3", Stage = A },
             new ToolItem { Key = "moto", Name = "Turbina", Cost = 12000, Desc = $"Aspira {AlcMoto.N} plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
@@ -73,15 +73,15 @@ namespace Cosecha
             new ToolItem { Key = Salto.Item, Name = "Zapatillas con resorte", Cost = 1200, Desc = "Con Espacio saltás las vallas de los corrales y caés con envión", Req = s => s.Lv("zap") > 0, ReqText = "Primero comprá unas Zapatillas" },
             new ToolItem { Key = Dron.Item, Name = "Dron", Cost = 30000, Desc = "Duplica el ritmo de los empleados y junta lo que quedó tirado en el pasto", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
             // Aparece en el mostrador cuando abrís Cof Cof Frutilla (Cano.cs).
-            new ToolItem { Key = Cano.Item, Name = "Caño de vacío", Cost = Cano.Costo, Desc = "Una boca al lado de cada corral: le tirás ahí y el caño lo lleva a la tolva", Req = Cano.Vende, ReqText = "Primero abrí el corral de Cof Cof Frutilla" },
-            // No va en el mostrador: se paga con E al lado de la tolva rota (Tolvas.cs).
+            new ToolItem { Key = Cano.Item, Name = "Caño de vacío", Cost = Cano.Costo, Desc = "Un pistaccio al lado de cada corral: le tirás ahí y el caño lo lleva al club", Req = Cano.Vende, ReqText = "Primero abrí el corral de Cof Cof Frutilla" },
+            // No va en el mostrador: se paga con E al lado del pistaccio dormido (Tolvas.cs).
             // No va en el mostrador: cuelga de una canilla al lado del corral 1 y se compra ahí con E (Riego.cs).
             new ToolItem { Key = Riego.Item, Name = "Manguera", Cost = Riego.Costo, Desc = $"Con la tecla 2 regás: lo mojado rebrota al doble por {Riego.DuraTexto}", Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
             // Aparece en el mostrador cuando abrís Mandarina, que es cuando bajan las cotorras (Cotorras.cs).
             new ToolItem { Key = Cotorras.Gomera, Name = "Gomera", Cost = Cotorras.CostoGomera, Desc = "Con la tecla 3 tirás piedras: espantás las cotorras y la que cobra suelta una pluma", Req = Cotorras.Activas, ReqText = "Primero abrí el corral de Mandarina" },
             // Aparece en el mostrador cuando ya tenés la gomera.
             new ToolItem { Key = AutoGomera.Item, Name = "Gomera automática", Cost = AutoGomera.Costo, Desc = "Una gomera en un poste, entre los corrales: cuando bajan las cotorras les tira sola. Las plumas las juntás vos", Req = Cotorras.TieneGomera, ReqText = "Primero comprá la Gomera" },
-            new ToolItem { Key = Tolvas.Item, Name = "Arreglar la tolva del fondo", Cost = Tolvas.Costo, Desc = "Una segunda tolva al final del camino, al lado de los corrales del fondo" },
+            new ToolItem { Key = Tolvas.Item, Name = "Despertar al pistaccio del fondo", Cost = Tolvas.Costo, Desc = "Otra boca para descargar al final del camino, al lado de los corrales del fondo" },
             // Línea movil (Vehiculos.cs, PROGRESION.md tanda 2): quedan estacionados al costado del club y se manejan con E.
             new ToolItem { Key = Vehiculos.Bici, Name = "Bicicleta", Cost = Vehiculos.CostoBici, Desc = Vehiculos.DescBici, Stage = A, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
             new ToolItem { Key = Vehiculos.Cuatri, Name = "Cuatriciclo", Cost = Vehiculos.CostoCuatri, Desc = Vehiculos.DescCuatri, Stage = A, Req = s => s.Has(Vehiculos.Bici), ReqText = "Primero comprá la Bicicleta" },

@@ -1,5 +1,5 @@
 // Línea mascota: las capturas de Pistaccio (Pistaccio.cs, PistaccioVista.cs).
-// Con -autoshot-pistaccio C:/carpeta lo muestra en su posadero de la tolva del club: desde el camino, desde el mostrador
+// Con -autoshot-pistaccio C:/carpeta lo muestra en su cajón al lado del club: desde el camino, desde el mostrador
 // y de cerca desde la altura del jugador; cada reacción (habla, contento, susto, dormido) de cerca; los disparadores de
 // verdad (una carga tirada a la tolva, las cotorras, la bocina, el saludo al volver, dormirse y despertarse); en tercera
 // persona al lado del rastafari; la tarjeta del panel de admin; y lo que cuesta en cuadros por segundo.
@@ -39,10 +39,10 @@ namespace Cosecha
                 pl.Teleport(desde, Mathf.Atan2(d.x, d.z), Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude));
             }
             float fov = pl.baseFov;
-            void Zoom(bool si) { pl.baseFov = si ? 26f : fov; if (g.viewModel) g.viewModel.gameObject.SetActive(!si); }
-            Vector3 el = pv.Pos, cara = el + Vector3.up * 0.26f;
+            void Zoom(bool si) { pl.baseFov = si ? 40f : fov; if (g.viewModel) g.viewModel.gameObject.SetActive(!si); }
+            Vector3 el = pv.Pos, cara = el + Vector3.up * Pistaccio.AltoOjos * Pistaccio.EscalaGrande;
             string Estado() => $"{g.Pista.reaccion} (t {g.Pista.t:0.00}, fuerza {g.Pista.fuerza:0.00}) · cerca={g.Pista.cerca} · girado {pv.Giro:0}° · boca {pv.Pose.boca:0.0}° · párpado {pv.Pose.parpado:0}° · inclina {pv.Pose.inclina:0.0}° · salta {pv.Pose.sube * 100:0.0} cm";
-            Debug.Log($"[Cosecha] autoshot-pistaccio: armado={pv.Armado} en {el:F2}; la boca de la tolva en {g.HopperPos:F2}; ojos del jugador a {pl.eyeHeight:0.00} m, los de él a {el.y + 0.27f:0.00} m");
+            Debug.Log($"[Cosecha] autoshot-pistaccio: armado={pv.Armado} en {el:F2}; la boca de la tolva en {g.HopperPos:F2}; ojos del jugador a {pl.eyeHeight:0.00} m, los de él a {cara.y:0.00} m");
 
             // 1) desde el camino, llegando al club: todavía no te tiene cerca
             Mirar(Piso(new Vector3(0.4f, 0, -0.6f)), cara);
@@ -58,10 +58,10 @@ namespace Cosecha
             Debug.Log($"[Cosecha] autoshot-pistaccio: después del saludo · {Estado()}");
 
             // 3) de cerca, desde la altura del jugador, parado frente a la tolva (donde se tira la carga)
-            Vector3 frente = Piso(new Vector3(el.x - 0.5f, 0, el.z + 2.6f));
+            Vector3 frente = Piso(new Vector3(el.x - 0.4f, 0, el.z + 3.6f));
             Mirar(frente, cara);
             yield return new WaitForSeconds(1.6f); yield return Shot("pi_04_frente_a_la_tolva");
-            Vector3 costado = Piso(new Vector3(el.x + 1.9f, 0, el.z + 1.5f));
+            Vector3 costado = Piso(new Vector3(el.x + 2.6f, 0, el.z + 2.0f));
             Mirar(costado, cara);
             yield return new WaitForSeconds(1.4f); yield return Shot("pi_05_del_otro_costado");
             Debug.Log($"[Cosecha] autoshot-pistaccio: del costado de los vehículos, tiene que haber girado a su derecha · {Estado()}");
@@ -124,10 +124,15 @@ namespace Cosecha
             g.AdminTanque();
             yield return new WaitForSeconds(0.5f);
             int veces = g.Pista.veces, vendidos = g.S.sold; float mayor = 0;
+            Debug.Log($"[Cosecha] autoshot-pistaccio: con carga al lado abre la boca: {pv.Come.abre:0.00} (tiene que dar 1), es la tuya={g.PistaTuya == pv}");
+            yield return Shot("pi_17b_espera_con_la_boca_abierta");
             g.forzarTiro = true;
-            for (int i = 0; i < 14; i++) { yield return new WaitForSeconds(0.12f); if (g.Pista.reaccion == Reaccion.Contento) mayor = Mathf.Max(mayor, g.Pista.fuerza); if (i == 8) yield return Shot("pi_18_tirando_la_carga"); }
+            for (int i = 0; i < 14; i++) { yield return new WaitForSeconds(0.12f); if (i == 4) yield return Shot("pi_18_tirando_la_carga"); if (i == 8) yield return Shot("pi_18b_tragando"); }
             g.forzarTiro = false;
-            yield return new WaitForSeconds(0.35f); yield return Shot("pi_19_festeja_la_carga");
+            for (float t = 0; t < 5f && pv.Come.mastica <= 0; t += Time.deltaTime) yield return null;
+            yield return new WaitForSeconds(0.3f); mayor = g.Pista.fuerza; yield return Shot("pi_19_mastica_y_festeja");
+            if (pv.Come.mastica <= 0 || g.Pista.reaccion != Reaccion.Contento) Debug.LogWarning($"[Cosecha] RECORRIDO ROTO: después de comer no mastica ({pv.Come.mastica:0.00}) o no festeja ({g.Pista.reaccion})");
+            yield return new WaitForSeconds(0.25f); yield return Shot("pi_19b_masticando");
             Debug.Log($"[Cosecha] autoshot-pistaccio: tirando el tanque entraron {g.S.sold - vendidos} cogollos; festejos arrancados {g.Pista.veces - veces}, fuerza más alta {mayor:0.00} · {Estado()}");
             yield return new WaitForSeconds(3.0f);
 
@@ -157,8 +162,8 @@ namespace Cosecha
 
             // 9) en tercera persona, al lado del rastafari
             g.SetTercera(true);
-            Vector3 alLado = Piso(new Vector3(el.x - 1.25f, 0, el.z + 1.15f));
-            pl.Teleport(alLado, Mathf.Atan2(el.x - alLado.x + 0.9f, el.z - alLado.z - 1.2f), -0.12f);
+            Vector3 alLado = Piso(new Vector3(el.x - 1.5f, 0, el.z + 2.0f));
+            pl.Teleport(alLado, Mathf.Atan2(el.x - alLado.x, el.z - alLado.z), -0.12f);
             yield return new WaitForSeconds(1.6f); yield return Shot("pi_22_tercera_con_el_rasta");
             Debug.Log($"[Cosecha] autoshot-pistaccio: tercera persona, cuerpo a la vista={(g.cuerpo ? g.cuerpo.Visible : false)}, cámara a {pl.LargoCamara:0.00} m · {Estado()}");
             g.PistaccioForzar(Reaccion.Contento, 0.8f);
@@ -169,6 +174,46 @@ namespace Cosecha
             yield return new WaitForSeconds(1.0f); yield return Shot("pi_24_tercera_de_frente");
             g.SetTercera(false);
             yield return new WaitForSeconds(0.6f);
+
+            // 9b) el del fondo: dormido, despertándose y comiendo; y uno del caño
+            var fo = g.tolvaFondo ? g.tolvaFondo.vista : null;
+            if (fo)
+            {
+                g.S.tools.Remove(Tolvas.Item); g.tolvaFondo.Sync(g.S, false); g.S.bag = 0;
+                Vector3 fp = fo.Pos, fcara = fp + Vector3.up * Pistaccio.AltoOjos * Pistaccio.EscalaGrande;
+                Mirar(Piso(fp + new Vector3(0.7f, 0, -3.2f)), fcara);
+                yield return new WaitForSeconds(3.2f); yield return Shot("pi_30_fondo_dormido");
+                Debug.Log($"[Cosecha] autoshot-pistaccio: el del fondo, sin despertar: {fo.Estado.reaccion} (tiene que dormir con vos al lado), se puede despertar={g.NearTolvaRota}");
+                Mirar(Piso(fp + new Vector3(0.3f, 0, -2.4f)), fcara);
+                g.S.money = Mathf.Max(g.S.money, Tolvas.Costo * 2);
+                yield return new WaitForSeconds(0.4f); yield return Shot("pi_31_fondo_cartel");
+                bool ok = g.Buy(Tolvas.Item);
+                yield return new WaitForSeconds(0.25f); yield return Shot("pi_32_fondo_se_despierta");
+                Debug.Log($"[Cosecha] autoshot-pistaccio: despertado={ok} · {fo.Estado.reaccion}");
+                yield return new WaitForSeconds(2.4f);
+                Mirar(Piso(fp + new Vector3(0.4f, 0, -2.3f)), fcara);   // más lejos, la boca del caño queda más cerca que él
+                g.AdminTanque();
+                yield return new WaitForSeconds(0.6f); yield return Shot("pi_33_fondo_boca_abierta");
+                g.S.bag = 0;
+            }
+            var pc = g.cano ? g.cano.Pista(0) : null;
+            if (pc && pc.gameObject.activeInHierarchy)
+            {
+                Vector3 cp = pc.Pos, ccara = cp + Vector3.up * Pistaccio.AltoOjos * Pistaccio.EscalaCano, fr = pc.transform.forward;
+                Vector3 lado = new Vector3(cp.x > 0 ? -1f : 1f, 0, 0);
+                Mirar(Piso(cp + fr * 2.3f + lado * 0.9f), ccara);
+                yield return new WaitForSeconds(1.0f); yield return Shot("pi_40_cano_quieto");
+                g.AdminTanque();
+                yield return new WaitForSeconds(0.7f); yield return Shot("pi_41_cano_boca_abierta");
+                int canos = g.S.canos; g.forzarTiro = true; yield return new WaitForSeconds(0.7f); yield return Shot("pi_42_cano_come"); g.forzarTiro = false;
+                yield return new WaitForSeconds(0.9f); yield return Shot("pi_43_cano_mastica");
+                Debug.Log($"[Cosecha] autoshot-pistaccio: caño, entraron {g.S.canos - canos} tiros · {pc.Estado.reaccion} mastica {pc.Come.mastica:0.00}");
+                if (g.S.canos == canos) Debug.LogWarning("[Cosecha] RECORRIDO ROTO: no le entró nada al pistaccio del caño");
+                g.S.bag = 0;
+                Mirar(Piso(new Vector3(0, 0, cp.z - 7f)), new Vector3(0, 1.4f, cp.z + 6f));
+                yield return new WaitForSeconds(0.5f); yield return Shot("pi_44_cano_camino");
+            }
+            else Debug.LogWarning("[Cosecha] RECORRIDO ROTO: no está el pistaccio del caño");
 
             // 10) cuánto cuesta: los cuadros por segundo mirándolo, con él y sin él
             Mirar(frente, cara);

@@ -30,6 +30,18 @@ namespace Cosecha
             PlayVol(Tone(PistaSube[n - 1] * 2, 0.3f, Wave.Sine, 0.05f), vol, n * 0.085f);
         }
 
+        // Masticando: un crujido sordo por mordida, cada una más bajita que la anterior.
+        public void PistaMastica(float vol, float dura)
+        {
+            int n = Mathf.Clamp(Mathf.RoundToInt(dura * 3.4f), 2, 7);
+            for (int i = 0; i < n; i++)
+            {
+                float v = vol * (1f - 0.1f * i), t = (i + 0.9f) / 3.4f;
+                PlayVol(Hiss(1500 + 250 * (i % 2), 0.05f, 0.07f), v, t);
+                PlayVol(Tone(190 - 12 * i, 0.07f, Wave.Triangle, 0.1f, 120), v, t);
+            }
+        }
+
         // El susto: un chillido que sube de golpe.
         public void PistaSusto(float vol)
         {

@@ -42,7 +42,7 @@ namespace Cosecha
             ["lleno"] = new[]
             {
                 "Tenés la bolsa llena, genio. Vení a vender.",
-                "Eso no entra más. ¡A la tolva, nene!",
+                "Eso no entra más. ¡Al pistaccio, nene!",
                 "¿Vas a pasear con eso todo el día? Vení a vender.",
             },
             ["venta"] = new[]
@@ -94,7 +94,7 @@ namespace Cosecha
             ["curri"] = new[]
             {
                 "¿Ese no jugaba en la NBA? Bueno, ahora cosecha.",
-                "Si tira de tres, la tolva la pagás vos cuando la rompa.",
+                "Si tira de tres, el pistaccio lo pagás vos cuando lo rompa.",
                 "Cocina también, dice. No le creo nada.",
             },
             ["compra"] = new[]

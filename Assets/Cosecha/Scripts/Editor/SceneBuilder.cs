@@ -641,41 +641,28 @@ namespace Cosecha.EditorTools
             if (!hopper)
             {
                 hopper = new GameObject("HopperMouth").transform; hopper.SetParent(root, false); hopper.localPosition = new Vector3(4.4f, 1.4f, 1.5f);
-                var h = GameObject.CreatePrimitive(PrimitiveType.Cylinder); h.name = "Tolva"; Object.DestroyImmediate(h.GetComponent<Collider>());
-                h.transform.SetParent(root, false); h.transform.localPosition = new Vector3(4.4f, 0.7f, 1.5f); h.transform.localScale = new Vector3(1.3f, 0.7f, 1.3f);
-                h.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("M_Metal");
             }
-            else Box(root, "ColTolva", root.InverseTransformPoint(hopper.position) + Vector3.down * 0.75f, new Vector3(1.2f, 1.3f, 1.2f));
+            else
+            {
+                // en el lugar de la tolva va Pistaccio en su cajón (SceneBuilder.Pistaccio.cs), con su propio choque
+                var tolva = PlantField.FindDeep(club.transform, "Hopper");
+                if (tolva && tolva != hopper) tolva.gameObject.SetActive(false); else Debug.LogWarning("[Cosecha] No se encontró la malla de la tolva del club");
+            }
             shopSpot = club ? PlantField.FindDeep(club.transform, "ShopSpot") : null;
             if (!shopSpot) { shopSpot = new GameObject("ShopSpot").transform; shopSpot.SetParent(root, false); shopSpot.localPosition = new Vector3(0, 0, 2.6f); }
             cashierSpot = club ? PlantField.FindDeep(club.transform, "CashierSpot") : null;
             return root.gameObject;
         }
 
-        // La tolva del fondo (TolvaRota.fbx): al final del camino, con el frente mirando al club. Trae la rota y la arreglada.
+        // El pistaccio del fondo: al final del camino, mirando al club. Duerme hasta que lo despertás (Tolvas.cs).
         static TolvaFondo BuildTolvaFondo()
         {
-            var f = Tolvas.Fondo;
+            var f = Tolvas.Fondo; float piso = GroundShape.Height(f.x, f.y);
             var root = new GameObject("TolvaFondo").transform;
-            root.position = new Vector3(f.x, GroundShape.Height(f.x, f.y), f.y);
+            root.position = new Vector3(f.x, piso, f.y);
             var tf = root.gameObject.AddComponent<TolvaFondo>();
-            var pf = Prefab(Models + "TolvaRota.fbx", "M_Metal");
-            if (!pf) { Debug.LogWarning("[Cosecha] Falta TolvaRota.fbx"); return tf; }
-            var go = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
-            go.transform.localPosition = Vector3.zero;
-            var frente = PlantField.FindDeep(go.transform, "Frente");
-            if (frente)
-            {
-                Vector3 d = frente.position - root.position; d.y = 0;
-                go.transform.RotateAround(root.position, Vector3.up, Vector3.SignedAngle(d, Vector3.back, Vector3.up));
-            }
-            tf.rota = PlantField.FindDeep(go.transform, "Rota")?.gameObject;
-            tf.arreglada = PlantField.FindDeep(go.transform, "Arreglada")?.gameObject;
-            tf.boca = PlantField.FindDeep(go.transform, "HopperMouth");
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
-            Box(root, "ColTolvaFondo", new Vector3(0, 0.65f, 0), new Vector3(1.2f, 1.3f, 1.2f));
-            if (tf.arreglada) tf.arreglada.SetActive(false);
-            Debug.Log($"[Cosecha] Tolva del fondo en {root.position} · boca {(tf.boca ? tf.boca.position : Vector3.zero)}");
+            tf.boca = new GameObject("HopperMouth").transform; tf.boca.SetParent(root, false); tf.boca.localPosition = Vector3.up * 1.4f;
+            tf.vista = PistaGrande("PistaccioFondo", PistaLugar.Fondo, tf.boca.position, 180f, piso, PistaRopaFondo);
             return tf;
         }
 
@@ -912,6 +899,7 @@ namespace Cosecha.EditorTools
             b.GetComponent<Renderer>().sharedMaterial = vista.material;
             b.SetActive(false);
             vista.bultoMolde = b;
+            vista.pistaMolde = PistaCanoMolde(root.transform);
             return vista;
         }
 

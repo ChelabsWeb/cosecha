@@ -1,4 +1,5 @@
-// Pistaccio en la escena (Pistaccio.cs): el modelo de Pistaccio.fbx (mascota_v3.py) parado en su posadero. Son piezas
+// Un pistaccio en la escena (Pistaccio.cs y, lo que come, Comilon.cs): el del club, el del fondo o uno del caño. El
+// modelo es Pistaccio.fbx (mascota_v3.py). Son piezas
 // sueltas, sin esqueleto: cada una gira sobre su pivote, como los peones. Acá solo se aplica la pose que calcula
 // Pistaccio.Pose; el giro del cuerpo hacia el jugador y el pase entre una reacción y la otra.
 // Los ojos, los párpados y la hoja cuelgan de la cáscara de arriba: se mueven solos cuando abre la boca.
@@ -7,9 +8,12 @@ using UnityEngine;
 
 namespace Cosecha
 {
+    public enum PistaLugar { Club, Fondo, Cano }
+
     [DefaultExecutionOrder(90)]
     public sealed class PistaccioVista : MonoBehaviour
     {
+        public PistaLugar lugar;
         [Tooltip("La instancia de Pistaccio.fbx.")]
         public Transform modelo;
         [Tooltip("El «!» que le salta arriba con el susto.")]
@@ -23,17 +27,30 @@ namespace Cosecha
         Transform giro, cuerpo, arriba, abajo, fruto, hoja, ojoD, ojoI, parpadoD, parpadoI, pieD, pieI;
         Quaternion qArriba = Quaternion.identity, qArribaInv = Quaternion.identity, qAbajo, qFruto, qHoja, qParpadoD, qParpadoI, qPieD, qPieI;
         Vector3 pOjoD, pOjoI, sOjoD, sOjoI, pFruto, sFruto, ladoEnArriba, frutoAtras;
-        PistaPose pose, desde; int veces = -1; float mezcla = 99f, yaw, atento, agacha; bool armado, hayPose;
+        PistaPose pose, desde, vista; int veces = -1; float mezcla = 99f, yaw, atento, agacha; bool armado, hayPose;
+
+        PistaEstado propio = Pistaccio.Nuevo();
+        // El del club es la mascota: su estado lo lleva Game (Game.Pistaccio.cs). Los otros, el suyo.
+        public ref PistaEstado Estado { get { if (lugar == PistaLugar.Club && Game.I) return ref Game.I.Pista; return ref propio; } }
+        public Bocado Come;
+        [System.NonSerialized] public float viene = -9f;   // cuándo se vio por última vez algo volando hacia la boca
+        Resorte golpe; bool espera; Transform labios;
+
+        // Adentro de la boca, donde termina lo que traga: sigue al cuerpo cuando gira y se inclina.
+        public Vector3 Garganta => labios && arriba ? Vector3.Lerp(labios.position, arriba.position, 0.3f) : transform.position + Vector3.up * Pistaccio.AltoBoca * transform.lossyScale.y;
+
+        // Le entró un bocado: lo sacude, y si es tuyo lo cuenta para festejar cuando termine.
+        public void Traga(int n, bool tuyo) { Comilon.Come(ref Come, n, tuyo); golpe.Golpe(Tiro.Fuerza(n) * 0.8f); }
 
         public Vector3 Pos => transform.position;
         public Vector3 Cabeza => transform.position + Vector3.up * AltoCabeza * transform.lossyScale.y;
         public float Giro => yaw;                    // grados que está girado desde su frente
-        public PistaPose Pose => pose;               // la que se aplicó en el último cuadro (para las capturas)
+        public PistaPose Pose => vista;              // la que se aplicó en el último cuadro (para las capturas)
         public bool Armado => armado && arriba && abajo;
 
         void Start() => Armar();
 
-        void Armar()
+        public void Armar()
         {
             if (armado || !modelo) return;
             armado = true;
@@ -51,7 +68,7 @@ namespace Cosecha
             cuerpo = new GameObject("Cuerpo").transform; cuerpo.SetParent(giro, false);
             modelo.SetParent(cuerpo, true);
             Transform F(string n) => PlantField.FindDeep(modelo, n);
-            arriba = F("Cascara_Arriba"); abajo = F("Cascara_Abajo"); fruto = F("Fruto"); hoja = F("Hoja");
+            labios = F("Boca"); arriba = F("Cascara_Arriba"); abajo = F("Cascara_Abajo"); fruto = F("Fruto"); hoja = F("Hoja");
             // izquierda y derecha según dónde quedaron, no según el nombre
             void Par(string a, string b, out Transform izq, out Transform der)
             {
@@ -72,8 +89,9 @@ namespace Cosecha
             if (fruto) { pFruto = fruto.localPosition; sFruto = fruto.localScale; }
             // un metro hacia la derecha del personaje, visto desde la cáscara de arriba (para correr los ojos), y lo que
             // se esconde el fruto en el susto (mascota_v3.py: 2 cm atrás y 6 mm abajo), visto desde su padre
-            ladoEnArriba = arriba ? arriba.InverseTransformVector(Vector3.right) : Vector3.right;
-            frutoAtras = fruto && fruto.parent ? fruto.parent.InverseTransformVector(new Vector3(0, -0.006f, -0.02f)) : Vector3.zero;
+            float esc = transform.lossyScale.y;                       // los números son del modelo: agrandado se corren más
+            ladoEnArriba = arriba ? arriba.InverseTransformVector(Vector3.right * esc) : Vector3.right;
+            frutoAtras = fruto && fruto.parent ? fruto.parent.InverseTransformVector(new Vector3(0, -0.006f, -0.02f) * esc) : Vector3.zero;
             foreach (var r in modelo.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             transform.rotation = rot0;
             if (senal) senal.gameObject.SetActive(false);
@@ -86,14 +104,26 @@ namespace Cosecha
             Armar();
             if (!Armado || g.Abajo) return;          // desde la cueva o la casa no se lo ve: no gasta nada
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            var e = g.Pista; var m = g.PistaMundoAhora;
+            ref var e = ref Estado;
             Vector3 d = g.player.transform.position - transform.position;
+            var m = new PistaMundo { abajo = g.Abajo, distancia = new Vector2(d.x, d.z).magnitude };
+            if (lugar == PistaLugar.Cano)
+            {
+                // los del caño no saludan ni se duermen: esperan, comen y festejan
+                Pistaccio.Tick(ref e, new PistaMundo { distancia = 0f }, dt);
+                if (e.reaccion == Reaccion.Habla || e.reaccion == Reaccion.Dormido) e.reaccion = Reaccion.Nada;
+            }
+            espera = Comilon.Quiere(g.PistaTuya == this, g.S.bag, m.distancia, espera);
+            int listo = Comilon.Tick(ref Come, espera || Time.time - viene < 0.3f, dt);
+            if (listo > 0) g.PistaccioTermino(this, listo);
+            else if (Come.mastica > 0 && Come.mastica == Come.masticaDura) g.PistaccioMastica(this);
+            golpe.Step(dt);
             float alJugador = Mathf.DeltaAngle(transform.eulerAngles.y, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg);
             bool sigue = Pistaccio.TeSigue(e, m);
-            yaw = Pistaccio.Giro(yaw, alJugador, sigue, dt);
+            yaw = Pistaccio.Giro(yaw, alJugador, sigue, dt, Pistaccio.GiroComilon);
             atento = Mathf.MoveTowards(atento, sigue && m.distancia < Pistaccio.SeAleja ? 1f : 0f, dt * 2.5f);
             // está más alto que tus ojos: se agacha a mirarte lo que haga falta
-            float baja = g.player.cameraPivot ? Pistaccio.Agacha(transform.position.y, g.player.cameraPivot.position.y, m.distancia) : 0f;
+            float baja = g.player.cameraPivot ? Pistaccio.Agacha(transform.position.y, g.player.cameraPivot.position.y, m.distancia, transform.lossyScale.y) : 0f;
             agacha = Mathf.Lerp(agacha, baja, 1f - Mathf.Exp(-4f * dt));
             var meta = Pistaccio.Pose(e, Time.time, atento, agacha);
             meta.ojoLado = Pistaccio.OjosAlCostado(yaw, alJugador, sigue);
@@ -103,7 +133,13 @@ namespace Cosecha
             float k = mezcla / Pistaccio.Mezcla;
             pose = k < 1f ? PistaPose.Lerp(desde, meta, k * k * (3 - 2 * k)) : meta;
             hayPose = true;
-            Aplicar(pose);
+            var final = pose;
+            // los saltos son en metros del mundo: el grande salta más; los del caño no se despegan de la repisa
+            final.sube *= lugar == PistaLugar.Cano ? 0f : Mathf.Sqrt(transform.lossyScale.y);
+            Comilon.Poner(ref final, Come, e.reaccion == Reaccion.Dormido);
+            var gol = Tiro.Escala(golpe.x); final.alto *= gol.y; final.ancho *= gol.x;
+            vista = final;
+            Aplicar(final);
             Senales(e, g.player.cam ? g.player.cam.transform : null);
         }
 
@@ -148,7 +184,7 @@ namespace Cosecha
                 if (senal.gameObject.activeSelf != ver) senal.gameObject.SetActive(ver);
                 if (ver)
                 {
-                    senal.SetPositionAndRotation(transform.position + Vector3.up * (AltoSenal + pose.sube + 0.04f * s) * esc, cara * Quaternion.Euler(0, 0, -8f));
+                    senal.SetPositionAndRotation(transform.position + Vector3.up * ((AltoSenal + 0.04f * s) * esc + vista.sube), cara * Quaternion.Euler(0, 0, -8f));
                     senal.localScale = Vector3.one * s;
                 }
             }

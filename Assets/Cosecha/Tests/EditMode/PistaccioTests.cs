@@ -29,23 +29,27 @@ namespace Cosecha.Tests
 
         // ---------- dónde está ----------
         [Test]
-        public void Esta_en_la_punta_del_cartel_al_lado_de_la_tolva()
+        public void El_grande_para_con_la_boca_justo_donde_caen_los_tiros()
         {
-            // la tolva del club, a la izquierda del camino (que corre por x = 0), y el cartel «Vendé acá» (club.py)
+            // la boca de depositar del club (HopperMouth), del lado izquierdo del camino, y él mirando al campo
             var boca = new Vector3(-4.4f, 1.4f, -7.8f);
-            var poste = Pistaccio.Poste(boca);
-            Assert.AreEqual(-3.47f, poste.x, 1e-3f); Assert.AreEqual(1.86f, poste.y, 1e-3f); Assert.AreEqual(-7.22f, poste.z, 1e-3f);
-            var p = Pistaccio.Lugar(boca);
-            Assert.AreEqual(poste.y + Pistaccio.TablaAlto, p.y, 1e-4f, "los pies arriba de la tablita, y la tablita arriba del poste");
-            float aLaTolva = new Vector2(p.x - boca.x, p.z - boca.z).magnitude;
-            Assert.Less(aLaTolva, 1.2f, "al lado de la tolva");
-            Assert.Greater(aLaTolva, 0.66f + 0.2f, "pero afuera de por donde entran los tiros");
-            Assert.Less(p.x, poste.x, "sale del poste hacia la tolva: del otro lado está la punta del toldo");
-            Assert.Greater(p.z, poste.z - 1e-4f);
-            // con la tolva del otro lado del camino queda espejado
-            var q = Pistaccio.Lugar(new Vector3(4.4f, 1.4f, -7.8f));
-            Assert.AreEqual(-p.x, q.x, 1e-4f); Assert.AreEqual(p.y, q.y, 1e-4f); Assert.AreEqual(p.z, q.z, 1e-4f);
-            Assert.AreEqual(1f, Pistaccio.AlCamino(boca)); Assert.AreEqual(-1f, Pistaccio.AlCamino(new Vector3(4.4f, 1.4f, -7.8f)));
+            foreach (float giro in new[] { 0f, 14f, 180f })
+            {
+                var p = Pistaccio.Pies(boca, giro, Pistaccio.EscalaGrande, 0f);
+                Assert.AreEqual(Pistaccio.CajonAlto, p.y, 1e-4f, "arriba del cajón");
+                Vector3 labios = p + Quaternion.Euler(0, giro, 0) * new Vector3(0, 0, Pistaccio.Retira * Pistaccio.EscalaGrande);
+                Assert.AreEqual(boca.x, labios.x, 1e-3f); Assert.AreEqual(boca.z, labios.z, 1e-3f);
+            }
+            // entre los labios y los ojos entran los tiros: la venta cuenta entre 0,7 abajo y 0,12 arriba de la boca
+            float altoBoca = Pistaccio.CajonAlto + Pistaccio.AltoBoca * Pistaccio.EscalaGrande;
+            Assert.That(altoBoca, Is.InRange(boca.y - 0.7f, boca.y + 0.12f));
+            Assert.Less(Pistaccio.CajonAlto + Pistaccio.AltoOjos * Pistaccio.EscalaGrande, 1.65f, "no te mira de arriba");
+        }
+
+        [Test]
+        public void El_del_cano_tiene_la_boca_a_la_altura_del_embudo_que_reemplaza()
+        {
+            Assert.AreEqual(1.36f, Pistaccio.RepisaCano + Pistaccio.AltoBoca * Pistaccio.EscalaCano, 0.03f);
         }
 
         [Test]
@@ -518,7 +522,7 @@ namespace Cosecha.Tests
             e.t = 0.2f;
             var p = Pistaccio.Pose(e, RelojConParpadeo(), 1f);
             Assert.AreEqual(Pistaccio.ParpadoContento, p.parpado, 0.5f, "los ojos de contento (y no parpadea encima)");
-            Assert.That(-p.parpado, Is.InRange(105f, 125f), "de abajo se tiene que ver medio ojo: más tapa todo, menos no achina");
+            Assert.That(-p.parpado, Is.InRange(130f, 150f), "a la altura de tus ojos: más tapa todo, menos no achina");
             Assert.Greater(p.sube, 0.1f, "está en el aire");
             Assert.Greater(p.alto, 1.02f, "y estirado");
             Assert.Greater(p.boca, Pistaccio.BocaContento - 0.5f);

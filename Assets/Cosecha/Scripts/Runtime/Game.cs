@@ -65,7 +65,6 @@ namespace Cosecha
         Gordo gordoClub;
         public CasaVista casa;                         // la casa del Gordo, con la mesa del brujo (Casa.cs)
         public int ventasFondo;                        // cobros en la del fondo en esta sesión (para las pruebas)
-        TolvaGolpe golpeClub, golpeFondo;              // el aplastado de cada tolva al recibir un tiro (Tiro.cs)
         [System.NonSerialized] public bool forzarTiro; // las capturas tiran sin mouse
         [System.NonSerialized] public bool forzarAspirar; // y aspiran
         [System.NonSerialized] public bool forzarRiego; // y riegan sin mouse
@@ -728,36 +727,8 @@ namespace Cosecha
             foreach (var c in player.cam.GetComponentsInChildren<Camera>(true)) if (c != player.cam) camMano = c;
             if (casa) casa.Bote += k => sfx?.DadoBote(k);
             if (casa && casa.bj) { casa.bj.CartaSale += () => sfx?.Carta(1); casa.bj.FichasCaen += n => sfx?.Ficha(n); }
-            ArmarGolpes();
             MovilStart();
             SetPaused(true);
-        }
-
-        // Cada tolva se envuelve en un pivote apoyado en su base para aplastarla desde el piso (TolvaGolpe).
-        void ArmarGolpes()
-        {
-            if (hopperMouth)
-            {
-                var club = hopperMouth.root; var malla = PlantField.FindDeep(club, "Hopper");
-                if (malla && malla != hopperMouth && malla != club)
-                {
-                    var b = hopperMouth.position; b.y = club.position.y;
-                    golpeClub = TolvaGolpe.Envolver(malla, b, club);
-                }
-            }
-            if (tolvaFondo && tolvaFondo.arreglada)
-            {
-                var m = tolvaFondo.arreglada.transform;
-                while (m.parent && m.parent != tolvaFondo.transform) m = m.parent;
-                if (m.parent == tolvaFondo.transform) golpeFondo = TolvaGolpe.Envolver(m, tolvaFondo.transform.position, tolvaFondo.transform);
-            }
-            Debug.Log($"[Cosecha] Golpe de tolvas: club {(golpeClub ? golpeClub.name : "no")}, fondo {(golpeFondo ? golpeFondo.name : "no")}");
-        }
-
-        void GolpeTolva(Vector3 boca, int n)
-        {
-            var g = tolvaFondo && Tolvas.Arreglada(S) && Flat(boca - HopFondo) < 0.5f ? golpeFondo : golpeClub;
-            g?.Golpe(Tiro.Fuerza(n));
         }
 
         public void SetPaused(bool p) { ui.Set(UiPanel.Pausa, p); ApplyUi(); }
@@ -974,7 +945,7 @@ namespace Cosecha
             CotorrasTick(dt);
             EncargosTick(dt);
             DeudaTick(dt);
-            cano?.Tick(dt, fx, n => { golpeClub?.Golpe(Tiro.Fuerza(n) * 0.7f); sfx?.CanoLlega(Flat(player.transform.position - HopClub)); });
+            cano?.Tick(dt, fx, n => { if (pistaccio) pistaccio.Traga(n, false); sfx?.CanoLlega(Flat(player.transform.position - HopClub)); });
             dron?.Tick(dt, this);
             sfx?.SetDron(dron && dron.Volando && !Abajo ? Flat(player.transform.position - dron.Pos) : -1, dron && dron.Piloto != null && dron.Piloto.Cargado);
 
@@ -994,7 +965,7 @@ namespace Cosecha
             if (inputSuck && full)
             {
                 ClearTargets(); prog = 0;
-                if (warnT <= 0) { sfx?.Thud(); warnT = 1.2f; viewModel?.TankFlash(); hud?.Toast($"{Economy.BagName(T)} lleno. Andá a vender a la tolva.", 2.5f); }
+                if (warnT <= 0) { sfx?.Thud(); warnT = 1.2f; viewModel?.TankFlash(); hud?.Toast($"{Economy.BagName(T)} lleno. Andá a vender: tirale a Pistaccio.", 2.5f); }
             }
             else if (inputSuck)
             {
@@ -1128,6 +1099,8 @@ namespace Cosecha
                     b.p += b.v * dt; b.q = b.q * Quaternion.Euler(b.w * dt * Mathf.Rad2Deg);
                     if (b.bamb > 0) { float t0 = b.vt; b.vt += dt; b.p += b.eje * (Peones.Bamboleo(b.vt, b.vuelo, b.bamb) - Peones.Bamboleo(t0, b.vuelo, b.bamb)); }
                 }
+                // viene volando hacia una boca: el pistaccio la abre
+                if (!att && !b.rest && !abajo && Flat(b.p - hop) < Comilon.Viene && Vector3.Dot(b.v, hop - b.p) > 0) { var pv = PistaDe(hop, bocaC); if (pv) pv.viene = Time.time; }
                 // el embudo de la tolva (Tiro.cs): lo tuyo (y lo que suelta el dron) que pasa por arriba de la boca cae adentro
                 if (!att && !b.rest && !remate && !b.erra && !abajo && bocaC < 0 && toma && b.trago < 0 && b.pull <= 0 && Tiro.Embudo(antes, b.p, hop, out var enEmbudo))
                 {
@@ -1153,8 +1126,9 @@ namespace Cosecha
                 {
                     b.trago = 0; b.tp0 = b.p; b.tboca = hop; b.grab = false;
                     if (bocaC >= 0) { cano.Chupar(bocaC, b.n); S.canos++; sfx?.Chupon(Tiro.Fuerza(b.n)); }
-                    else GolpeTolva(hop, b.n);
-                    if (bocaC < 0 && !b.curri && b.peon < 0) PistaccioCarga(hop, b.n);   // línea mascota (Game.Pistaccio.cs)
+                    // el pistaccio de esa boca se lo come (Comilon.cs): lo que tira va a parar adentro de la boca, esté como esté
+                    var pista = PistaDe(hop, bocaC);
+                    if (pista) { pista.Traga(b.n, !b.curri && b.peon < 0); b.tboca = pista.Garganta + Vector3.up * Tiro.TragoHondo; }
                     if (bocaC < 0 && hop == hopFondo && dosTolvas) ventasFondo++;
                     float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
                     if (b.curri)
@@ -1228,7 +1202,7 @@ namespace Cosecha
         {
             if (val <= 0) return;
             Earn(val); S.sold += n;
-            GolpeTolva(at, n);
+            var pista = PistaDe(at, -1); if (pista) pista.Traga(n, false);
             if (Tolvas.Arreglada(S) && Flat(at - HopFondo) < 0.5f) ventasFondo++;
             cuadrilla?.Cobro(quien, val);
             sfx?.Cash(2);
@@ -1548,8 +1522,8 @@ namespace Cosecha
             {
                 S.gold++; if (b.arco) S.arco++;
                 sfx?.Gold();
-                hud?.Toast(b.arco ? $"Cogollo multicolor. Sale uno cada muerte de obispo: en la tolva vale {Economy.ArcoMult:0} veces más."
-                                  : $"Cogollo dorado. En la tolva vale {Economy.GoldMult:0} veces más.", b.arco ? 5 : 3);
+                hud?.Toast(b.arco ? $"Cogollo multicolor. Sale uno cada muerte de obispo: vale {Economy.ArcoMult:0} veces más."
+                                  : $"Cogollo dorado. Vale {Economy.GoldMult:0} veces más.", b.arco ? 5 : 3);
             }
             else if (b.nm > 0) { S.moho += b.nm; Humedad.Acotar(S); }
             if (b.t) b.t.gameObject.SetActive(false);
@@ -1640,7 +1614,7 @@ namespace Cosecha
 
         void AnunciarEncargo()
         {
-            hud?.Toast($"Encargo del Gordo: {Encargos.Frase(S)}. Tenés 2 minutos y paga {Economy.Money(S.encPremio)} arriba de la tolva.", 6);
+            hud?.Toast($"Encargo del Gordo: {Encargos.Frase(S)}. Tenés 2 minutos y paga {Economy.Money(S.encPremio)} arriba de lo que valen.", 6);
             GordoClub()?.Decir(Encargos.Grito(S), 0.2f);
             sfx?.Campanita();
             hud?.EncargoPulso();
@@ -2085,7 +2059,7 @@ namespace Cosecha
             }
             if (Economy.Tool(key) != null)
             {
-                if (Tool != before) { viewModel?.SwitchTool(Tool); hud?.Toast(Tool == ToolKind.Aspiradora ? "La aspiradora anda. Clic izquierdo aspira, clic derecho dispara a la tolva." : "Tijeras nuevas. Mantené el clic para cortar la planta entera.", 5); }
+                if (Tool != before) { viewModel?.SwitchTool(Tool); hud?.Toast(Tool == ToolKind.Aspiradora ? "La aspiradora anda. Clic izquierdo aspira, clic derecho le tira a Pistaccio." : "Tijeras nuevas. Mantené el clic para cortar la planta entera.", 5); }
             }
             if (key == "emp") cuadrilla?.Sync(this, true);
             if (key == Riego.Item)
@@ -2137,7 +2111,7 @@ namespace Cosecha
                 tolvaFondo?.Sync(S, true);
                 fx?.Burst(HopFondo, 16, Fx.CoinColors, 3);
                 player.shake = Mathf.Max(player.shake, 0.2f);
-                hud?.Toast("La tolva del fondo anda. Descargá en la que tengas más cerca; los empleados también.", 5);
+                hud?.Toast("Se despertó. Descargá en el pistaccio que tengas más cerca; los empleados también.", 5);
             }
             if (Macetas.Es(key)) Nivel1Compra(key);
             HongosCompra(key);

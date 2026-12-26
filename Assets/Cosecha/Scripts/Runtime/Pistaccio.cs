@@ -1,6 +1,5 @@
-// Pistaccio, la mascota, dentro del mundo (línea mascota, vuelta 2). Primera entrada: fijo en un posadero al lado de
-// la tolva del club (una tablita en la punta del cartel «Vendé acá»), vivo y con cuatro reacciones. Seguirte y guiarte
-// vienen después.
+// Pistaccio, la mascota, dentro del mundo (línea mascota, vuelta 2). Es la boca donde depositás la cosecha en el club
+// (Comilon.cs): fijo en su cajón, vivo y con cuatro reacciones. Seguirte y guiarte vienen después.
 // Funciones puras: qué reacción toca (prioridades, que no repita, cuándo se duerme y cuándo saluda) y la pose de cada
 // pieza del modelo (Pistaccio.fbx, mascota_v3.py) en cada momento. La vista (PistaccioVista.cs) solo aplica la pose;
 // Game.Pistaccio.cs le cuenta lo que pasa en el juego.
@@ -72,27 +71,23 @@ namespace Cosecha
     public static class Pistaccio
     {
         // ---------- dónde está ----------
-        // El posadero: una tablita en la punta del poste del cartel «Vendé acá», que sale hacia la tolva. Se lo ve desde el
-        // camino, desde el mostrador y mientras tirás la carga, y no queda en el paso de los tiros. (En el borde de la
-        // tolva lo tapaban el cartel, desde el camino, y la campana del caño cuando lo comprás. Y más afuera del poste que
-        // esto no: al lado tiene la punta del toldo.)
-        public const float PosteLado = 0.93f, PosteFrente = 0.58f;   // el poste del cartel desde la boca de la tolva (club.py): hacia el camino y hacia el campo
-        public const float PosteAlto = 0.46f;       // la punta del poste, arriba de la boca de la tolva (1,86 m del piso)
-        public const float PosaLado = -0.30f, PosaFrente = 0.14f;    // del poste a donde se para: hacia la tolva y un poco al frente
-        public const float TablaAlto = 0.03f;       // el grosor de la tablita: los pies van arriba
-        public const float AltoOjos = 0.27f;        // de los pies a los ojos (metros del modelo)
-        public const float Frente = 14f;            // grados: en reposo mira al campo, girado esto hacia el camino
-        public const float Escala = 1f;             // el modelo mide 0,57 m con la hoja: le llega a la rodilla al rasta
+        // 26/12: los pistaccios son donde se deposita la cosecha (Comilon.cs). El grande del club y el del fondo se paran
+        // en un cajón; los del caño, chicos, en una repisa arriba del codo. Todos con los labios justo en el eje de la boca
+        // de depositar (HopperMouth), que es donde caen los tiros: el cuerpo queda atrás.
+        public const float EscalaGrande = 2.9f;     // con la hoja llega a 2 m: un poco más alto que el rasta
+        public const float EscalaCano = 1.5f;
+        public const float CajonAlto = 0.42f;       // el cajón donde se para el grande
+        public const float RepisaCano = 1.045f;     // la repisa del caño: ahí empezaba el embudo
+        public const float AltoOjos = 0.27f, AltoBoca = 0.21f;   // de los pies (metros del modelo)
+        public const float Retira = 0.19f;          // de los pies a los labios, hacia adelante, con la boca abierta
+        public const float Frente = 10f;            // grados: el del club mira al campo, girado esto hacia el camino
 
-        // La punta del poste del cartel, dada la boca de la tolva (HopperMouth). La tolva está a un costado del camino
-        // (que corre por x = 0) y el cartel, de su lado del camino.
-        public static Vector3 Poste(Vector3 bocaTolva) =>
-            new Vector3(bocaTolva.x + AlCamino(bocaTolva) * PosteLado, bocaTolva.y + PosteAlto, bocaTolva.z + PosteFrente);
-        // Los pies.
-        public static Vector3 Lugar(Vector3 bocaTolva)
+        // Los pies del grande, dada la boca de depositar y hacia dónde mira (grados, 0 = +Z).
+        public static Vector3 Pies(Vector3 boca, float giro, float escala, float piso)
         {
-            Vector3 p = Poste(bocaTolva);
-            return new Vector3(p.x + AlCamino(bocaTolva) * PosaLado, p.y + TablaAlto, p.z + PosaFrente);
+            Vector3 p = boca - Quaternion.Euler(0, giro, 0) * new Vector3(0, 0, Retira * escala);
+            p.y = piso + CajonAlto;
+            return p;
         }
         public static float AlCamino(Vector3 bocaTolva) => bocaTolva.x < 0 ? 1f : -1f;
 
@@ -237,14 +232,15 @@ namespace Cosecha
 
         // ---------- hacia dónde mira ----------
         public const float GiroMax = 78f;           // grados que gira el cuerpo a cada lado desde su frente
+        public const float GiroComilon = 42f;       // los que comen giran menos: la boca no se tiene que ir de donde caen los tiros
         public const float GiroRitmo = 5f;          // 1/s
         public const float OjoCorre = 0.006f;       // metros que corren los ojos cuando el cuerpo no llega (mascota_v3.py)
         public const float OjoDesde = 35f;          // grados de sobra para que los ojos lleguen al tope
 
         // El giro del cuerpo (grados desde su frente): te sigue si te tiene a la vista; dormido o solo, vuelve al frente.
-        public static float Giro(float actual, float alJugador, bool teSigue, float dt)
+        public static float Giro(float actual, float alJugador, bool teSigue, float dt, float max = GiroMax)
         {
-            float meta = teSigue ? Mathf.Clamp(Mathf.DeltaAngle(0f, alJugador), -GiroMax, GiroMax) : 0f;
+            float meta = teSigue ? Mathf.Clamp(Mathf.DeltaAngle(0f, alJugador), -max, max) : 0f;
             return Mathf.Lerp(actual, meta, 1f - Mathf.Exp(-GiroRitmo * Mathf.Max(0f, dt)));
         }
 
@@ -259,9 +255,9 @@ namespace Cosecha
         // Está parado más alto que tus ojos: cuando te tiene cerca se agacha a mirarte (grados hacia adelante), lo que
         // hace falta para apuntarte la cara y no más que AgachaMax. Así no se le ve solo la panza.
         public const float AgachaMax = 24f;
-        public static float Agacha(float piesY, float ojosJugadorY, float distancia)
+        public static float Agacha(float piesY, float ojosJugadorY, float distancia, float escala = 1f)
         {
-            float baja = piesY + AltoOjos * Escala - ojosJugadorY;
+            float baja = piesY + AltoOjos * escala - ojosJugadorY;
             if (baja <= 0f) return 0f;
             return Mathf.Min(AgachaMax, Mathf.Atan2(baja, Mathf.Max(0.3f, distancia)) * Mathf.Rad2Deg);
         }
@@ -287,9 +283,9 @@ namespace Cosecha
         public const float BocaCerrada = -3.5f;     // la cáscara de arriba viene 3,5° abierta: así queda la rendija del labio
         public const float BocaTope = 40f;          // más que esto se desarma
         public const float BocaHabla = 15f, BocaContento = 18f, BocaSusto = 27f;
-        // El párpado de contento de la lámina es -165, mirado de arriba. Acá se lo mira de abajo: con -150 tapaba el ojo entero
-        // y quedaba sin cara. Con -115 asoma medio ojo oscuro arriba del párpado: los ojos achinados.
-        public const float ParpadoDormido = 118f, ParpadoContento = -115f, ParpadoAsoma = 20f;   // hasta 20 no se ve
+        // El párpado de contento de la lámina es -165, mirado de arriba. Con la cara a la altura de tus ojos, -140 deja asomar
+        // medio ojo oscuro arriba del párpado: los ojos achinados. (Mirado de abajo hacía falta -115.)
+        public const float ParpadoDormido = 118f, ParpadoContento = -132f, ParpadoAsoma = 20f;   // hasta 20 no se ve
         public const float Silabas = 4.2f;          // las veces por segundo que abre la boca hablando
         // Con la boca abierta los ojos (que van en la cáscara de arriba) miran al cielo. Parado a la altura de tus ojos
         // se le perdía la cara: lo que abre la boca se reparte, y el cuerpo se inclina hacia adelante esta parte.
@@ -455,7 +451,7 @@ namespace Cosecha
                 case Reaccion.Contento: return "Está festejando.";
                 case Reaccion.Susto: return "Está asustado.";
                 case Reaccion.Dormido: return "Está dormido: acercate y se despierta.";
-                default: return e.cerca ? "Te está mirando." : "Está tranquilo, en su posadero.";
+                default: return e.cerca ? "Te está mirando." : "Está tranquilo, en su cajón.";
             }
         }
     }

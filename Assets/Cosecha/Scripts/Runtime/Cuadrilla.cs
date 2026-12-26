@@ -45,7 +45,7 @@ namespace Cosecha
                 var p = Crear(peones.Count);
                 if (!p) break;
                 peones.Add(p);
-                if (avisar) g.hud?.Toast(p.EsCurri ? "Llegó el Chef Churri. No camina hasta la tolva: tira de tres. Con Tab ves la cuadrilla."
+                if (avisar) g.hud?.Toast(p.EsCurri ? "Llegó el Chef Churri. No camina hasta el club: tira de tres. Con Tab ves la cuadrilla."
                                                    : $"Contrataste a {p.Nombre}. {Peones.De(p.Indice).Remate}", 5f);
             }
             while (peones.Count > quiero) { Destroy(peones[peones.Count - 1].gameObject); peones.RemoveAt(peones.Count - 1); }

@@ -72,7 +72,7 @@ namespace Cosecha.Tests
         public void Con_el_tanque_lleno_te_manda_a_la_tolva()
         {
             var f = HudLogic.GordoFrase(null, 10, 10, 9999, "Corral 2", 5);
-            Assert.AreEqual("Tenés el tanque lleno. Primero vaciá eso en la tolva.", f);
+            Assert.AreEqual("Tenés el tanque lleno. Primero dáselo a Pistaccio.", f);
         }
 
         [Test]

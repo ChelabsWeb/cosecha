@@ -1037,15 +1037,16 @@ Pedido del usuario (25/12, 23 h): «Para la música estaría bueno tener como un
 - **Recorrido `movil`:** arrancaba con la plata de los precios viejos, no podía comprar los vehículos y seguía a pie sin avisar. Ahora toma el precio de `Vehiculos` y deja «RECORRIDO ROTO» en el log, que la cadena cuenta.
 - **Flojos vistos, para la próxima pasada:** las frases de la cuadrilla se enciman entre sí cuando trabajan juntos; el globo del Gordo tapa la tarjeta de primeros pasos frente a la tolva, y el del primo tapa los avisos en la casa.
 
-### 8.49 Pistaccios en vez de tolvas (idea del usuario, 26/12; boceto mandado, falta su sí)
-- **Pedido:** «quizás en vez de la tolva que sean pistaccios donde depositás el cogollo».
-- **Club:** Pistaccio ×2,9 sobre un cajón, en el lugar de la tolva. Sale el chiquito del cartel. Abre la boca cuando llegás con carga, traga, mastica y festeja según cuánto entró.
-- **Fondo:** otro pistaccio, dormido y cerrado, en vez de la tolva rota. Se lo despierta con los mismos $2.500 (`Tolvas.Costo`).
-- **Caño:** las bocas al lado de cada corral, pistaccios chicos. El montacargas de la cueva queda como está.
-- **No cambia:** precios, alcance del tiro, a dónde van los peones y el dron. Cambian el modelo, la boca (`HopperMouth`), `TolvaGolpe`, los textos que dicen «tolva» y sus tests.
-- Boceto: `cosecha-assets/blender/boceto_pistaccio_tolva.py` → `previews/boceto_pistaccio_tolva.png`.
+### 8.49 Pistaccios en vez de tolvas (26/12; hecho y mirado en capturas, sin publicar, falta opinión)
+- **Pedido:** «quizás en vez de la tolva que sean pistaccios donde depositás el cogollo». El usuario dijo «seguí y después publicamos» (26/12).
+- **Comer** (`Comilon.cs`, puro, `ComilonTests.cs`): abre la boca cuando llegás cargado (6 m) o le viene algo volando, traga mientras entra, y cuando deja de entrar mastica y festeja según lo que le diste vos. Lo de los empleados y lo que llega por el caño lo mastica sin festejar.
+- **Club:** el grande (×2,9) en un cajón, en el lugar de la tolva; se fue el chiquito del cartel. **Fondo:** uno tostado con la hoja seca, dormido hasta que lo despertás con E por los mismos $7.500 (`Tolvas.Costo`; los $2.500 de notas viejas están desactualizados). **Caño:** uno verde chico (×1,5) en una repisa en cada boca. La cueva sigue con el montacargas.
+- **No cambia:** precios, alcance del tiro, a dónde van los empleados y el dron, ni la clave guardada (`tolva2`). `TolvaGolpe.cs` se borró.
+- Los labios quedan justo en el eje de `HopperMouth` (`Pistaccio.Pies`). El párpado de contento quedó en -132 porque ahora se lo mira de frente (con -140 casi no se le veía el negro del ojo).
+- Medido en `Pista1`: 66 cuadros por segundo con él o sin él. Los cogollos entran por la boca; no tapa el cartel «Vendé acá» ni toca la pared.
+- Dos frases del Gordo decían «tolva» y se cambió solo esa palabra: que el usuario las revise.
 
-## 9. Rumbo: un mapa más grande, primero en cajas (propuesta del 26/12; falta el sí del usuario)
+## 9. Rumbo: un mapa más grande, primero en cajas (propuesta del 26/12; el usuario dijo «seguí y después publicamos»: va con las recomendaciones)
 
 Pedido del usuario (26/12, charla de rumbo): «todo está chico y limitado», el cuatriciclo «queda chico y no es muy útil», falta visibilidad en la tienda y que sea «una tienda para cada cosa», más armable («ir armando las cañerías de a poco»), objetivos de levantar X cogollos al estilo de Quadrillion Carrots, ver dónde queda mejor la timba «si se hace un mundo más grande», flojos en animaciones (fumar, manejar) y una repasada de modelado y gráficos del primer nivel con buen balance entre pesado y lindo.
 
@@ -1070,6 +1071,8 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - **G3 · metas.** Lógica pura con tests (`Metas.cs`), cartel de la plaza, línea en la columna del HUD y lo que abre cada escalón.
 - **G4 · vehículos.** Acoplado del cuatri, velocidades y tanque revisados con el mapa largo, lugares para dejarlos en cada parcela.
 - **G5 · medir.** Bot de punta a punta a pie, en bici y en cuatri; simulador con las distancias nuevas (bueno y lento); fps en el peor lugar; un plano de arriba para mirar el tamaño.
+
+**Cómo encarar G1 (leído el 26/12, sin empezar):** el círculo se puede estirar a un estadio (un segmento sobre el camino, con radio) sin reescribir todo: casi todo pasa por `GroundShape.Radio(x, z)`. Falta cambiar los que usan `PlayC` como centro: `Bloqueos.EnCerco`, `AlCerco` y `Cerco`, `PlayerController` (~113), `Game.cs` (~1162 y ~1251), `Game.Movil.cs:120`, el alambrado de `SceneBuilder.Chacra.cs:63`, las grillas de `SceneBuilder.cs:206` y `SceneBuilder.Paisaje.cs:73`, y los hitos polares de `Paisaje.cs`. La idea es una función «punto del eje más cercano» en lugar de `PlayC`.
 
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.

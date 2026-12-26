@@ -39,7 +39,7 @@ namespace Cosecha
             new Fila(Accion.Saltar,    GrupoTecla.Moverse, "Saltar · timbre", null, "Espacio"),
             new Fila(Accion.Camara,    GrupoTecla.Moverse, "Cambiar la vista", null, "V"),
             new Fila(Accion.Cosechar,  GrupoTecla.Manos,   "Cosechar", null, "Clic izq.", "F"),
-            new Fila(Accion.Tirar,     GrupoTecla.Manos,   "Tirar a la tolva", null, "Clic der.", "Q"),
+            new Fila(Accion.Tirar,     GrupoTecla.Manos,   "Tirarle a Pistaccio", null, "Clic der.", "Q"),
             new Fila(Accion.Usar,      GrupoTecla.Manos,   "Usar · subirte", null, "E"),
             new Fila(Accion.Otra,      GrupoTecla.Manos,   "La otra acción", null, "R"),
             new Fila(Accion.Parada,    GrupoTecla.Manos,   "La otra parada", null, "H"),

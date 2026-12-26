@@ -31,7 +31,7 @@ namespace Cosecha
         {
             new Def { Titulo = "Arrancá cogollos", Tecla = "Clic izq.", Texto = "Mantenelo apretado frente a una planta.",
                       Hecho = s => s.bag > 0 || s.sold > 0 || s.earned > 0 || Compro(s) },
-            new Def { Titulo = "Tiralos a la tolva", Tecla = "Clic der.", Texto = "Está al lado del club. Lo que entra, se cobra.",
+            new Def { Titulo = "Tiráselos a Pistaccio", Tecla = "Clic der.", Texto = "Está al lado del club. Lo que come, se cobra.",
                       Hecho = s => s.sold > 0 || s.earned > 0 || Compro(s) },
             new Def { Titulo = "Comprá en el mostrador", Tecla = "E", Texto = "Acercate al Gordo. Los guantes son lo más barato.",
                       Hecho = Compro, Cuesta = s => Economy.Tool("guantes").Cost },

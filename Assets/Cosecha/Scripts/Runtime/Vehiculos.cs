@@ -122,7 +122,7 @@ namespace Cosecha
             : "Bici: W pedalea hacia donde mirás, Espacio toca timbre, E te bajás. Queda donde la dejes.";
 
         public static string Compra(Vehiculo v) => v == Vehiculo.Bici
-            ? "Bici nueva. Quedó al costado del club, del lado de la tolva: subite con E."
+            ? "Bici nueva. Quedó al costado del club, del lado de Pistaccio: subite con E."
             : "Cuatriciclo. Está al costado del club: entra a los corrales y aspirás sin bajarte. El tanque ya rinde más.";
 
         // ---------- manejar ----------

@@ -1,4 +1,5 @@
-// Las tolvas: la del club y la del fondo, que arranca rota. Se arregla con E por $7.500 (eran $2.500 hasta el 25/12; PROVISORIO, ECONOMIA.md);
+// Las bocas para depositar (desde el 26/12, pistaccios; en el código se siguen llamando tolvas): la del club y la del
+// fondo, que arranca dormida. Se despierta con E por $7.500 (eran $2.500 hasta el 25/12; PROVISORIO, ECONOMIA.md);
 // desde ahí el jugador, los peones y Curri descargan en la que tengan más cerca. Funciones puras.
 using UnityEngine;
 
