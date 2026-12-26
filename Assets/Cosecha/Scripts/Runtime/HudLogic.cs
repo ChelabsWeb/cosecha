@@ -14,6 +14,76 @@ namespace Cosecha
         // La clase del USS que le pone la cara a un empleado en el HUD (UI/Emp_<Modelo>.png).
         public static string ClaseRetrato(string modelo) => "emp-pic--" + (string.IsNullOrEmpty(modelo) ? "Peon" : modelo);
 
+        // ───────── la carga (tanque o canasta): normal, casi llena (desde el 85 %) o llena ─────────
+        public enum Carga { Normal, Casi, Llena }
+        public const float CasiLleno = 0.85f;   // provisorio: desde acá avisa en naranja, antes de que deje de entrar
+
+        public static Carga EstadoCarga(int llevo, int cap)
+        {
+            if (cap <= 0) return Carga.Normal;
+            if (llevo >= cap) return Carga.Llena;
+            return llevo >= Cuantos(cap, CasiLleno) ? Carga.Casi : Carga.Normal;   // con Cuantos: 40 × 0,85 en float da 34,000001
+        }
+
+        // Cuántos hacen esa parte del tope (redondeado para arriba, sin pasarse): para el admin y las capturas.
+        public static int Cuantos(int cap, float parte) => cap <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(cap * parte - 0.0001f), 0, cap);
+        public static int Pct(float parte) => Mathf.RoundToInt(Mathf.Clamp01(parte) * 100);
+
+        // Lo que va al lado de la carga. En la galería: cómo se junta (vacía) o lo que vale la canasta, con los raros o
+        // con a dónde llevarla si está llena. En las macetas, si traés hongos, la canasta resumida. Si no, nada.
+        public static string LadoCanasta(bool galeria, bool conCanasta, int hongos, bool llena, float valor, int raros)
+        {
+            if (galeria)
+            {
+                if (hongos <= 0) return Teclas.Cosechar + " apretado: juntá";
+                string v = Cifras.Hud(valor);
+                if (llena) return v + " · a la jaula";
+                return raros > 0 ? $"{v} · {raros} {(raros == 1 ? "raro" : "raros")}" : v;
+            }
+            return conCanasta && hongos > 0 ? $"Canasta {Economy.Num(hongos, 0)} · {Cifras.Hud(valor)}" : "";
+        }
+
+        // ───────── la cuadrilla plegada: hasta cuatro caras encimadas y «+3» por las demás ─────────
+        public const int MaxCaras = 4;
+        public static int Caras(int empleados) => Mathf.Clamp(empleados, 0, MaxCaras);
+        public static int CarasDeMas(int empleados) => Mathf.Max(0, empleados - MaxCaras);
+
+        // ───────── formas además de colores ─────────
+        // La sigla de una raza o de un hongo: la inicial de la primera palabra y la de la última («Mono con Navaja» → MN).
+        // Con una sola palabra, sus dos primeras letras. Las doce razas y los seis hongos dan siglas distintas (hay test).
+        public static string Sigla(string nombre)
+        {
+            if (string.IsNullOrWhiteSpace(nombre)) return "";
+            var p = nombre.Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            string s = p.Length == 1 ? p[0].Substring(0, Mathf.Min(2, p[0].Length)) : p[0].Substring(0, 1) + p[p.Length - 1].Substring(0, 1);
+            return s.ToUpperInvariant();
+        }
+        // ¿La letra va clara? Sobre un color oscuro (Oro Negro, Murciélago Insomne) el chocolate no se lee.
+        public static bool EsOscuro(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b < 0.42f;
+
+        // ───────── las marcas sobre el mundo no se enciman ─────────
+        // Dos grupos en la misma línea de la mirada caen en el mismo lugar de la pantalla: la marca que llega después
+        // sube hasta quedar arriba de las que ya están. Cada una mide ancho × alto y se apoya en su punto (x al centro).
+        public static void Desencimar(Vector2[] pos, bool[] a_la_vista, float ancho, float alto)
+        {
+            if (pos == null || a_la_vista == null) return;
+            int n = Mathf.Min(pos.Length, a_la_vista.Length);
+            for (int i = 0; i < n; i++)
+            {
+                if (!a_la_vista[i]) continue;
+                for (int vuelta = 0; vuelta < n; vuelta++)
+                {
+                    bool choca = false;
+                    for (int j = 0; j < i; j++)
+                    {
+                        if (!a_la_vista[j]) continue;
+                        if (Mathf.Abs(pos[i].x - pos[j].x) < ancho && Mathf.Abs(pos[i].y - pos[j].y) < alto) { pos[i].y = pos[j].y - alto; choca = true; }
+                    }
+                    if (!choca) break;
+                }
+            }
+        }
+
         public const int MaxTramos = 24;
 
         public readonly struct Tramo

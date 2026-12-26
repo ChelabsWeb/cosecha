@@ -59,6 +59,13 @@ namespace Cosecha
         void Update()
         {
             if (!urp || !Application.isFocused) { t = 0; cuadros = 0; return; }
+            // línea hud: Opciones → Pantalla → Calidad. Liviana y Nítida dejan la escala fija; Automática sigue como siempre.
+            float fija = Ajustes.EscalaFija(Opciones.Actual.calidad);
+            if (fija > 0)
+            {
+                if (!Mathf.Approximately(fija, Escala)) { Escala = fija; urp.renderScale = fija; Debug.Log($"[Cosecha] Calidad fija: se dibuja al {fija * 100:0} %"); }
+                t = 0; cuadros = 0; return;
+            }
             float dt = Time.unscaledDeltaTime;
             if (espera > 0) { espera -= dt; return; }
             t += dt; cuadros++;

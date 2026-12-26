@@ -56,6 +56,7 @@ namespace Cosecha
             if (movil != null) { yield return RecorrerMovil(g); yield break; }
             if (radio) { yield return RecorrerRadio(g); yield break; }   // AutoShot.Radio.cs
             if (pistaccio) { yield return RecorrerPistaccio(g); yield break; }   // AutoShot.Pistaccio.cs
+            if (modoHud) { yield return RecorrerHud(g); yield break; }   // AutoShot.Hud.cs
             if (ui) { yield return RecorrerInterfaz(g, gordo); yield break; }
             if (corrales) { yield return RecorrerCorrales(g, gordo); yield break; }
             if (fumar) { yield return RecorrerFumar(g, gordo); yield break; }

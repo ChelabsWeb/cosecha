@@ -155,6 +155,8 @@ namespace Cosecha
                 AdminCueva();   // línea cueva: razas, vagoneta y geodas (HudAdminCueva.cs)
             }
 
+            AdminInterfaz();   // línea hud (HudAdminInterfaz.cs): plata grande y tanque casi lleno
+
             adminList.Add(L("section", "Herramientas"));
             foreach (var k in Admin.Herramientas()) AdminClave(k);
             adminList.Add(L("section", "Mejoras"));

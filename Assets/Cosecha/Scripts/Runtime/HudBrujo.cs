@@ -111,6 +111,7 @@ namespace Cosecha
                 {
                     float a = brujoMontos[i];
                     var b = Btn(Economy.Money(a), () => g.BrujoTirar(a), "apuesta");
+                    b.style.minWidth = Mathf.Max(86, 36 + 14 * b.text.Length);   // el botón no se ensancha solo con el texto («$30.014»)
                     b.EnableInClassList("is-ultima", Mathf.Approximately(a, g.BrujoApuesta));
                     brujoApuestas.Add(b); brujoBtns.Add(b);
                 }

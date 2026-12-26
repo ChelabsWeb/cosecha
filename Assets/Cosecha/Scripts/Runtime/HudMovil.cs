@@ -15,26 +15,25 @@ namespace Cosecha
             if (v == Vehiculo.Ninguno)
             {
                 var c = g.VehiculoCerca;
-                if (c != Vehiculo.Ninguno) { SetPrompt("E", Vehiculos.Subirte(c)); return true; }
+                if (c != Vehiculo.Ninguno) { SetPrompt(Teclas.Usar, Vehiculos.Subirte(c)); return true; }
                 var t = g.VehiculoParaTraer;
-                if (t != Vehiculo.Ninguno) { SetPrompt("E", Vehiculos.Traer(t)); return true; }
+                if (t != Vehiculo.Ninguno) { SetPrompt(Teclas.Usar, Vehiculos.Traer(t)); return true; }
                 return false;
             }
             // arriba, la E es bajarte: frente a lo que se hace de a pie, dice por qué
-            if (g.NearTrampilla && Cueva.Abierta(g.S)) SetPrompt("E", Vehiculos.BajartePara(v, "a la cueva"));
-            else if (g.NearPuertaCasa && Casa.Abierta(g.S)) SetPrompt("E", Vehiculos.BajartePara(v, "a la casa"));
-            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt("E", Vehiculos.BajartePara(v, "al mostrador"));
-            else if (g.S.bag > 0 && g.DistTolva < 4f) SetPrompt("Clic der.", g.HopEsCano ? "Tirá al caño" : "Tirá a la tolva");
-            else if (g.player.marcha.rapidez < QuietoParaBajar) SetPrompt("E", Vehiculos.Bajarte(v));
+            if (g.NearTrampilla && Cueva.Abierta(g.S)) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "a la cueva"));
+            else if (g.NearPuertaCasa && Casa.Abierta(g.S)) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "a la casa"));
+            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "al mostrador"));
+            else if (g.S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirá al caño" : "Tirá a la tolva");
+            else if (g.player.marcha.rapidez < QuietoParaBajar) SetPrompt(Teclas.Usar, Vehiculos.Bajarte(v));
             else SetPrompt("", "");
             return true;
         }
 
         // Opciones: la tecla en la lista de controles y el interruptor de la vista.
         UnityEngine.UIElements.Button opTercera;
-        void MovilOpciones(UnityEngine.UIElements.VisualElement controles, UnityEngine.UIElements.VisualElement ops)
+        void MovilOpciones(UnityEngine.UIElements.VisualElement ops)
         {
-            controles.Add(Control("Cambiar la vista", "V"));
             opTercera = Opcion(ops, "Tercera persona", "La cámara detrás del hombro. Jugando se cambia con V", () => g.SetTercera(!Opciones.Actual.tercera));
         }
         void MovilRefreshOpciones() => opTercera?.EnableInClassList("is-on", Opciones.Actual.tercera);

@@ -980,7 +980,9 @@ namespace Cosecha
 
             // ---------- cosechar ----------
             var R = Economy.GetReach(S);
-            bool apreta = !ui.Any && Cosecha_ && ManosLibres && fumada == null && (forzarAspirar || forzarRiego || forzarGomera || (mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
+            bool puedeCosechar = !ui.Any && Cosecha_ && ManosLibres && fumada == null;
+            bool tocaCosechar = Gatillo(ref gatilloCampo, mouse, kb, puedeCosechar);   // línea hud: mantener o alternar (Game.Hud.cs)
+            bool apreta = puedeCosechar && (forzarAspirar || forzarRiego || forzarGomera || tocaCosechar);
             bool inputSuck = apreta && Saco == Extra.Nada;
             sucking = inputSuck;
             RiegoTick(dt, apreta && ConManguera && !EnCueva, camPos, fwd, cam);

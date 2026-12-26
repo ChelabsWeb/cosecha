@@ -51,9 +51,9 @@ namespace Cosecha
             bool vivo = !muted && Time.frameCount - rodarFrame <= 1 && rodarV != Vehiculo.Ninguno;
             float dt = Time.unscaledDeltaTime, k = rodarK;
             gomaGain = Mathf.MoveTowards(gomaGain, vivo ? (rodarV == Vehiculo.Bici ? 0.11f : 0.07f) * k : 0, dt * 0.7f);
-            goma.volume = gomaGain; goma.pitch = 0.7f + 0.6f * k; gomaLp.cutoffFrequency = 500 + 2400 * k;
+            goma.volume = gomaGain * Vol; goma.pitch = 0.7f + 0.6f * k; gomaLp.cutoffFrequency = 500 + 2400 * k;
             motorVGain = Mathf.MoveTowards(motorVGain, vivo && rodarV == Vehiculo.Cuatri ? 0.07f + 0.13f * k : 0, dt * 0.9f);
-            motorV.volume = motorVGain; motorV.pitch = 0.72f + 0.9f * k; motorVLp.cutoffFrequency = 700 + 1500 * k;
+            motorV.volume = motorVGain * Vol; motorV.pitch = 0.72f + 0.9f * k; motorVLp.cutoffFrequency = 700 + 1500 * k;
             // la rueda libre de la bici: un tic cada tanto, más seguido cuanto más rápido
             if (vivo && rodarV == Vehiculo.Bici && rodarMetros - ticEn >= TicCada)
             {

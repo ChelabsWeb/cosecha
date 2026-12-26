@@ -44,3 +44,23 @@ Tipografía: Baloo 2 (800 para títulos, nombres y botones; 600 para texto corri
 - Una sola acción frambuesa por panel. Lo destructivo va en fantasma y pide un segundo clic («Empezar de cero»).
 - Sentence case, sin mayúsculas con tracking. Nada de emoji.
 - Verificar con `Cosecha.exe -autoshot-ui <carpeta>` (no toca la partida guardada).
+
+## Pasada de HUD (25/12/26, línea hud): lo que vale hoy
+Lo de arriba cuenta el sistema de cuero; desde el 12/12 la interfaz es la crema (DynaPuff, Baloo 2, celeste y chocolate sobre papel) y esta pasada la ordenó. Plan completo: `HUD_PASADA.md` de la línea hud.
+
+**Letra.** Seis tamaños y ninguno más: 20 · 22 · 26 · 30 · 38 · 52 px sobre el lienzo de 1920 × 1080. El piso es 20 px (14,2 px reales a 1366 × 768). `HudUssTests` lee `Hud.uss` y falla si aparece otro tamaño. Papel sobre `--celeste` solo desde 26 px; lo chico va sobre `--celeste-osc`.
+
+**Tokens de estado** (en `:root` de `Hud.uss`): `--aviso-fondo` y `--warn` (naranja: por vencer, casi lleno, casi moho), `--urgente-fondo` y `--falta` (rojo: vencido, lleno, moho), `--gana-fondo`, `--suerte-fondo`, `--pistacho`, `--canto-apagado`, `--celeste-medio`, `--celeste-hondo`, `--choco-hi`. Los colores de estado salen siempre de estos tokens.
+
+**Tres recetas.**
+- **Ficha** (`.pz-ficha`, 44 px): algo pendiente en un renglón. Título, dato, barra opcional y monto. Estados `es-lista` (celeste), `es-aviso` (naranja) y `es-urgente` (rojo).
+- **Carga** (`.pz-carga`, 46 px): lo que llevás encima, tanque o canasta con la misma forma. Nombre, riel con un tramo por raza, número y tope. Estados `es-casi` (desde 85 %) y `es-lleno`. Con «formas además de colores», el riel crece y cada tramo ancho lleva la sigla de su raza (`HudLogic.Sigla`).
+- **Marca** (`.pz-marca`): un cartel con punta sobre algo del mundo («Grupo 2 · casi moho»). Las que caen en el mismo lugar se apilan (`HudLogic.Desencimar`).
+
+**La columna de la izquierda** (`HudPendientes.cs`), de arriba hacia abajo: la plata con los estados al lado (pegue y power ups), la carga, y hasta tres pendientes ordenados por apuro (`Pendientes.cs`: cuota, encargo, pedido, moho). Nunca pasa de cinco piezas. La humedad aparece solo si un grupo está en problemas. La cuadrilla va plegada arriba a la derecha (caras, total por segundo, Tab). La esquina de abajo a la izquierda está reservada para el «Ahora» y Pistaccio.
+
+**Cifras y teclas.** En el HUD la plata se abrevia desde el millón redondeando para abajo (`Cifras.Hud`: «$5,97 M»); en el mostrador y en la venta va entera. Todas las teclas que se escriben en pantalla salen de `Teclas.cs`, incluida la lista de Opciones.
+
+**Opciones** (`HudOpciones.cs`, valores en `Opciones.cs`, cuentas en `Ajustes.cs`): cinco pestañas con el componente del mostrador (Juego, Sonido, Pantalla, Controles, Accesibilidad). Tres piezas de fila: interruptor (`Hud.Opcion`), opciones que se excluyen (`.seg`) y deslizador (`.desliz`: riel fino, perilla de papel, sin anillo de foco ni fondo al pasar el mouse). El tamaño de la interfaz (100, 115, 130 %) achica el lienzo; con menos de 900 px de alto arranca en 115 %.
+
+**Verificar.** `Cosecha.exe -autoshot-hud <carpeta>` a 1920 × 1080 y a 1366 × 768 recorre todas las pantallas en sus estados (vacío, lleno, bloqueado, sin plata), las pestañas de Opciones y la interfaz en sus tres tamaños. El admin (F1 → Interfaz) fuerza plata en millones, tanque al 85 y al 100 %, y todo lo pendiente a la vez.

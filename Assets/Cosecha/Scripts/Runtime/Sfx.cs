@@ -7,6 +7,8 @@ namespace Cosecha
     public sealed partial class Sfx : MonoBehaviour
     {
         public bool muted;
+        // Línea hud: el volumen de los efectos (Opciones → Sonido). Cada fuente multiplica su ganancia por esto.
+        static float Vol => Ajustes.Vol(Opciones.Actual.volEfectos);
         const int SR = 44100;
         AudioSource one, vac, agua, zumbido;
         float dronGain;
@@ -45,7 +47,7 @@ namespace Cosecha
         {
             float target = muted ? 0f : 0.32f * Mathf.Clamp01(v / Cueva.Vmax + (v > 0.05f ? 0.25f : 0));
             motorGain = Mathf.MoveTowards(motorGain, target, Time.unscaledDeltaTime * 0.9f);
-            motor.volume = motorGain;
+            motor.volume = motorGain * Vol;
             motorLp.cutoffFrequency = 220 + 380 * Mathf.Clamp01(v / Cueva.Vmax);
             motor.pitch = 0.7f + 0.25f * Mathf.Clamp01(v / Cueva.Vmax);
         }
@@ -83,7 +85,7 @@ namespace Cosecha
         {
             float target = dist < 0 || muted ? 0f : 0.13f * Mathf.Clamp01(1 - dist / 26f);
             dronGain = Mathf.MoveTowards(dronGain, target, Time.unscaledDeltaTime * 0.6f);
-            zumbido.volume = dronGain;
+            zumbido.volume = dronGain * Vol;
             zumbido.pitch = Mathf.MoveTowards(zumbido.pitch, cargado ? 1.12f : 1f, Time.unscaledDeltaTime * 0.5f);
         }
 
@@ -96,7 +98,7 @@ namespace Cosecha
         public void SetAgua(bool on)
         {
             aguaGain = Mathf.MoveTowards(aguaGain, on && !muted ? 0.3f : 0f, Time.unscaledDeltaTime * 5f);
-            agua.volume = aguaGain;
+            agua.volume = aguaGain * Vol;
             agua.pitch = 1f + 0.04f * Mathf.Sin(Time.time * 7f);
         }
 
@@ -164,13 +166,15 @@ namespace Cosecha
         void Play(AudioClip c, float delay = 0)
         {
             if (muted || !c) return;
+            one.volume = Vol;
             if (delay <= 0) one.PlayOneShot(c);
             else StartCoroutine(Later(c, delay));
         }
-        System.Collections.IEnumerator Later(AudioClip c, float d, float vol = 1) { yield return new WaitForSeconds(d); if (!muted) one.PlayOneShot(c, vol); }
+        System.Collections.IEnumerator Later(AudioClip c, float d, float vol = 1) { yield return new WaitForSeconds(d); one.volume = Vol; if (!muted) one.PlayOneShot(c, vol); }
         void PlayVol(AudioClip c, float vol, float delay = 0)
         {
             if (muted || !c || vol <= 0.01f) return;
+            one.volume = Vol;
             if (delay <= 0) one.PlayOneShot(c, vol);
             else StartCoroutine(Later(c, delay, vol));
         }
@@ -299,7 +303,7 @@ namespace Cosecha
         {
             float target = on && !muted ? 0.35f : 0f;
             vacGain = Mathf.MoveTowards(vacGain, target, Time.unscaledDeltaTime * 4f);
-            vac.volume = vacGain;
+            vac.volume = vacGain * Vol;
             vacLp.cutoffFrequency = Mathf.Lerp(vacLp.cutoffFrequency, prog > 0 ? 700 + prog * 900 : 600, 0.15f);
         }
     }

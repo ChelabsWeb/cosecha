@@ -13,13 +13,12 @@ namespace Cosecha
         public StyleSheet style;
         Game g;
         VisualElement root, bagTrack, cross, toasts, pauseScrim, shop, shopList, promptBox;
-        Label money, bagLabel, bagFull, shopMoney, gordoText;
+        Label money, bagFull, shopMoney, gordoText;
         readonly List<VisualElement> bagSegs = new List<VisualElement>();
         float shownMoney = -1, cobroT;                 // plata que rueda hacia la real; latido al cobrar
         const float Cobro = 0.24f;                     // t-festejo
         string boughtName; float boughtT;              // lo último que compraste, para que el Gordo lo comente
         Button go, reset, opFumar, opTimba, opTuto;
-        VisualElement ctrlFumar;
         bool resetArmed;
         string promptKey;
         float shopTick;
@@ -42,26 +41,7 @@ namespace Cosecha
             if (style) r.styleSheets.Add(style);
             root = new VisualElement(); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; r.Add(root);
 
-            money = L("money", "$0"); root.Add(money);
-            var bag = new VisualElement(); bag.AddToClassList("bag"); root.Add(bag);
-            bagLabel = L("bag-label", "Bolso 0/10"); bag.Add(bagLabel);
-            bagTrack = new VisualElement(); bagTrack.AddToClassList("bag-track"); bag.Add(bagTrack);
-            bagFull = L("bag-full", "Lleno"); bag.Add(bagFull);
-            var izq = new VisualElement(); izq.AddToClassList("hud-izq"); izq.pickingMode = PickingMode.Ignore; root.Add(izq);   // pegue y power ups, apilados bajo el canasto
-            BuildDeuda(izq);   // HudDeuda.cs: la cuota y el encargo, arriba de la columna
-            BuildTutorial(izq);   // HudTutorial.cs: los primeros pasos, hasta que los termina o los saltea con T
-            BuildPedido(izq);  // HudRancho.cs: el pedido del pizarrón del rancho, solo en la cueva
-            BuildHumedad(izq); // HudHumedad.cs: la humedad de cada grupo de macetas, solo en la cueva
-            BuildHongos(izq);  // HudHongos.cs: la canasta de la galería de hongos
-            pegueBox = new VisualElement(); pegueBox.AddToClassList("pegue"); pegueBox.pickingMode = PickingMode.Ignore; izq.Add(pegueBox);
-            pegueText = L("pegue-text", ""); pegueBox.Add(pegueText);
-            var pk = new VisualElement(); pk.AddToClassList("pegue-key"); pk.pickingMode = PickingMode.Ignore; pegueBox.Add(pk);
-            pk.Add(Key("G")); pegueKeyText = L("pegue-key-text", "cortar"); pk.Add(pegueKeyText);
-            pegueTirar = new VisualElement(); pegueTirar.AddToClassList("pegue-key"); pegueTirar.pickingMode = PickingMode.Ignore; pegueBox.Add(pegueTirar);
-            pegueTirar.Add(Key("Clic")); pegueTirar.Add(L("pegue-key-text", "tirar"));
-            poderes = new VisualElement(); poderes.AddToClassList("poderes"); poderes.pickingMode = PickingMode.Ignore; izq.Add(poderes);
-            poderAzucar = Poder("hallazgo-pic--copo", out poderAzucarText); poderes.Add(poderAzucar);
-            poderDubai = Poder("hallazgo-pic--barra", out poderDubaiText); poderes.Add(poderDubai);
+            BuildColumna();   // HudPendientes.cs: la plata y los estados, la carga y lo pendiente
 
             cross = new VisualElement(); cross.AddToClassList("cross"); cross.pickingMode = PickingMode.Ignore;
             cross.generateVisualContent += DrawCross; root.Add(cross);
@@ -89,6 +69,7 @@ namespace Cosecha
             BuildBlackjack(r);  // HudBlackjack.cs: la mesa de blackjack (abajo, como la del brujo)
             BuildBrujo(r);      // HudBrujo.cs: la mesa del brujo y el negro de la puerta, arriba de todo
             BuildSueno(r);      // HudRancho.cs: la línea que va sobre el negro mientras dormís
+            g.AplicarAjustes();  // Game.Hud.cs: el volumen general y el tamaño de la interfaz que quedaron guardados
         }
 
         // ───────── componentes ─────────
@@ -135,14 +116,6 @@ namespace Cosecha
             return b;
         }
 
-        static VisualElement Control(string text, params string[] keys)
-        {
-            var c = new VisualElement(); c.AddToClassList("control"); c.pickingMode = PickingMode.Ignore;
-            foreach (var k in keys) c.Add(Key(k));
-            c.Add(L("control-text", text));
-            return c;
-        }
-
         // Botón con canto abajo y un brillo arriba (celeste lo principal, chocolate lo secundario).
         static Button Btn(string text, System.Action onClick, params string[] cls)
         {
@@ -183,12 +156,13 @@ namespace Cosecha
             col.Add(Btn("Opciones", () => g.OpenOpciones(true), "btn--menu", "btn--choco"));
             salir = Btn("Salir al inicio", OnSalir, "btn--menu", "btn--choco"); col.Add(salir);
             mascota = Img("mascota"); caja.Add(mascota);
+            BuildDonde(pauseScrim);   // HudOpciones.cs: al costado, dónde estabas (cuota, deuda, partida)
             // borrar la partida queda afuera del panel y chico: se usa poco y no se toca sin querer
             reset = Btn("Empezar de cero", OnReset, "btn--ghost"); pauseScrim.Add(reset);
-            escSeguir = Pie((new[] { "Esc" }, "seguir")); escSeguir.AddToClassList("esc-seguir"); pauseScrim.Add(escSeguir);
+            escSeguir = Pie((new[] { Teclas.Pausa }, "seguir")); escSeguir.AddToClassList("esc-seguir"); pauseScrim.Add(escSeguir);
             // el panel de pruebas también se abre de acá: en las notebooks F1 suele ser una tecla de brillo o de volumen
             var admin = new Button(() => g.ToggleAdmin()) { text = "" }; admin.AddToClassList("admin-atajo"); admin.focusable = false;
-            admin.Add(Key("F1")); admin.Add(L("foot-text", "admin")); pauseScrim.Add(admin);
+            admin.Add(Key(Teclas.Admin)); admin.Add(L("foot-text", "admin")); pauseScrim.Add(admin);
         }
 
         void OnSalir()
@@ -197,82 +171,16 @@ namespace Cosecha
             inicio = true; ShowPause(true);
         }
 
-        // Opciones: los controles y los interruptores (fumar, timba), arriba de la pausa.
-        VisualElement opcionesScrim;
-
-        void BuildOpciones(VisualElement r)
-        {
-            opcionesScrim = new VisualElement(); opcionesScrim.AddToClassList("scrim"); opcionesScrim.AddToClassList("scrim--crema");
-            opcionesScrim.style.display = DisplayStyle.None; r.Add(opcionesScrim);
-            var caja = Caja(true, out var inner); opcionesScrim.Add(caja);
-            var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
-            head.Add(Img("rotulo-opciones"));
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            head.Add(CloseButton(() => g.OpenOpciones(false)));
-            var body = new VisualElement(); body.AddToClassList("opciones-cuerpo"); inner.Add(body);
-
-            var izq = new VisualElement(); izq.AddToClassList("opciones-col"); izq.AddToClassList("opciones-col--controles"); body.Add(izq);
-            izq.Add(L("section", "Controles"));
-            var controls = new VisualElement(); controls.AddToClassList("controls"); izq.Add(controls);
-            controls.Add(Control("Caminar", "W", "A", "S", "D"));
-            controls.Add(Control("Mirar", "Mouse"));
-            controls.Add(Control("Cosechar", "Clic izq."));
-            controls.Add(Control("Tirar a la tolva", "Clic der."));
-            controls.Add(Control("Mostrador", "E"));
-            controls.Add(Control("Pausa", "Esc"));
-            controls.Add(Control("Saltar", "Espacio"));
-            controls.Add(Control("Manguera · gomera · volver", "2", "3", "1"));
-            ctrlFumar = Control("Fumar", "G"); controls.Add(ctrlFumar);
-            controls.Add(Control("Sonido", "M"));
-            controls.Add(Control("Otro tema", "N"));   // provisorio: mientras se elige la música
-
-            var der = new VisualElement(); der.AddToClassList("opciones-col"); body.Add(der);
-            der.Add(L("section", "Juego"));
-            var ops = new VisualElement(); ops.AddToClassList("opciones"); der.Add(ops);
-            opFumar = Opcion(ops, "Fumar", "Armarte uno con G y el pegue", () => g.SetFumar(!Opciones.Actual.fumar));
-            opTimba = Opcion(ops, "Timba", "El d20 contra el Gordo en el mostrador", () => g.SetTimba(!Opciones.Actual.timba));
-            opTuto = Opcion(ops, "Primeros pasos", TutoDesc, () => g.SetTutorial(!Tutorial.Visible(g.S)));
-            MovilOpciones(controls, ops);
-            RefreshOpciones();
-            inner.Add(Pie((new[] { "Esc" }, "volver")));
-        }
-
-        public void ShowOpciones(bool open)
-        {
-            if (opcionesScrim == null) return;
-            opcionesScrim.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-            if (open) RefreshOpciones();
-            if (pauseScrim != null) pauseScrim.style.visibility = open ? Visibility.Hidden : Visibility.Visible;
-        }
-
         // Una fila entera es el botón: nombre y para qué sirve a la izquierda, el interruptor a la derecha.
         static Button Opcion(VisualElement into, string nombre, string desc, System.Action onClick)
         {
             var b = new Button(onClick) { text = "" }; b.AddToClassList("opcion"); b.focusable = false; into.Add(b);
             var tx = new VisualElement(); tx.AddToClassList("opcion-txt"); tx.pickingMode = PickingMode.Ignore; b.Add(tx);
-            tx.Add(L("opcion-nombre", nombre)); tx.Add(L("opcion-desc", desc));
+            tx.Add(L("opcion-nombre", nombre)); if (desc != null) tx.Add(L("opcion-desc", desc));
             var sw = new VisualElement(); sw.AddToClassList("switch"); sw.pickingMode = PickingMode.Ignore; b.Add(sw);
             var knob = new VisualElement(); knob.AddToClassList("switch-knob"); knob.pickingMode = PickingMode.Ignore; sw.Add(knob);
             return b;
         }
-
-        public void RefreshOpciones()
-        {
-            var o = Opciones.Actual;
-            opFumar?.EnableInClassList("is-on", o.fumar);
-            opTimba?.EnableInClassList("is-on", o.timba);
-            MovilRefreshOpciones();
-            if (ctrlFumar != null) ctrlFumar.style.display = o.fumar ? DisplayStyle.Flex : DisplayStyle.None;
-            // los primeros pasos van con la partida (Tutorial.cs): con todos hechos la fila lo dice y no hay nada que prender
-            if (opTuto != null && g != null)
-            {
-                bool completo = Tutorial.Completo(g.S);
-                opTuto.EnableInClassList("is-on", Tutorial.Visible(g.S));
-                opTuto.SetEnabled(!completo);
-                opTuto.Q<Label>(className: "opcion-desc").text = completo ? "Ya hiciste todos los pasos" : TutoDesc;
-            }
-        }
-        const string TutoDesc = "La tarjeta que te guía al empezar · T la saltea";
 
         // Borrar la partida pide un segundo clic: el primero arma el botón por 3 s.
         void OnReset()
@@ -312,6 +220,7 @@ namespace Cosecha
             // en el navegador no hay de dónde salir
             salir.style.display = inicio && Application.platform == RuntimePlatform.WebGLPlayer ? no : si;
             reset.style.display = started ? si : no;
+            RefrescarDonde(!inicio);
         }
 
         // ───────── mostrador ─────────
@@ -609,7 +518,7 @@ namespace Cosecha
         }
 
         // ───────── hallazgos (Hallazgos.cs) ─────────
-        VisualElement poderes, poderAzucar, poderDubai; Label poderAzucarText, poderDubaiText;
+        VisualElement poderAzucar, poderDubai; Label poderAzucarText, poderDubaiText;
 
         static VisualElement Poder(string pic, out Label text)
         {
@@ -645,8 +554,8 @@ namespace Cosecha
             var chip = new VisualElement(); chip.AddToClassList("prompt-chip"); chip.AddToClassList("prompt-chip--texto"); chip.pickingMode = PickingMode.Ignore;
             var nombre = L("prompt-text", Hallazgos.Nombre(h)); nombre.AddToClassList("prompt-text--sep"); chip.Add(nombre);
             var comer = L("prompt-text", "comer (" + Hallazgos.Efecto(h) + ")"); comer.AddToClassList("prompt-text--sep");
-            chip.Add(Key("E")); chip.Add(comer);
-            chip.Add(Key("R")); chip.Add(L("prompt-text", "vender " + Economy.Money(v)));
+            chip.Add(Key(Teclas.Usar)); chip.Add(comer);
+            chip.Add(Key(Teclas.Otra)); chip.Add(L("prompt-text", "vender " + Economy.Money(v)));
             promptBox.Add(chip);
         }
 
@@ -675,7 +584,7 @@ namespace Cosecha
             if (ka != null)
             {
                 var fila = new VisualElement(); fila.AddToClassList("cartel-fila"); fila.pickingMode = PickingMode.Ignore;
-                fila.Add(Key("R"));
+                fila.Add(Key(Teclas.Otra));
                 var al = L("cartel-aspersor", "Aspersor " + Economy.Money(ac)); al.EnableInClassList("is-short", aFalta); fila.Add(al);
                 tx.Add(fila);
             }
@@ -683,7 +592,7 @@ namespace Cosecha
             if (k != null)
             {
                 var precio = L("cartel-precio", Economy.Money(cost)); precio.EnableInClassList("is-short", falta); card.Add(precio);
-                card.Add(Key("E"));
+                card.Add(Key(Teclas.Usar));
             }
             else tx.style.marginRight = 10;
             promptBox.Add(card);
@@ -704,7 +613,7 @@ namespace Cosecha
             tx.Add(L("cartel-sub", "Arreglala y descargá acá"));
             if (falta) tx.Add(L("cartel-need", need));
             var precio = L("cartel-precio", Economy.Money(cost)); precio.EnableInClassList("is-short", falta); card.Add(precio);
-            card.Add(Key("E"));
+            card.Add(Key(Teclas.Usar));
             promptBox.Add(card);
         }
 
@@ -725,7 +634,7 @@ namespace Cosecha
             tx.Add(L("cartel-sub", "El Gordo te la arregla"));
             if (need.Length > 0) tx.Add(L("cartel-need", need));
             var precio = L("cartel-precio", Economy.Money(cost)); precio.EnableInClassList("is-short", falta || pide); card.Add(precio);
-            if (!pide) card.Add(Key("E"));
+            if (!pide) card.Add(Key(Teclas.Usar));
             promptBox.Add(card);
         }
 
@@ -746,7 +655,7 @@ namespace Cosecha
             tx.Add(L("cartel-sub", "Planta mojada rebrota al doble"));
             if (need.Length > 0) tx.Add(L("cartel-need", need));
             var precio = L("cartel-precio", Economy.Money(cost)); precio.EnableInClassList("is-short", falta || pide); card.Add(precio);
-            if (!pide) card.Add(Key("E"));
+            if (!pide) card.Add(Key(Teclas.Usar));
             promptBox.Add(card);
         }
 
@@ -764,8 +673,14 @@ namespace Cosecha
             ficha = new VisualElement(); ficha.AddToClassList("ficha"); equipo.Add(ficha);
             ficha.style.display = DisplayStyle.None;
             equipoCol = new VisualElement(); equipoCol.AddToClassList("equipo-col"); equipoCol.pickingMode = PickingMode.Ignore; equipo.Add(equipoCol);
+            // plegada (lo de siempre): las caras encimadas, lo que hacen entre todos por segundo y la tecla que la abre
+            cuad = new VisualElement(); cuad.AddToClassList("cuad"); cuad.pickingMode = PickingMode.Ignore; equipoCol.Add(cuad);
+            cuadCaras = new VisualElement(); cuadCaras.AddToClassList("cuad-caras"); cuadCaras.pickingMode = PickingMode.Ignore; cuad.Add(cuadCaras);
+            cuadMas = L("cuad-mas", ""); cuad.Add(cuadMas);
+            cuadTasa = L("emp-tasa", HudLogic.PorSegundo(0)); cuad.Add(cuadTasa);
+            cuad.Add(Key(Teclas.Cuadrilla));
             var head = new VisualElement(); head.AddToClassList("equipo-head"); head.pickingMode = PickingMode.Ignore; equipoCol.Add(head);
-            head.Add(L("equipo-titulo", "Cuadrilla")); head.Add(Key("Tab"));
+            head.Add(L("equipo-titulo", "Cuadrilla")); head.Add(Key(Teclas.Cuadrilla));
             equipo.style.display = DisplayStyle.None;
         }
 
@@ -797,6 +712,10 @@ namespace Cosecha
                 c.el.RegisterCallback<ClickEvent>(_ => { if (!cuadrillaAbierta) return; elegido = k; fichaKey = null; equipoT = 0; });
                 equipoCol.Add(c.el); empChips.Add(c);
             }
+            cuadCaras.Clear();
+            for (int i = 0; i < HudLogic.Caras(n); i++) { var cara = Punto(i, 36); cara.AddToClassList(i == 0 ? "cuad-cara--primera" : "cuad-cara"); cuadCaras.Add(cara); }
+            cuadMas.text = "+" + HudLogic.CarasDeMas(n);
+            cuadMas.style.display = HudLogic.CarasDeMas(n) > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             equipo.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             fichaKey = null;
         }
@@ -819,10 +738,12 @@ namespace Cosecha
             equipoT = 0.25f;
             var S = g.S;
             elegido = Mathf.Clamp(elegido, 0, empChips.Count - 1);
+            float total = 0;
             for (int i = 0; i < empChips.Count; i++)
             {
                 var c = empChips[i]; var p = g.cuadrilla.De(i);
-                c.tasa.text = HudLogic.PorSegundo(p ? p.Tasa.PorSegundo(S.time) : 0);
+                float tasa = p ? p.Tasa.PorSegundo(S.time) : 0; total += tasa;
+                c.tasa.text = Cifras.PorSegundo(tasa);
                 c.el.EnableInClassList("is-elegido", cuadrillaAbierta && i == elegido);
                 // la zona: la foto de cada corral marcado (más chicas si son varias, para que la píldora no se estire)
                 int zona = Peones.Zona(S, i);
@@ -834,8 +755,10 @@ namespace Cosecha
                     for (int k = 0; k < Razas.Count; k++) if (Peones.Marcado(S, i, k)) c.corral.Add(RazaPic(k, n > 2 ? 16 : 22, 2, 2));
                 }
             }
+            cuadTasa.text = Cifras.PorSegundo(total);
             if (cuadrillaAbierta) FichaTick();
         }
+        VisualElement cuad, cuadCaras; Label cuadMas, cuadTasa;
 
         void FichaTick()
         {
@@ -1099,30 +1022,29 @@ namespace Cosecha
         public void Tick(float dt)
         {
             if (g == null || root == null) return;
-            var S = g.S; var T = g.Tool;
+            var S = g.S;
+            AplicarTamano(); EncajarCajas(); OpcionesTick();   // HudOpciones.cs
             MoneyTick(dt);
-            int cap = Economy.Capacity(S);
-            bagLabel.text = $"{Economy.BagName(T)} {S.bag}/{cap}";
-            TankTick(cap);
+            CargaTick(dt);
             cross.MarkDirtyRepaint();
             boughtT = Mathf.Max(0, boughtT - dt);
             RingsTick();
             PegueTick();
             PoderesTick();
-            DeudaTick(dt);
+            PendientesTick(dt);
             TutorialTick(dt);
-            HumedadTick();
-            PedidoTick(dt);
-            HongosHudTick(dt);
+            SuenoTick();
+            MarcasTick();
+            AcomodarAvisos();
             EquipoTick(dt);
             TimbaTick(dt);
 
             if (g.ui.Any || g.Fundiendo) SetPrompt("", "");
             else if (g.EnCasa)
             {
-                if (g.NearSalida) SetPrompt("E", "Salir al campo");
-                else if (g.NearSilla) SetPrompt("E", "Sentarse con el brujo");
-                else if (g.NearSillaBJ) SetPrompt("E", "Sentarse a la mesa de blackjack");
+                if (g.NearSalida) SetPrompt(Teclas.Usar, "Salir al campo");
+                else if (g.NearSilla) SetPrompt(Teclas.Usar, "Sentarse con el brujo");
+                else if (g.NearSillaBJ) SetPrompt(Teclas.Usar, "Sentarse a la mesa de blackjack");
                 else SetPrompt("", "");
             }
             else if (HongosPrompt()) { }   // línea hongos: el montacargas con paradas y la galería (HudHongos.cs)
@@ -1131,26 +1053,26 @@ namespace Cosecha
             else if (g.EnCueva)
             {
                 if (PromptLineaCueva()) { }   // línea cueva: la vagoneta y las geodas (HudAdminCueva.cs)
-                else if (g.NearMontacargas) SetPrompt("E", g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");
-                else if (g.NearTablero) SetPrompt("E", "Tablero");
-                else if (g.NearCama) SetPrompt("E", "Dormir hasta mañana");
+                else if (g.NearMontacargas) SetPrompt(Teclas.Usar, g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");
+                else if (g.NearTablero) SetPrompt(Teclas.Usar, "Tablero");
+                else if (g.NearCama) SetPrompt(Teclas.Usar, "Dormir hasta mañana");
                 else if (g.NearPizarron) SetPrompt("", Rancho.Hay(S) ? $"Pedido: {Rancho.Frase(S)} · {Rancho.Cuenta(S)} · {Rancho.Queda(S)}" : Rancho.Abierto(S) ? "Pedidos · mañana hay más" : "Pedidos · prendé un grupo de macetas");
-                else if (S.bag > 0 && g.JaulaToma && Vector3.Distance(g.player.transform.position, g.JaulaBoca) < 5f) SetPrompt("Clic der.", "Tirá a la jaula");
+                else if (S.bag > 0 && g.JaulaToma && Vector3.Distance(g.player.transform.position, g.JaulaBoca) < 5f) SetPrompt(Teclas.Tirar, "Tirá a la jaula");
                 else if (g.Carga.Enviada) SetPrompt("", "La jaula está arriba, vendiendo");
                 else SetPrompt("", "");
             }
-            else if (g.NearTrampilla) { if (Cueva.Abierta(S)) { if (g.Mc.Viajando) SetPrompt("", ""); else SetPrompt("E", "Bajar a la cueva"); } else SetPrompt("", "La trampilla · tiene candado"); }
-            else if (g.NearPuertaCasa) { if (Casa.Abierta(S)) SetPrompt("E", "Entrar a la casa"); else SetPrompt("", "La casa del Gordo · todavía no te invitó"); }
+            else if (g.NearTrampilla) { if (Cueva.Abierta(S)) { if (g.Mc.Viajando) SetPrompt("", ""); else SetPrompt(Teclas.Usar, "Bajar a la cueva"); } else SetPrompt("", "La trampilla · tiene candado"); }
+            else if (g.NearPuertaCasa) { if (Casa.Abierta(S)) SetPrompt(Teclas.Usar, "Entrar a la casa"); else SetPrompt("", "La casa del Gordo · todavía no te invitó"); }
             else if (g.NearHallazgo) HallazgoPrompt();
             else if (PromptRadio()) { }   // HudRadio.cs: mismo orden que la E en Game.Update
             else if (g.NearAspiRota) AspiRotaPrompt();
             else if (g.NearCanilla) CanillaPrompt();
-            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt("E", "Mostrador");
+            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, "Mostrador");
             else if (g.NearCartel >= 0) CartelPrompt(g.NearCartel);
             else if (g.NearTolvaRota) TolvaRotaPrompt();
-            else if (g.ConManguera) SetPrompt("1", g.regando ? "Guardar la manguera" : "Clic izq. riega · 1 guarda la manguera");
-            else if (g.ConGomera) SetPrompt("1", g.Tension > 0 ? "Soltá para tirar" : "Mantené el clic para estirar · 1 guarda la gomera");
-            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt("Clic der.", g.HopEsCano ? "Tirá al caño" : "Tirá a la tolva");
+            else if (g.ConManguera) SetPrompt(Teclas.Mano, g.regando ? "Guardar la manguera" : $"{Teclas.Cosechar} riega · {Teclas.Mano} guarda la manguera");
+            else if (g.ConGomera) SetPrompt(Teclas.Mano, g.Tension > 0 ? "Soltá para tirar" : $"Mantené el clic para estirar · {Teclas.Mano} guarda la gomera");
+            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirá al caño" : "Tirá a la tolva");
             else SetPrompt("", "");
             // el subtítulo del Gordo va arriba de la indicación: la tarjeta del cartel llega a tener tres renglones
             float ph = promptBox.childCount > 0 ? promptBox.resolvedStyle.height : 0;
@@ -1186,7 +1108,7 @@ namespace Cosecha
             if (shownMoney < 0 || real < shownMoney) shownMoney = real;          // al gastar, baja de una
             else shownMoney = Mathf.MoveTowards(shownMoney, real, Mathf.Max(1f, (real - shownMoney) * dt / 0.1f));
             if (real - shownMoney < 0.01f) shownMoney = real;
-            money.text = Economy.Money(shownMoney);
+            money.text = Cifras.Hud(shownMoney);   // desde el millón, abreviada (Cifras.cs); el mostrador la muestra entera
             cobroT = Mathf.Max(0, cobroT - dt);
             float t = 1 - cobroT / Cobro, s = 1, a = 0;
             if (cobroT > 0)
@@ -1202,23 +1124,6 @@ namespace Cosecha
 
         // El tanque por raza: un tramo por tanda seguida de la misma raza, en su color y en el orden en que entraron.
         readonly List<HudLogic.Tramo> tramos = new List<HudLogic.Tramo>();
-        void TankTick(int cap)
-        {
-            HudLogic.Tramos(g.Tank, cap, HudLogic.MaxTramos, tramos);
-            int segs = 0;
-            foreach (var t in tramos)
-            {
-                if (segs >= bagSegs.Count) { var e = new VisualElement(); e.AddToClassList("bag-seg"); e.pickingMode = PickingMode.Ignore; bagTrack.Add(e); bagSegs.Add(e); }
-                var seg = bagSegs[segs++];
-                seg.style.display = DisplayStyle.Flex;
-                seg.style.width = Length.Percent(100f * t.frac);
-                seg.style.backgroundColor = Razas.TanqueColor(t.raza);
-            }
-            for (int i = segs; i < bagSegs.Count; i++) bagSegs[i].style.display = DisplayStyle.None;
-            bool full = g.S.bag >= cap;
-            bagTrack.EnableInClassList("full", full); bagFull.EnableInClassList("on", full);
-        }
-
         // ───────── rebrote: anillos sobre las plantas que vuelven a crecer ─────────
         VisualElement rings;
         sealed class Ring { public VisualElement el, ring; public Label t; public float g; public bool moja; }
