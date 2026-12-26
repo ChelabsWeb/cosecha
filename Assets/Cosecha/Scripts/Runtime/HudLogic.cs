@@ -48,6 +48,19 @@ namespace Cosecha
         public static int Caras(int empleados) => Mathf.Clamp(empleados, 0, MaxCaras);
         public static int CarasDeMas(int empleados) => Mathf.Max(0, empleados - MaxCaras);
 
+        // ───────── formas además de colores ─────────
+        // La sigla de una raza o de un hongo: la inicial de la primera palabra y la de la última («Mono con Navaja» → MN).
+        // Con una sola palabra, sus dos primeras letras. Las doce razas y los seis hongos dan siglas distintas (hay test).
+        public static string Sigla(string nombre)
+        {
+            if (string.IsNullOrWhiteSpace(nombre)) return "";
+            var p = nombre.Trim().Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+            string s = p.Length == 1 ? p[0].Substring(0, Mathf.Min(2, p[0].Length)) : p[0].Substring(0, 1) + p[p.Length - 1].Substring(0, 1);
+            return s.ToUpperInvariant();
+        }
+        // ¿La letra va clara? Sobre un color oscuro (Oro Negro, Murciélago Insomne) el chocolate no se lee.
+        public static bool EsOscuro(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b < 0.42f;
+
         // ───────── las marcas sobre el mundo no se enciman ─────────
         // Dos grupos en la misma línea de la mirada caen en el mismo lugar de la pantalla: la marca que llega después
         // sube hasta quedar arriba de las que ya están. Cada una mide ancho × alto y se apoya en su punto (x al centro).

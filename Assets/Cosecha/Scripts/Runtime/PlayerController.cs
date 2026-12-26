@@ -70,9 +70,9 @@ namespace Cosecha
             if (LookEnabled && mouse != null)
             {
                 Vector2 d = mouse.delta.ReadValue();
-                float k = 0.0022f * sensitivity;
+                float k = 0.0022f * sensitivity * Ajustes.Sens(Opciones.Actual.sensibilidad);   // línea hud: Opciones → Controles
                 yaw += d.x * k;
-                pitch = Mathf.Clamp(pitch + d.y * k, -1.45f, 1.45f);
+                pitch = Mathf.Clamp(pitch + Ajustes.MirarY(d.y, Opciones.Actual.invertirY) * k, -1.45f, 1.45f);
             }
             if (!inputBlocked && forzarPaso != Vector2.zero) { s = forzarPaso.x; f = forzarPaso.y; }
             float l = Mathf.Sqrt(f * f + s * s); if (l > 1) { f /= l; s /= l; }
@@ -131,14 +131,15 @@ namespace Cosecha
             bobY *= 1 - Tercera.Curva(paseVista);    // en tercera persona el paso se ve en el cuerpo, no en la cámara
             atras = Mathf.Lerp(atras, rodando ? manejo.OjoAtras : 0, 1 - Mathf.Exp(-10 * dt));
             cameraPivot.localPosition = new Vector3(-Mathf.Sin(marcha.rumbo) * atras, eyeHeight + asiento + bobY, -Mathf.Cos(marcha.rumbo) * atras);
-            Vector3 sh = shake > 0.001f ? new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0) * shake * 0.6f : Vector3.zero;
-            cameraPivot.localRotation = Quaternion.Euler(-pitch * Mathf.Rad2Deg + sh.x, yaw * Mathf.Rad2Deg + sh.y, roll - (rodando ? marcha.inclina * InclinaCamara : 0));
+            bool quieto = Opciones.Actual.menosMovimiento;   // línea hud: Opciones → Accesibilidad (sin sacudones ni vaivén del pegue)
+            Vector3 sh = shake > 0.001f && !quieto ? new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0) * shake * 0.6f : Vector3.zero;
+            cameraPivot.localRotation = Quaternion.Euler(-pitch * Mathf.Rad2Deg + sh.x, yaw * Mathf.Rad2Deg + sh.y, Ajustes.Movimiento(roll, quieto) - (rodando ? marcha.inclina * InclinaCamara : 0));
             if (arriba > 0.0001f)
             {
                 float k = arriba * arriba * (3 - 2 * arriba);
                 cameraPivot.SetPositionAndRotation(Vector3.Lerp(cameraPivot.position, arribaPos, k), Quaternion.Slerp(cameraPivot.rotation, arribaRot, k));
             }
-            if (cam) cam.fieldOfView = baseFov + fovKick * 6f + fovExtra;
+            if (cam) cam.fieldOfView = baseFov + (Ajustes.Fov(Opciones.Actual.fov) - Ajustes.FovBase) + Ajustes.Movimiento(fovKick * 6f + fovExtra, quieto);
             CamaraTercera(dt, rodando);
         }
 

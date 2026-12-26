@@ -35,6 +35,13 @@ namespace Cosecha
         public static Estado Cuota(GameState s) => Cuota(Deuda.Vencida(s), Deuda.ConApuro(s), Deuda.PuedePagar(s));
 
         // Lo que dice al lado de «Cuota 3 de 8»: el estado nunca va solo en el color.
+        // En la pausa hay lugar para decirlo entero: «vence en 2:14».
+        public static string CuotaPausa(GameState s)
+        {
+            if (s == null || Deuda.Saldada(s)) return "";
+            return Cuota(s) == Estado.Normal ? "vence en " + Encargos.Reloj(Deuda.Vence(s)) : CuotaDato(s);
+        }
+
         public static string CuotaDato(GameState s)
         {
             if (s == null || Deuda.Saldada(s)) return "";

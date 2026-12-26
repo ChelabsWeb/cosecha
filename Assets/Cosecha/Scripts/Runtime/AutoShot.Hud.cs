@@ -144,8 +144,40 @@ namespace Cosecha
             g.SetPaused(true);
             yield return Foto("pausa", 0.8f, true);
             g.OpenOpciones(true);
-            yield return Foto("opciones", 0.7f, true);
+            string[] pestanas = { "juego", "sonido", "pantalla", "controles", "accesibilidad" };
+            for (int t = 0; t < pestanas.Length; t++) { g.hud.OpcionesTab(t); yield return Foto("opciones_" + pestanas[t], 0.5f, true); }
+            // todo cambiado: cada fila tiene que mostrar el valor nuevo
+            g.Ajustar(o =>
+            {
+                o.volGeneral = 0.6f; o.volMusica = 0.25f; o.volEfectos = 0f; o.sensibilidad = 1.7f; o.invertirY = true; o.fov = 90f;
+                o.calidad = Ajustes.Liviana; o.formas = true; o.menosMovimiento = true; o.alternar = true; o.interfaz = 0;
+            });
+            for (int t = 1; t < pestanas.Length; t++) { g.hud.OpcionesTab(t); yield return Foto("opciones_" + pestanas[t] + "_cambiado", 0.4f, true); }
             g.OpenOpciones(false); g.SetPaused(false);
+            // jugando con eso puesto: campo de visión de 90 y las siglas en el tanque (tres razas mezcladas)
+            g.VaciarTanque(); g.TankAdd(0, 150); g.TankAdd(1, 110); g.TankAdd(2, 60);
+            yield return Foto("campo_fov_90_y_siglas", 0.9f);
+            Debug.Log($"[Cosecha] autoshot-hud: opciones · fov {pl.cam.fieldOfView:0.0} · volumen general {AudioListener.volume:0.00} · sensibilidad {Ajustes.Sens(Opciones.Actual.sensibilidad):0.0}");
+            // la interfaz en sus tres tamaños: el HUD, el mostrador, la pausa y las opciones
+            for (int paso = 0; paso < Ajustes.Tamanos.Length; paso++)
+            {
+                int p = paso; string pct = Mathf.RoundToInt(Ajustes.Tamanos[p] * 100f).ToString();
+                g.Ajustar(o => o.interfaz = p);
+                yield return null; yield return null;
+                Debug.Log($"[Cosecha] autoshot-hud: interfaz {pct} % · lienzo {g.hud.Lienzo.x:0}×{g.hud.Lienzo.y:0}");
+                yield return Foto("interfaz_" + pct + "_hud", 0.6f);
+                g.OpenShop(true);
+                yield return Foto("interfaz_" + pct + "_mostrador", 0.8f);
+                g.OpenShop(false);
+                g.SetPaused(true);
+                yield return Foto("interfaz_" + pct + "_pausa", 0.6f, true);
+                g.OpenOpciones(true); g.hud.OpcionesTab(Hud.OpControles);
+                yield return Foto("interfaz_" + pct + "_opciones", 0.5f, true);
+                g.OpenOpciones(false); g.SetPaused(false);
+            }
+            // de vuelta a lo de fábrica: lo que sigue se saca con el tamaño que le toca a esta pantalla
+            Opciones.Actual = new Opciones(); g.Ajustar(null); g.VaciarTanque(); g.hud.OpcionesTab(Hud.OpJuego);
+            yield return null; yield return null;
             g.OpenAdmin(true);
             yield return Foto("admin", 0.7f);
             g.hud.AdminBajar(100000);

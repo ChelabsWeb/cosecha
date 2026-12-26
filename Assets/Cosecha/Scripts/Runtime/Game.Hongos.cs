@@ -134,7 +134,9 @@ namespace Cosecha
             bool abajo = EnHongos && !Montado, canasta = abajo && fumada == null;
             if (viewModel && manoOculta != canasta) { manoOculta = canasta; viewModel.gameObject.SetActive(!canasta); }
             var mouse = Mouse.current; var kb = Keyboard.current;
-            Juntando = canasta && !ui.Any && !Paused && (forzarCanasta || (mouse != null && mouse.leftButton.isPressed) || (kb != null && kb.fKey.isPressed));
+            bool puedeJuntar = canasta && !ui.Any && !Paused;
+            bool tocaJuntar = Gatillo(ref gatilloCanasta, mouse, kb, puedeJuntar);   // línea hud: mantener o alternar (Game.Hud.cs)
+            Juntando = puedeJuntar && (forzarCanasta || tocaJuntar);
             tragoT -= dt; llenaT -= dt;
             if (Juntando && hongos.Armado)
             {

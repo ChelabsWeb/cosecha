@@ -309,9 +309,8 @@
 .admin-atajo:hover .foot-text { color: var(--papel); }
 
 /* ───────── Opciones ───────── */
-.opciones-cuerpo { flex-direction: row; flex-grow: 1; margin-top: 30px; }
+.opciones-cuerpo { flex-grow: 1; margin-top: 30px; }
 .opciones-col { flex-grow: 1; flex-basis: 0; margin-right: 30px; }
-.opciones-col--controles { flex-grow: 1.4; }
 .opciones { background-color: var(--papel); border-radius: 20px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 8px; }
 .opcion { flex-direction: row; align-items: center; background-color: rgba(0, 0, 0, 0); border-width: 0; border-radius: 14px; margin: 0; padding: 12px 14px; transition-property: background-color; transition-duration: 0.1s; }
 .opcion:hover { background-color: var(--papel-2); }
@@ -652,3 +651,43 @@
 .tecla-nota { flex-shrink: 0; font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--ink-3); margin: 0 4px 0 0; padding: 0; }
 .tecla-fila .key { min-width: 34px; height: 34px; padding: 0 8px; margin: 0 0 0 5px; border-radius: 8px; border-width: 2px 2px 4px 2px; }
 .tecla-fila .key-label { font-size: 20px; }
+
+/* ───────── Tanda 6 · Opciones en pestañas, pausa con «dónde estabas» y accesibilidad ───────── */
+.tabs--opciones { margin-left: 22px; }
+.opciones-panel { flex-direction: row; flex-grow: 1; }
+.opciones-col--teclas { flex-grow: 1.4; margin-right: 0; }
+.section--otra { margin-top: 22px; }
+/* una fila que no es botón (grupo de opciones o deslizador): no se pinta al pasar el mouse */
+.opcion--fija:hover { background-color: rgba(0, 0, 0, 0); }
+/* opciones que se excluyen: «100 % · 115 % · 130 %». La elegida va sobre el celeste oscuro (H13: letra chica) */
+.seg { flex-direction: row; flex-shrink: 0; padding: 4px; border-radius: 23px; background-color: var(--papel-osc); }
+.seg-op { height: 38px; margin: 0; padding: 0 16px; border-width: 0; border-radius: 19px; background-color: rgba(0, 0, 0, 0); font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); }
+.seg-op:hover { background-color: var(--papel-2); }
+.seg-op.is-on { background-color: var(--celeste-osc); color: var(--papel); }
+.seg-op.is-on:hover { background-color: var(--celeste-osc); }
+/* deslizador: riel fino, lo elegido en celeste, perilla de papel. Sin anillo de foco ni fondo al pasar el mouse */
+/* el nombre no se achica y el deslizador ocupa lo que queda de la fila */
+.opcion--desliz .opcion-txt { flex-grow: 0; flex-shrink: 0; max-width: 300px; }
+.opciones--parejas .opcion--desliz .opcion-txt { width: 300px; }
+.desliz { flex-grow: 1; flex-shrink: 1; min-width: 140px; height: 40px; margin-left: 16px; justify-content: center; padding: 0 16px; }
+.desliz-riel { height: 10px; border-radius: 5px; background-color: var(--papel-osc); }
+.desliz-lleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background-color: var(--celeste); }
+.desliz-perilla { position: absolute; top: -11px; width: 32px; height: 32px; margin-left: -16px; border-radius: 16px; background-color: var(--papel); border-width: 4px; border-color: var(--choco); }
+.desliz.is-agarrado .desliz-perilla { border-color: var(--celeste-osc); }
+.desliz-valor { width: 88px; flex-shrink: 0; font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); -unity-text-align: middle-right; margin: 0; padding: 0; }
+
+/* la pausa: el panel se corre a la izquierda y al costado va «dónde estabas» */
+.pausa.con-donde .caja { translate: -200px 0; }
+.pausa.con-donde .btn--ghost { translate: -200px 0; }
+.donde { position: absolute; left: 50%; top: 50%; width: 390px; margin-left: 322px; translate: 0 -50%; background-color: var(--papel); border-radius: 20px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 6px 20px; }
+.donde-fila { padding: 10px 0 12px 0; border-bottom-width: 2px; border-color: var(--papel-osc); }
+.donde-fila--ultima { border-bottom-width: 0; }
+.donde-nombre { font-size: 22px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
+.donde-dato { font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; white-space: normal; }
+.donde-dato.es-urgente { color: var(--falta); }
+
+/* formas además de colores: el riel de la carga crece y cada tramo ancho lleva la sigla de su raza */
+.pz-carga.con-formas .pz-carga-track { width: 320px; height: 30px; border-radius: 15px; }
+.bag-seg { align-items: center; justify-content: center; }
+.bag-sigla { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; -unity-text-align: middle-center; }
+.bag-sigla.sobre-oscuro { color: var(--papel); }

@@ -112,11 +112,12 @@ namespace Cosecha
         // Crece a 1,08 y vuelve, como el latido de la plata pero más chico.
         static void Latir(VisualElement e, float t)
         {
-            float u = 1 - t / Pulso, s = t > 0 ? 1 + 0.08f * Mathf.Sin(u * Mathf.PI) : 1;
+            float u = 1 - t / Pulso, s = t > 0 && !Opciones.Actual.menosMovimiento ? 1 + 0.08f * Mathf.Sin(u * Mathf.PI) : 1;
             e.style.scale = new Scale(new Vector2(s, s));
         }
 
         // ───────── 2) la carga ─────────
+        const float CargaAnchoFormas = 320f, SiglaAncho = 40f;   // con las siglas el riel se ensancha (Hud.uss: .pz-carga.con-formas)
         void CargaTick(float dt)
         {
             var S = g.S;
@@ -124,6 +125,8 @@ namespace Cosecha
             int enCanasta = Hongos.Abierto(S) ? Hongos.EnCanasta(S) : 0;
             int llevo = galeria ? enCanasta : S.bag, cap = galeria ? Hongos.Cap(S) : Economy.Capacity(S);
 
+            bool formas = Opciones.Actual.formas;
+            carga.EnableInClassList("con-formas", formas);
             // los tramos: por raza en el tanque (en el orden en que entraron), por especie en la canasta
             if (galeria)
             {
@@ -138,7 +141,22 @@ namespace Cosecha
                 var seg = bagSegs[segs++];
                 seg.style.display = DisplayStyle.Flex;
                 seg.style.width = Length.Percent(100f * t.frac);
-                seg.style.backgroundColor = galeria ? Hongos.Colores[t.raza] : Razas.TanqueColor(t.raza);
+                Color color = galeria ? Hongos.Colores[t.raza] : Razas.TanqueColor(t.raza);
+                seg.style.backgroundColor = color;
+                // formas además de colores (Opciones → Accesibilidad): la sigla de la raza, si el tramo es ancho como para leerla
+                bool sigla = formas && t.frac * CargaAnchoFormas >= SiglaAncho;
+                var letra = seg.childCount > 0 ? seg[0] as Label : null;
+                if (sigla && letra == null) { letra = L("bag-sigla", ""); seg.Add(letra); }
+                if (letra != null)
+                {
+                    letra.style.display = sigla ? DisplayStyle.Flex : DisplayStyle.None;
+                    if (sigla)
+                    {
+                        string s = HudLogic.Sigla(galeria ? Hongos.Nombres[t.raza] : Razas.Nombres[t.raza]);
+                        if (letra.text != s) letra.text = s;
+                        letra.EnableInClassList("sobre-oscuro", HudLogic.EsOscuro(color));
+                    }
+                }
             }
             for (int i = segs; i < bagSegs.Count; i++) bagSegs[i].style.display = DisplayStyle.None;
 

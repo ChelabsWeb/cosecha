@@ -69,6 +69,7 @@ namespace Cosecha
             BuildBlackjack(r);  // HudBlackjack.cs: la mesa de blackjack (abajo, como la del brujo)
             BuildBrujo(r);      // HudBrujo.cs: la mesa del brujo y el negro de la puerta, arriba de todo
             BuildSueno(r);      // HudRancho.cs: la línea que va sobre el negro mientras dormís
+            g.AplicarAjustes();  // Game.Hud.cs: el volumen general y el tamaño de la interfaz que quedaron guardados
         }
 
         // ───────── componentes ─────────
@@ -155,6 +156,7 @@ namespace Cosecha
             col.Add(Btn("Opciones", () => g.OpenOpciones(true), "btn--menu", "btn--choco"));
             salir = Btn("Salir al inicio", OnSalir, "btn--menu", "btn--choco"); col.Add(salir);
             mascota = Img("mascota"); caja.Add(mascota);
+            BuildDonde(pauseScrim);   // HudOpciones.cs: al costado, dónde estabas (cuota, deuda, partida)
             // borrar la partida queda afuera del panel y chico: se usa poco y no se toca sin querer
             reset = Btn("Empezar de cero", OnReset, "btn--ghost"); pauseScrim.Add(reset);
             escSeguir = Pie((new[] { Teclas.Pausa }, "seguir")); escSeguir.AddToClassList("esc-seguir"); pauseScrim.Add(escSeguir);
@@ -169,71 +171,16 @@ namespace Cosecha
             inicio = true; ShowPause(true);
         }
 
-        // Opciones: los controles y los interruptores (fumar, timba), arriba de la pausa.
-        VisualElement opcionesScrim;
-
-        void BuildOpciones(VisualElement r)
-        {
-            opcionesScrim = new VisualElement(); opcionesScrim.AddToClassList("scrim"); opcionesScrim.AddToClassList("scrim--crema");
-            opcionesScrim.style.display = DisplayStyle.None; r.Add(opcionesScrim);
-            var caja = Caja(true, out var inner); opcionesScrim.Add(caja);
-            var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
-            head.Add(Img("rotulo-opciones"));
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            head.Add(CloseButton(() => g.OpenOpciones(false)));
-            var body = new VisualElement(); body.AddToClassList("opciones-cuerpo"); inner.Add(body);
-
-            var izq = new VisualElement(); izq.AddToClassList("opciones-col"); izq.AddToClassList("opciones-col--controles"); body.Add(izq);
-            izq.Add(L("section", "Controles"));
-            izq.Add(ListaTeclas());   // HudOpciones.cs: sale de la tabla única (Teclas.cs)
-
-            var der = new VisualElement(); der.AddToClassList("opciones-col"); body.Add(der);
-            der.Add(L("section", "Juego"));
-            var ops = new VisualElement(); ops.AddToClassList("opciones"); der.Add(ops);
-            opFumar = Opcion(ops, "Fumar", "Armarte uno con G y el pegue", () => g.SetFumar(!Opciones.Actual.fumar));
-            opTimba = Opcion(ops, "Timba", "El d20 contra el Gordo en el mostrador", () => g.SetTimba(!Opciones.Actual.timba));
-            opTuto = Opcion(ops, "Primeros pasos", TutoDesc, () => g.SetTutorial(!Tutorial.Visible(g.S)));
-            MovilOpciones(ops);
-            RefreshOpciones();
-            inner.Add(Pie((new[] { Teclas.Pausa }, "volver")));
-        }
-
-        public void ShowOpciones(bool open)
-        {
-            if (opcionesScrim == null) return;
-            opcionesScrim.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-            if (open) RefreshOpciones();
-            if (pauseScrim != null) pauseScrim.style.visibility = open ? Visibility.Hidden : Visibility.Visible;
-        }
-
         // Una fila entera es el botón: nombre y para qué sirve a la izquierda, el interruptor a la derecha.
         static Button Opcion(VisualElement into, string nombre, string desc, System.Action onClick)
         {
             var b = new Button(onClick) { text = "" }; b.AddToClassList("opcion"); b.focusable = false; into.Add(b);
             var tx = new VisualElement(); tx.AddToClassList("opcion-txt"); tx.pickingMode = PickingMode.Ignore; b.Add(tx);
-            tx.Add(L("opcion-nombre", nombre)); tx.Add(L("opcion-desc", desc));
+            tx.Add(L("opcion-nombre", nombre)); if (desc != null) tx.Add(L("opcion-desc", desc));
             var sw = new VisualElement(); sw.AddToClassList("switch"); sw.pickingMode = PickingMode.Ignore; b.Add(sw);
             var knob = new VisualElement(); knob.AddToClassList("switch-knob"); knob.pickingMode = PickingMode.Ignore; sw.Add(knob);
             return b;
         }
-
-        public void RefreshOpciones()
-        {
-            var o = Opciones.Actual;
-            opFumar?.EnableInClassList("is-on", o.fumar);
-            opTimba?.EnableInClassList("is-on", o.timba);
-            MovilRefreshOpciones();
-            RefrescarTeclas();   // sin fumar la G no figura; sin primeros pasos, la T tampoco
-            // los primeros pasos van con la partida (Tutorial.cs): con todos hechos la fila lo dice y no hay nada que prender
-            if (opTuto != null && g != null)
-            {
-                bool completo = Tutorial.Completo(g.S);
-                opTuto.EnableInClassList("is-on", Tutorial.Visible(g.S));
-                opTuto.SetEnabled(!completo);
-                opTuto.Q<Label>(className: "opcion-desc").text = completo ? "Ya hiciste todos los pasos" : TutoDesc;
-            }
-        }
-        const string TutoDesc = "La tarjeta que te guía al empezar · T la saltea";
 
         // Borrar la partida pide un segundo clic: el primero arma el botón por 3 s.
         void OnReset()
@@ -273,6 +220,7 @@ namespace Cosecha
             // en el navegador no hay de dónde salir
             salir.style.display = inicio && Application.platform == RuntimePlatform.WebGLPlayer ? no : si;
             reset.style.display = started ? si : no;
+            RefrescarDonde(!inicio);
         }
 
         // ───────── mostrador ─────────
@@ -1075,6 +1023,7 @@ namespace Cosecha
         {
             if (g == null || root == null) return;
             var S = g.S;
+            AplicarTamano(); EncajarCajas(); OpcionesTick();   // HudOpciones.cs
             MoneyTick(dt);
             CargaTick(dt);
             cross.MarkDirtyRepaint();
