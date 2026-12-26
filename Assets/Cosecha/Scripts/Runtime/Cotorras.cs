@@ -134,6 +134,11 @@ namespace Cosecha
 
         public static bool Tiene(GameState s) => s != null && s.Has(Item);
 
+        // Dónde va parada para cuidar el corral c: al borde del camino, pasando su valla. Con una parcela cada 36 m no llega a
+        // todas desde un solo lugar: atiende la que atacan (AutoGomeraVista.Mudar).
+        public static Vector2 Lugar(int c) =>
+            new Vector2(-Corrales.HaciaCamino(c) * (Corrales.MedioCamino - 0.35f), Corrales.Valla(c).yMax + 2.4f);
+
         // La velocidad con la que hay que soltar una piedra desde «desde» para que caiga en «a» (el tiro tendido).
         // false si no llega.
         public static bool Apuntar(Vector3 desde, Vector3 a, float vel, out Vector3 v)

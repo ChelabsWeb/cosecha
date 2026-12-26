@@ -1159,7 +1159,7 @@ namespace Cosecha
                 }
                 if (!remate && !att) CollideBud(b, antes);   // lo que viene a la mano no rebota contra el club
                 // el borde del mapa (Bloqueos.Cerco): lo que se pasa de largo rebota y queda donde se puede juntar
-                if (!att && !abajo && Bloqueos.Cerco(GroundShape.PlayC, GroundShape.BudLim, antes, ref b.p, ref b.v, out float golpe))
+                if (!att && !abajo && Bloqueos.Cerco(GroundShape.BudLim, antes, ref b.p, ref b.v, out float golpe))
                 {
                     b.acc = Vector3.zero; b.bamb = 0; rebotesBorde++;
                     if (golpe > 2f) fx?.Burst(b.p, 4, Fx.LeafColors, 1.5f);
@@ -1250,7 +1250,7 @@ namespace Cosecha
             {
                 int k = 0; float lim = GroundShape.PlayLim;
                 foreach (var b in loose)
-                    if (!b.dead && !(cueva && cueva.Abajo(b.p)) && (new Vector2(b.p.x, b.p.z) - GroundShape.PlayC).sqrMagnitude > lim * lim) k++;
+                    if (!b.dead && !(cueva && cueva.Abajo(b.p)) && GroundShape.Radio(b.p.x, b.p.z) > lim) k++;
                 return k;
             }
         }

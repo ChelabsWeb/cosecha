@@ -161,9 +161,9 @@ namespace Cosecha.Tests
             Assert.AreEqual(-1, Llamado.CorralDe(new Vector2(v.xMin - Llamado.Cerca - 0.5f, v.center.y), s));
             Assert.AreEqual(-1, Llamado.CorralDe(new Vector2(0, -12f), s), "en el club no hay corral");
             Assert.AreEqual(-1, Llamado.CorralDe(Corrales.CentroDe(0), null));
-            // en el medio del camino, entre los dos primeros: el que queda más cerca
-            Assert.AreEqual(1, Llamado.CorralDe(new Vector2(0.4f, v.center.y), s));
-            Assert.AreEqual(0, Llamado.CorralDe(new Vector2(-0.4f, v.center.y), s));
+            // desde el camino, frente a cada uno
+            Assert.AreEqual(0, Llamado.CorralDe(new Vector2(0.4f, v.center.y), s));
+            Assert.AreEqual(1, Llamado.CorralDe(new Vector2(-0.4f, Corrales.CentroDe(1).y), s));
         }
 
         [Test]

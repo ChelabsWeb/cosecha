@@ -37,10 +37,21 @@ namespace Cosecha
             if (cabeza) mira = cabeza.rotation;
         }
 
+        // La para al lado del corral que atacan. El cartel mira siempre al camino.
+        int corral;
+        public void Mudar(int c)
+        {
+            if (c < 0 || c == corral) return;
+            corral = c;
+            var l = AutoGomera.Lugar(c);
+            transform.SetPositionAndRotation(new Vector3(l.x, GroundShape.Height(l.x, l.y), l.y), Quaternion.Euler(0, Corrales.HaciaCamino(c) == Corrales.HaciaCamino(0) ? 0 : 180, 0));
+        }
+
         public void Tick(float dt, Game g)
         {
             if (!gameObject.activeSelf || !cabeza) return;
             Armar();
+            if (g.cotorras) Mudar(g.cotorras.Corral);
             Vector3 blanco = default;
             bool hay = g.cotorras && g.cotorras.Blanco(out blanco);
             bool suelta = reloj.Tick(dt, hay);

@@ -1,6 +1,6 @@
 // Forma del terreno: función pura compartida por el editor (malla, pasto, dispersión) y el juego (piso de los cogollos).
-// Coordenadas Unity: los 6 corrales van en z = +0,4..+37,9 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
-// las sierras suben desde unos 32 m del centro de la zona de juego.
+// Coordenadas Unity: los 6 corrales van en z = +0,4..+191 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
+// las sierras suben desde unos 32 m del eje de la zona de juego.
 using UnityEngine;
 
 namespace Cosecha
@@ -8,11 +8,14 @@ namespace Cosecha
     public static class GroundShape
     {
         public static readonly Rect Field = Corrales.Todo;                         // abarca todos los corrales
-        // Zona de juego: un círculo alrededor del campo y el club. Afuera la cierran el monte y las sierras.
+        // Zona de juego: una franja a lo largo del camino, con las puntas redondas. Afuera la cierran el monte y las sierras.
+        // 26/12 (ROADMAP §9): era un círculo; ahora es ese mismo círculo estirado hacia el norte, de PlayC a Norte.
         // 25/12: con los corrales grandes el campo llega a z = 38 y la tolva del fondo a z = 40: el círculo se corre al
         // medio y crece (antes r = 26 con centro en z = 2).
         public const float PlayR = 34f;
-        public static readonly Vector2 PlayC = new Vector2(0, 11.5f);
+        public static readonly Vector2 PlayC = new Vector2(0, 11.5f), Norte = new Vector2(0, 199f);
+        // El punto del eje más cercano: desde ahí se mide todo lo que antes se medía desde el centro.
+        public static Vector2 Eje(Vector2 p) => new Vector2(0, Mathf.Clamp(p.y, PlayC.y, Norte.y));
         // El llano de adelante (el club, la trampilla de la cueva) queda como antes de agrandar: mismo centro y mismo radio.
         static readonly Vector2 LlanoClubC = new Vector2(0, 2); const float LlanoClubR = 16f;
         public const float Sierras = PlayR + 42f;    // a esta distancia del centro las sierras llegan a su altura
@@ -60,19 +63,14 @@ namespace Cosecha
         {
             float w = 0;
             // del club a los corrales con una curva suave, y derecho entre los corrales
-            if (z > -8.2f && z < Tolvas.Fondo.y)
+            if (z > Mapa.CaminoDesde && z < Mapa.CaminoHasta)
             {
                 float cx = Paisaje.EjeCamino(z), half = z > 0 ? 0.95f : 1.1f;
                 w = Mathf.Max(w, 1 - Mathf.Clamp01((Mathf.Abs(x - cx) - half) / 0.7f));
             }
-            // una senda angosta en cada paso entre un par de corrales y el siguiente
-            for (int p = 0; p < Corrales.Pares - 1; p++)
-            {
-                float dz = Mathf.Abs(z - Corrales.ZHueco(p)), dx = Mathf.Max(Mathf.Abs(x) - (Corrales.MedioCamino + Corrales.Ancho + 0.6f), 0);
-                w = Mathf.Max(w, (1 - Mathf.Clamp01((dz - 0.35f) / 0.6f)) * (1 - Mathf.Clamp01(dx / 1.2f)));
-            }
-            // claro de tierra alrededor de la tolva del fondo
-            { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 1.5f) / 0.9f)); }
+            // claros de tierra: alrededor del pistaccio del camino y al final, donde va la casa de juego
+            { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 2.2f) / 0.9f)); }
+            { float d = Vector2.Distance(new Vector2(x, z), Mapa.Final); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - Mapa.ClaroFinal) / 1.4f)); }
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
             return w;
@@ -88,8 +86,8 @@ namespace Cosecha
             return Mathf.Pow(f, 1.6f);
         }
 
-        // Distancia en planta al centro de la zona de juego.
-        public static float Radio(float x, float z) => Mathf.Sqrt((x - PlayC.x) * (x - PlayC.x) + (z - PlayC.y) * (z - PlayC.y));
+        // Distancia en planta al eje de la zona de juego.
+        public static float Radio(float x, float z) { float dz = z - Mathf.Clamp(z, PlayC.y, Norte.y); return Mathf.Sqrt(x * x + dz * dz); }
 
         // El terreno con los hitos del paisaje (Paisaje.cs): el cerro chato del fondo y la hoya del tajamar. Los dos quedan
         // afuera de la zona de juego.

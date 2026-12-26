@@ -928,7 +928,7 @@ namespace Cosecha
                 // pegado al borde, de un lado y del otro (parado contra el tope la boquilla asoma): tiros derecho hacia
                 // afuera a la velocidad de la aspiradora. Rebotan donde están y ninguno queda del otro lado.
                 g.rebotesBorde = 0;
-                Vector2 c = GroundShape.PlayC;
+                Vector2 c = GroundShape.Norte;
                 for (int k = 0; k < 40; k++)
                 {
                     float r = Mathf.Lerp(GroundShape.BudLim - 2.5f, GroundShape.PlayLim + 0.6f, k / 39f), a = Mathf.Lerp(70f, 110f, R01()) * Mathf.Deg2Rad;

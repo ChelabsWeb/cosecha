@@ -36,6 +36,7 @@ namespace Cosecha
         readonly List<bool> libres = new List<bool>();
         readonly List<Plant> candP = new List<Plant>();
         int corral = -1;
+        public int Corral => corral;   // el que están atacando, o -1
         float sinComida;
         Vector3 monte = new Vector3(-0.6f, 0, 1f).normalized;   // de dónde vienen: del monte, del otro lado de los corrales
 

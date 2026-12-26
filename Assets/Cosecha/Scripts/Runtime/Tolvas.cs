@@ -1,5 +1,5 @@
 // Las bocas para depositar (desde el 26/12, pistaccios; en el código se siguen llamando tolvas): la del club y la del
-// fondo, que arranca dormida. Se despierta con E por $7.500 (eran $2.500 hasta el 25/12; PROVISORIO, ECONOMIA.md);
+// camino (en el código sigue siendo «la del fondo»), que arranca dormida. Se despierta con E por $7.500 (eran $2.500 hasta el 25/12; PROVISORIO, ECONOMIA.md);
 // desde ahí el jugador, los peones y Curri descargan en la que tengan más cerca. Funciones puras.
 using UnityEngine;
 
@@ -9,7 +9,7 @@ namespace Cosecha
     {
         public const string Item = "tolva2";                         // en GameState.tools cuando está arreglada
         public const float Costo = 7500;               // economía 14/12: se compra apenas abre Abuelo Sigma (sim/economia.py)
-        public static readonly Vector2 Fondo = new Vector2(0, Corrales.ZFondo + 2.2f);  // al final del camino, pasando los dos corrales del fondo (z = 40,1)
+        public static readonly Vector2 Fondo = new Vector2(3.4f, Corrales.ZHueco(3));  // 26/12: al costado del camino, entre el cuarto corral y el quinto (z = 131,9)
         public const float Alcance = 2.6f;                           // a cuántos metros de la tolva rota aparece el arreglo
 
         public static bool Arreglada(GameState s) => s != null && s.Has(Item);

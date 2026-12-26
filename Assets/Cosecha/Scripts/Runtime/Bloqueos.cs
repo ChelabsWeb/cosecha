@@ -17,33 +17,33 @@ namespace Cosecha
         public static bool EnCerco(Vector2 p, float margen)
         {
             float r = GroundShape.BudLim - margen;
-            return r > 0 && (p - GroundShape.PlayC).sqrMagnitude < r * r;
+            return r > 0 && GroundShape.Radio(p.x, p.y) < r;
         }
 
         // Trae un punto al lado de adentro del borde del mapa, con un margen y sin tocarle la altura: la pluma de una
         // cotorra golpeada en vuelo del otro lado tiene que caer donde se puede ir a levantar.
         public static Vector3 AlCerco(Vector3 p, float margen)
         {
-            Vector2 c = GroundShape.PlayC; float r = Mathf.Max(0, GroundShape.BudLim - margen);
+            Vector2 c = GroundShape.Eje(new Vector2(p.x, p.z)); float r = Mathf.Max(0, GroundShape.BudLim - margen);
             float dx = p.x - c.x, dz = p.z - c.y, d2 = dx * dx + dz * dz;
             if (d2 <= r * r) return p;
             float k = r / Mathf.Sqrt(d2);
             return new Vector3(c.x + dx * k, p.y, c.y + dz * k);
         }
 
-        // El borde del mapa es una pared redonda sin techo. Lo que la cruza en el paso antes→p queda contra el borde
+        // El borde del mapa es una pared sin techo, a «radio» metros del eje del camino. Lo que la cruza en el paso antes→p queda contra el borde
         // y se le da vuelta lo que traía hacia afuera (golpe, en m/s). De costado y para arriba sigue igual.
         // Lo que ya estaba afuera (parado contra el tope la boquilla asoma del otro lado) no se mueve de donde está:
         // si se iba se da vuelta ahí mismo y si venía volviendo sigue. Así nada salta de un cuadro al otro.
         // Devuelve true si pegó.
-        public static bool Cerco(Vector2 centro, float radio, Vector3 antes, ref Vector3 p, ref Vector3 v, out float golpe)
+        public static bool Cerco(float radio, Vector3 antes, ref Vector3 p, ref Vector3 v, out float golpe)
         {
             golpe = 0;
+            Vector2 centro = GroundShape.Eje(new Vector2(p.x, p.z));
             float dx = p.x - centro.x, dz = p.z - centro.y, d2 = dx * dx + dz * dz;
             if (d2 <= radio * radio) return false;
             float d = Mathf.Sqrt(d2), nx = dx / d, nz = dz / d;
-            float ax = antes.x - centro.x, az = antes.z - centro.y;
-            bool cruzo = ax * ax + az * az <= radio * radio;
+            bool cruzo = GroundShape.Radio(antes.x, antes.z) <= radio;
             if (cruzo) { float r = radio - Piel; p.x = centro.x + nx * r; p.z = centro.y + nz * r; }
             float vn = v.x * nx + v.z * nz;
             if (vn > 0)

@@ -12,13 +12,13 @@ namespace Cosecha
     public static class Paisaje
     {
         // ---------- hitos: pocos y bien puestos, uno por rumbo, para orientarse ----------
-        // Ángulos desde el centro de la zona de juego: 0 = este, 90 = norte. El sol de la tarde está al noreste (54°).
+        // Ángulos desde la punta del club (GroundShape.PlayC): 0 = este, 90 = norte. El sol de la tarde está al noreste (54°).
         public const float RumboMolino = 12f, RumboTajamar = 171f, RumboMonte = 138f, RumboCerro = 101f;
         public static readonly Vector2 Molino = Polar(RumboMolino, 40.5f);        // al este, pasando el alambrado (ahí la loma casi no sube)
-        public static readonly Vector2 Tanque = Polar(RumboMolino + 8.5f, 41f);   // el tanque australiano, al lado del molino
-        public static readonly Vector2 Tajamar = Polar(RumboTajamar, 47f);        // al oeste, a unos metros del alambrado
-        public static readonly Vector2 Monte = Polar(RumboMonte, 63f);            // eucaliptos en la ladera del noroeste
-        public static readonly Vector2 Cerro = Polar(RumboCerro, 90f);            // al fondo, apenas a la izquierda del camino
+        public static readonly Vector2 Tanque = Polar(RumboMolino + 8.5f, 43f);   // el tanque australiano, al lado del molino
+        public static readonly Vector2 Tajamar = Polar(RumboTajamar, 48.6f);        // al oeste, a unos metros del alambrado
+        public static readonly Vector2 Monte = Polar(RumboMonte, 85f);            // eucaliptos en la ladera del noroeste
+        public static readonly Vector2 Cerro = GroundShape.Norte + (Polar(RumboCerro, 90f) - GroundShape.PlayC);   // al fondo, apenas a la izquierda del camino
         public const float TajamarRadio = 7.5f;        // el espejo de agua (más o menos: la orilla es irregular)
         public const float TajamarOrilla = 5.5f;       // de la orilla al terreno de siempre
         public const float TajamarHondo = 0.9f;        // lo que baja el fondo en el medio
@@ -48,10 +48,11 @@ namespace Cosecha
             Mathf.Abs(Mathf.DeltaAngle(grados, RumboMolino)) < ClaroGrados || Mathf.Abs(Mathf.DeltaAngle(grados, RumboTajamar)) < ClaroGrados;
 
         // ¿En este rumbo el monte del borde deja un hueco? Los árboles del alambrado quedan en grupos con aire entre medio.
+        // grados: por dónde va la vuelta al borde (Mapa.Vuelta).
         public static bool Aire(float grados)
         {
             float a = grados * Mathf.Deg2Rad;
-            return GroundShape.Noise(Mathf.Cos(a) * 2.6f + 7.3f, Mathf.Sin(a) * 2.6f - 3.1f) < AireCorte;
+            return GroundShape.Noise(Mathf.Cos(a) * 6f + 7.3f, Mathf.Sin(a) * 6f - 3.1f) < AireCorte;
         }
         public const float AireCorte = 0.36f;
 
@@ -117,7 +118,9 @@ namespace Cosecha
         public static readonly float[] CapaRadio = { 165f, 215f, 275f };
         public static readonly float[] CapaBase = { 36f, 56f, 80f };      // altura mínima de la cresta
         public static readonly float[] CapaVaria = { 22f, 28f, 36f };     // lo que sube de más en las lomas
-        public const int CapaTramos = 120;
+        public const int CapaTramos = 180;
+        // La niebla y hasta dónde dibuja la cámara. Con el camino largo, de una punta a las sierras de la otra hay 400 m.
+        public const float NieblaDesde = 55f, NieblaHasta = 460f, Horizonte = 560f;
 
         // Altura de la cresta de la capa en ese rumbo (se repite sin corte al dar la vuelta).
         public static float Cresta(int capa, float grados)
@@ -153,31 +156,29 @@ namespace Cosecha
         // El eje del camino principal a la altura z (la curva suave al salir del club).
         public static float EjeCamino(float z) => 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f);
 
-        // x = metros al eje del camino principal, y = cuánto se marcan las huellas (1 entre el club y la tolva del fondo,
+        // x = metros al eje del camino principal, y = cuánto se marcan las huellas (1 entre el club y el claro del final,
         // se apaga en las puntas y en la explanada del club).
         public static Vector2 Huella(float x, float z)
         {
             float d = x - EjeCamino(z);
-            float k = Mathf.Clamp01((z + 5.2f) / 1.5f) * Mathf.Clamp01((Tolvas.Fondo.y - 2.2f - z) / 1.5f);
+            float k = Mathf.Clamp01((z + 5.2f) / 1.5f) * Mathf.Clamp01((Mapa.CaminoHasta - Mapa.ClaroFinal - z) / 1.5f);
             return new Vector2(d, k);
         }
 
         // ---------- pasto ----------
-        // Las baldosas de pasto que tocan el círculo de la zona de juego (más el alcance): esquinas (x, z) de cada una.
-        // Antes el barrido iba de -alcance a +alcance alrededor del origen y el círculo está corrido al norte: detrás de
-        // la tolva del fondo quedaba una franja sin pasto.
+        // Las baldosas de pasto que quedan a menos del alcance del eje de la zona de juego: esquinas (x, z) de cada una.
         public static List<Vector2> BaldosasPasto(float lado, float alcance)
         {
             var l = new List<Vector2>();
             Vector2 c = GroundShape.PlayC;
-            int n = Mathf.CeilToInt((alcance + lado) / lado);
-            for (int j = -n; j < n; j++)
+            int n = Mathf.CeilToInt((alcance + lado) / lado), alNorte = Mathf.CeilToInt((GroundShape.Norte.y - c.y) / lado);
+            for (int j = -n; j < n + alNorte; j++)
                 for (int i = -n; i < n; i++)
                 {
                     float x = c.x + i * lado, z = c.y + j * lado;
-                    // distancia del círculo al cuadrado de la baldosa
-                    float px = Mathf.Clamp(c.x, x, x + lado), pz = Mathf.Clamp(c.y, z, z + lado);
-                    if ((px - c.x) * (px - c.x) + (pz - c.y) * (pz - c.y) <= alcance * alcance) l.Add(new Vector2(x, z));
+                    // el punto de la baldosa más cercano al eje: el del medio si el eje la cruza, si no el del borde que le da
+                    float px = Mathf.Clamp(c.x, x, x + lado), pz = z + lado < c.y ? z + lado : z > GroundShape.Norte.y ? z : Mathf.Clamp(c.y, z, z + lado);
+                    if (GroundShape.Radio(px, pz) <= alcance) l.Add(new Vector2(x, z));
                 }
             return l;
         }

@@ -54,22 +54,22 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Los_pares_van_a_los_lados_del_camino_y_dejan_calle_para_pasar()
+        public void Van_de_a_uno_a_cada_lado_del_camino_y_dejan_calle_para_pasar()
         {
             for (int c = 0; c < Razas.Count; c++)
             {
                 var r = Corrales.Valla(c);
-                Assert.AreEqual(c % 2 == 0, r.center.x < 0, $"corral {c + 1}: los pares de cada fila, uno de cada lado");
+                Assert.AreEqual(c % 2 == 0, r.center.x < 0, $"corral {c + 1}: uno de cada lado");
                 Assert.GreaterOrEqual(Mathf.Min(Mathf.Abs(r.xMin), Mathf.Abs(r.xMax)), Corrales.MedioCamino - 1e-4f, "el camino queda libre");
-                if (c % 2 == 1) Assert.AreEqual(Corrales.Valla(c - 1).center.y, r.center.y, 1e-4f, "enfrentados");
             }
             Assert.GreaterOrEqual(Corrales.MedioCamino * 2, 3.5f, "entra un cuatriciclo");
-            for (int p = 0; p < Corrales.Pares - 1; p++)
+            for (int p = 0; p < Corrales.Huecos; p++)
             {
                 float z = Corrales.ZHueco(p);
-                Assert.AreEqual(-1, Corrales.En(new Vector2(6, z), 0.9f), "el paso entre pares queda libre");
-                Assert.Greater(z, Corrales.Valla(p * 2).yMax);
-                Assert.Less(z, Corrales.Valla(p * 2 + 2).yMin);
+                Assert.AreEqual(-1, Corrales.En(new Vector2(6, z), 0.9f), "entre una parcela y la otra queda campo libre");
+                Assert.AreEqual(-1, Corrales.En(new Vector2(-6, z), 0.9f));
+                Assert.Greater(z, Corrales.Valla(p).yMax);
+                Assert.Less(z, Corrales.Valla(p + 1).yMin);
             }
             Assert.AreEqual(Corrales.Todo.yMax, Corrales.ZFondo, 1e-3f);
         }
@@ -106,7 +106,7 @@ namespace Cosecha.Tests
             {
                 var r = Corrales.Valla(c);
                 foreach (var q in new[] { r.min, r.max, new Vector2(r.xMin, r.yMax), new Vector2(r.xMax, r.yMin) })
-                    Assert.Less(Vector2.Distance(q, GroundShape.PlayC), GroundShape.PlayR - 4, $"corral {c + 1}");
+                    Assert.Less(GroundShape.Radio(q.x, q.y), GroundShape.PlayR - 4, $"corral {c + 1}");
             }
         }
 
@@ -137,18 +137,13 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Entre_dos_carteles_enfrentados_se_elige_el_que_se_mira()
+        public void Cada_cartel_se_lee_desde_el_medio_del_camino()
         {
-            // parado en el camino, más cerca del cartel 2 pero mirando el 1
-            var a = Corrales.Cartel(0); var b = Corrales.Cartel(1);
-            var pos = new Vector2(b.x - 0.4f, a.y - 0.6f);
-            Assert.Less(Vector2.Distance(pos, b), Vector2.Distance(pos, a), "el de enfrente está más cerca");
-            Assert.AreEqual(0, Corrales.CartelMirado(pos, (a - pos).normalized, 2.9f));
-            Assert.AreEqual(1, Corrales.CartelMirado(pos, (b - pos).normalized, 2.9f));
-            // desde el medio del camino los dos quedan al alcance de siempre (2,2 m)
-            var medio = new Vector2(0, a.y - 0.6f);
-            Assert.AreEqual(0, Corrales.CartelMirado(medio, (a - medio).normalized, 2.2f));
-            Assert.AreEqual(1, Corrales.CartelMirado(medio, (b - medio).normalized, 2.2f));
+            for (int c = 0; c < Razas.Count; c++)
+            {
+                var a = Corrales.Cartel(c); var medio = new Vector2(0, a.y - 0.6f);
+                Assert.AreEqual(c, Corrales.CartelMirado(medio, (a - medio).normalized, 2.2f), $"corral {c + 1}");
+            }
         }
 
         [Test]

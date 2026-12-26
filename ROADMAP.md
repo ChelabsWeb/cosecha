@@ -1074,6 +1074,8 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 
 **Cómo encarar G1 (leído el 26/12, sin empezar):** el círculo se puede estirar a un estadio (un segmento sobre el camino, con radio) sin reescribir todo: casi todo pasa por `GroundShape.Radio(x, z)`. Falta cambiar los que usan `PlayC` como centro: `Bloqueos.EnCerco`, `AlCerco` y `Cerco`, `PlayerController` (~113), `Game.cs` (~1162 y ~1251), `Game.Movil.cs:120`, el alambrado de `SceneBuilder.Chacra.cs:63`, las grillas de `SceneBuilder.cs:206` y `SceneBuilder.Paisaje.cs:73`, y los hitos polares de `Paisaje.cs`. La idea es una función «punto del eje más cercano» en lugar de `PlayC`.
 
+**G1 en código (26/12, 18 h; 1241 tests en verde, FALTA mirarlo y medirlo):** la zona de juego es una franja de 34 m a cada lado del camino (`GroundShape.Eje` y `Radio`, `Mapa.cs`), el camino va de z = -8 a 222 con un claro al final, y hay una parcela cada 36 m, alternadas. El pistaccio dormido pasó al costado del camino, entre el cuarto corral y el quinto. La torreta se muda al corral que atacan. Para G5: los empleados descargan solo en los dos pistaccios y ahora caminan hasta 50 m por viaje.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

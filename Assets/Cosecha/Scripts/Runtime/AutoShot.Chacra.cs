@@ -267,7 +267,7 @@ namespace Cosecha
                     foreach (Transform h in veg.transform) if (h.gameObject.activeSelf && cuales(h)) lista.Add(h.gameObject);
                     yield return Probar($"sin {nombre} ({lista.Count})", () => { foreach (var o in lista) o.SetActive(false); }, () => { foreach (var o in lista) o.SetActive(true); });
                 }
-                float Lejos(Transform h) => Vector2.Distance(new Vector2(h.position.x, h.position.z), GroundShape.PlayC);
+                float Lejos(Transform h) => GroundShape.Radio(h.position.x, h.position.z);
                 bool Arbol(Transform h) => h.name.Contains("Tree") || h.name.Contains("Pine");
                 yield return SinLos("árboles", Arbol);
                 yield return SinLos("árboles de adentro", h => Arbol(h) && Lejos(h) < GroundShape.PlayR + 2);
@@ -558,7 +558,7 @@ namespace Cosecha
             ChacraMirar(g, Corrales.Planta(1, 3) + new Vector2(0.65f, 0.65f), Corrales.Planta(1, Corrales.Plantas - 4), 1.0f);
             yield return new WaitForSeconds(0.6f); yield return Shot("chacra_03_adentro");
             // 4) cada paso entre pares, mirando a lo ancho
-            for (int p = 0; p < Corrales.Pares - 1; p++)
+            for (int p = 0; p < Corrales.Huecos; p++)
             {
                 ChacraMirar(g, new Vector2(0, Corrales.ZHueco(p)), new Vector2(-14f, Corrales.ZHueco(p) + 0.5f), 1.0f);
                 yield return new WaitForSeconds(0.6f); yield return Shot($"chacra_04_paso_{p + 1}");
@@ -586,9 +586,15 @@ namespace Cosecha
             {
                 var cam = g.player.cam.transform; var padre = cam.parent;
                 cam.SetParent(null, true);
-                cam.position = new Vector3(0, 62f, todo.center.y - 4f); cam.rotation = Quaternion.Euler(90, 0, 0);
                 if (g.viewModel) g.viewModel.gameObject.SetActive(false);
-                yield return new WaitForSeconds(0.5f); yield return Shot("chacra_12_de_arriba");
+                // el mapa entero de costado (el norte a la derecha), sin niebla y con todo el pasto, para mirar tamaños
+                {
+                    var c = g.player.cam; bool niebla = RenderSettings.fog; RenderSettings.fog = false; c.orthographic = true; c.orthographicSize = 72f; float lejos = c.farClipPlane; c.farClipPlane = 400f;
+                    var capas = c.layerCullDistances; c.layerCullDistances = new float[32];
+                    cam.position = new Vector3(0, 180f, (GroundShape.PlayC.y + GroundShape.Norte.y) / 2); cam.rotation = Quaternion.LookRotation(Vector3.down, Vector3.left);
+                    yield return new WaitForSeconds(0.5f); yield return Shot("chacra_12_plano");
+                    c.orthographic = false; c.farClipPlane = lejos; c.layerCullDistances = capas; RenderSettings.fog = niebla;
+                }
                 cam.position = new Vector3(-26f, 20f, -16f); cam.rotation = Quaternion.LookRotation(new Vector3(0, 0, todo.center.y) - cam.position);
                 yield return new WaitForSeconds(0.5f); yield return Shot("chacra_13_vuelo");
                 cam.SetParent(padre, false); cam.localPosition = Vector3.zero; cam.localRotation = Quaternion.identity;

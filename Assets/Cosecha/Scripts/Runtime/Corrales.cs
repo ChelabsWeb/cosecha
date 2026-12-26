@@ -1,4 +1,5 @@
-// Dónde va cada corral: dos columnas a los lados del camino que sale del club, de a pares, cada par más lejos de la tolva.
+// Dónde va cada corral: uno a cada lado del camino que sale del club, de a uno, cada parcela más lejos que la anterior.
+// 26/12 (ROADMAP §9): antes iban de a pares y pegados; ahora hay 36 m de una parcela a la otra. El primero no se movió.
 // Coordenadas en planta (x, z) de Unity. Función pura: la usan el editor (terreno, vallas) y el juego (plantas, cartel).
 using UnityEngine;
 
@@ -16,25 +17,25 @@ namespace Cosecha
         public const float Ancho = (PorFila - 1) * Paso + 2 * Margen;   // 10,9 m en x
         public const float Largo = (Filas - 1) * Paso + 2 * Margen;     // 10,9 m en z
         public const float MedioCamino = 2.0f;                          // del eje del camino a la valla de cada lado
-        public const float Hueco = 2.4f;                                // paso entre un par de corrales y el siguiente
+        public const float Cada = 36f;                                  // de una parcela a la siguiente, a lo largo del camino
         public const float Arranque = 0.4f;                             // z de la primera valla, la que mira al club
-        public const int Pares = 3;
-        public const float ZFondo = Arranque + Pares * Largo + (Pares - 1) * Hueco;   // z de la última valla (37,9)
+        public const int Cuantos = 6, Huecos = Cuantos - 1;
+        public const float ZFondo = Arranque + Huecos * Cada + Largo;   // z de la última valla (191,3)
         static readonly Vector2[] Centro = Centros();
 
         static Vector2[] Centros()
         {
-            var c = new Vector2[Pares * 2];
+            var c = new Vector2[Cuantos];
             for (int i = 0; i < c.Length; i++)
-                c[i] = new Vector2((i % 2 == 0 ? -1 : 1) * (MedioCamino + Ancho / 2), Arranque + Largo / 2 + (i / 2) * (Largo + Hueco));
+                c[i] = new Vector2((i % 2 == 0 ? -1 : 1) * (MedioCamino + Ancho / 2), Arranque + Largo / 2 + i * Cada);
             return c;
         }
 
         public static Vector2 CentroDe(int c) => Centro[c];
         public static Rect Valla(int c) => new Rect(Centro[c] - new Vector2(Ancho, Largo) / 2, new Vector2(Ancho, Largo));
         public static float DistanciaTolva(int c) => Vector2.Distance(Centro[c], Tolva);
-        // El medio del paso que queda detrás del par p (0 = entre los corrales de adelante y los del medio).
-        public static float ZHueco(int par) => Arranque + (par + 1) * Largo + (par + 0.5f) * Hueco;
+        // El medio del campo libre que queda entre la parcela p y la siguiente.
+        public static float ZHueco(int p) => Arranque + Largo / 2 + (p + 0.5f) * Cada;
 
         // La planta k (0..Plantas-1): surco por surco, empezando por el más cercano a la tolva.
         public static Vector2 Planta(int c, int k)
@@ -59,8 +60,7 @@ namespace Cosecha
         // Hacia dónde mira la cara del cartel: al camino. Así la tabla queda paralela a la valla.
         public static Vector2 CartelFrente(int c) => new Vector2(HaciaCamino(c), 0);
 
-        // El cartel al alcance que el jugador está mirando (los de cada par quedan enfrentados a 2,9 m),
-        // o -1. Manda la dirección; la distancia solo desempata.
+        // El cartel al alcance que el jugador está mirando, o -1. Manda la dirección; la distancia solo desempata.
         public static int CartelMirado(Vector2 pos, Vector2 mira, float alcance)
         {
             int best = -1; float bs = float.NegativeInfinity;

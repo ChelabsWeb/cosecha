@@ -116,22 +116,24 @@ namespace Cosecha.Tests
         // ---------- el borde del mapa ----------
         // 24/12 (noche): la tolva del fondo queda a 2,5 m del borde invisible que frena al jugador. Lo que se pasaba de
         // largo, o un errado de un empleado, caía del otro lado y no se podía juntar. Ahora los cogollos rebotan en el borde.
-        static readonly Vector2 C = GroundShape.PlayC;
+        static readonly Vector2 C = GroundShape.Norte;   // la punta del norte: el borde es redondo de ahí para allá
         const float RB = GroundShape.BudLim;
-        static float Dist(Vector3 p) => new Vector2(p.x - C.x, p.z - C.y).magnitude;
+        static float Dist(Vector3 p) => GroundShape.Radio(p.x, p.z);
+        // Contra el borde de ese lado, donde lo que se pasa de largo pega.
+        static readonly Vector2 JuntoAlBorde = new Vector2(0, C.y + RB - 1.7f);
 
         [Test]
         public void El_borde_de_los_cogollos_queda_adentro_del_tope_del_jugador()
         {
             Assert.Less(GroundShape.BudLim, GroundShape.PlayLim, "lo que rebota queda donde se puede pisar");
-            Assert.Greater(GroundShape.BudLim, Vector2.Distance(Tolvas.Fondo, C) + 1.5f, "sin tapar la tolva del fondo");
+            Assert.Greater(GroundShape.BudLim, GroundShape.Radio(Tolvas.Fondo.x, Tolvas.Fondo.y) + 1.5f, "sin tapar la tolva del fondo");
         }
 
         [Test]
         public void Adentro_del_borde_no_se_toca()
         {
             Vector3 p = new Vector3(3, 1, 20), v = new Vector3(2, 1, 9);
-            Assert.IsFalse(Bloqueos.Cerco(C, RB, new Vector3(3, 1, 19.8f), ref p, ref v, out float golpe));
+            Assert.IsFalse(Bloqueos.Cerco(RB, new Vector3(3, 1, 19.8f), ref p, ref v, out float golpe));
             Assert.AreEqual(new Vector3(3, 1, 20), p); Assert.AreEqual(new Vector3(2, 1, 9), v); Assert.AreEqual(0f, golpe);
         }
 
@@ -139,7 +141,7 @@ namespace Cosecha.Tests
         public void El_que_se_pasa_del_borde_vuelve_para_adentro()
         {
             Vector3 p = new Vector3(0, 1.2f, C.y + RB + 0.8f), v = new Vector3(4, 3, 6);
-            Assert.IsTrue(Bloqueos.Cerco(C, RB, new Vector3(0, 1.2f, C.y + RB - 0.1f), ref p, ref v, out float golpe));
+            Assert.IsTrue(Bloqueos.Cerco(RB, new Vector3(0, 1.2f, C.y + RB - 0.1f), ref p, ref v, out float golpe));
             Assert.LessOrEqual(Dist(p), RB, "queda del lado de adentro");
             Assert.Greater(Dist(p), RB - 0.1f, "pegado al borde");
             Assert.AreEqual(1.2f, p.y, 1e-5f, "la altura no cambia: el borde es una pared");
@@ -151,12 +153,26 @@ namespace Cosecha.Tests
 
         // Lo que ya estaba afuera (salió de la boquilla con vos parado contra el borde, o lo soltaste ahí) no se
         // teletransporta al borde: si viene volviendo sigue; si se iba, se da vuelta donde está.
+        // El costado del mapa es derecho: rebota igual en cualquier punto del camino, y de largo sigue.
+        [Test]
+        public void En_el_costado_largo_rebota_de_costado()
+        {
+            for (float z = GroundShape.PlayC.y; z <= C.y; z += 20f)
+                foreach (float lado in new[] { -1f, 1f })
+                {
+                    Vector3 p = new Vector3(lado * (RB + 0.3f), 1, z), v = new Vector3(lado * 6, 0, 4);
+                    Assert.IsTrue(Bloqueos.Cerco(RB, new Vector3(lado * (RB - 0.1f), 1, z - 0.1f), ref p, ref v, out float golpe));
+                    Assert.AreEqual(6f, golpe, 1e-3f); Assert.AreEqual(4f, v.z, 1e-3f, "a lo largo no se frena");
+                    Assert.AreEqual(z, p.z, 1e-3f); Assert.AreEqual(lado * (RB - Bloqueos.Piel), p.x, 1e-3f);
+                }
+        }
+
         [Test]
         public void El_que_ya_estaba_afuera_y_viene_volviendo_sigue_igual()
         {
             Vector3 antes = new Vector3(C.x - RB - 2.1f, 0.5f, C.y);
             Vector3 p = new Vector3(C.x - RB - 2f, 0.5f, C.y), v = new Vector3(5, 0, 1);   // afuera, yendo hacia el centro
-            Assert.IsFalse(Bloqueos.Cerco(C, RB, antes, ref p, ref v, out float golpe));
+            Assert.IsFalse(Bloqueos.Cerco(RB, antes, ref p, ref v, out float golpe));
             Assert.AreEqual(new Vector3(C.x - RB - 2f, 0.5f, C.y), p);
             Assert.AreEqual(new Vector3(5, 0, 1), v);
             Assert.AreEqual(0f, golpe);
@@ -167,7 +183,7 @@ namespace Cosecha.Tests
         {
             Vector3 antes = new Vector3(0, 1.3f, C.y + RB + 0.5f);
             Vector3 p = new Vector3(0, 1.3f, C.y + RB + 0.75f), v = new Vector3(1, 2, 15);
-            Assert.IsTrue(Bloqueos.Cerco(C, RB, antes, ref p, ref v, out float golpe));
+            Assert.IsTrue(Bloqueos.Cerco(RB, antes, ref p, ref v, out float golpe));
             Assert.AreEqual(new Vector3(0, 1.3f, C.y + RB + 0.75f), p, "no lo mueve: se da vuelta donde está");
             Assert.AreEqual(15f, golpe, 1e-4f);
             Assert.AreEqual(-15f * Bloqueos.ReboteCerco, v.z, 1e-4f);
@@ -192,7 +208,7 @@ namespace Cosecha.Tests
                         {
                             Vector3 antes = p;
                             v.y -= 12 * dt; float paso = v.magnitude * dt; p += v * dt;
-                            Bloqueos.Cerco(C, RB, antes, ref p, ref v, out _);
+                            Bloqueos.Cerco(RB, antes, ref p, ref v, out _);
                             if (p.y < 0.06f) { p.y = 0.06f; if (v.y < 0) v.y *= -0.35f; v.x *= 0.75f; v.z *= 0.75f; }
                             Assert.LessOrEqual((p - antes).magnitude, paso + 0.05f, $"salta desde {r:0.0} m, ángulo {i}, fuerza {fuerza}, t {t:0.00}");
                             lejos = Mathf.Max(lejos, Dist(p));
@@ -204,7 +220,7 @@ namespace Cosecha.Tests
         // Tiros de todos los ángulos y fuerzas desde la tolva del fondo, a muchos y a pocos cuadros por segundo:
         // ninguno termina del otro lado del tope del jugador.
         [Test]
-        public void Ningun_tiro_desde_la_tolva_del_fondo_queda_afuera()
+        public void Ningun_tiro_desde_al_lado_del_borde_queda_afuera()
         {
             int rebotes = 0;
             foreach (float dt in new[] { 1 / 120f, 1 / 30f, 0.2f })
@@ -212,13 +228,13 @@ namespace Cosecha.Tests
                     for (int f = 0; f < 4; f++)
                     {
                         float a = i / 72f * Mathf.PI * 2, fuerza = 6 + 6 * f;
-                        Vector3 p = new Vector3(Tolvas.Fondo.x, 1.4f, Tolvas.Fondo.y);
+                        Vector3 p = new Vector3(JuntoAlBorde.x, 1.4f, JuntoAlBorde.y);
                         Vector3 v = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * fuerza + Vector3.up * (1.6f + f);
                         for (float t = 0; t < 8; t += dt)
                         {
                             Vector3 antes = p;
                             v.y -= 12 * dt; p += v * dt;
-                            if (Bloqueos.Cerco(C, RB, antes, ref p, ref v, out _)) rebotes++;
+                            if (Bloqueos.Cerco(RB, antes, ref p, ref v, out _)) rebotes++;
                             if (p.y < 0.06f) { p.y = 0.06f; if (v.y < 0) v.y *= -0.35f; v.x *= 0.75f; v.z *= 0.75f; }
                             Assert.LessOrEqual(Dist(p), RB + 1e-3f, $"dt {dt}, ángulo {i}, fuerza {fuerza}");
                         }
@@ -228,19 +244,19 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Un_errado_de_la_tolva_del_fondo_cae_adentro_del_borde()
+        public void Un_errado_de_un_aro_pegado_al_borde_cae_adentro()
         {
             int girados = 0;
             for (int i = 0; i < 200; i++)
                 for (int j = 0; j < 5; j++)
                 {
                     float ra = (i + 0.5f) / 200, rd = j / 4f;
-                    var p = Peones.Errada(Tolvas.Fondo, ra, rd, Cajas);
+                    var p = Peones.Errada(JuntoAlBorde, ra, rd, Cajas);
                     Assert.IsTrue(Bloqueos.EnCerco(p, Peones.ErraMargen - 1e-3f), $"cae en {p}, a {(p - C).magnitude:0.00} m del centro");
-                    float d = (p - Tolvas.Fondo).magnitude;
+                    float d = (p - JuntoAlBorde).magnitude;
                     Assert.GreaterOrEqual(d, Peones.ErraCerca - 1e-3f); Assert.LessOrEqual(d, Peones.ErraLejos + 1e-3f);
                     float a = ra * Mathf.PI * 2;
-                    if ((p - (Tolvas.Fondo + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d)).magnitude > 0.01f) girados++;
+                    if ((p - (JuntoAlBorde + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d)).magnitude > 0.01f) girados++;
                 }
             Assert.Greater(girados, 0, "los que apuntaban al fondo se corrieron");
         }

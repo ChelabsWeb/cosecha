@@ -125,20 +125,32 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Los_arcos_van_en_los_pasillos_que_cruza_el_cano()
+        public void Los_arcos_cuelgan_el_cano_cada_pocos_metros_sin_pisar_corrales()
         {
-            float punta = Corrales.ZHueco(0) + 5f;       // la punta en los corrales del medio
-            var a = Cano.Arcos(punta, TolvaClub);
-            Assert.AreEqual(2, a.Count);                 // antes de los corrales y en el primer paso: el segundo queda pasando la punta
-            Assert.Less(a[0].y, Corrales.Todo.yMin);
-            Assert.AreEqual(Corrales.ZHueco(0), a[1].y, 1e-4f);
-            Assert.AreEqual(3, Cano.Arcos(Corrales.ZFondo, TolvaClub).Count);
-            foreach (var x in Cano.Arcos(Corrales.ZFondo, TolvaClub))
+            var todos = Cano.Arcos(Corrales.ZFondo, TolvaClub);
+            Assert.Less(todos[0].y, Corrales.Todo.yMin, "uno antes del primer corral");
+            for (int i = 1; i < todos.Count; i++)
+                Assert.That(todos[i].y - todos[i - 1].y, Is.InRange(4f, Corrales.Largo + 4f), "ni amontonados ni con el caño colgando en el aire");
+            foreach (var x in todos)
             {
                 Assert.Greater(x.y, TolvaClub.z + 4f, "ningún arco delante del mostrador");
                 Assert.AreEqual(-1, Corrales.En(new Vector2(Cano.AnchoArco * Cano.EstiraArco, x.y), 0.1f), "los postes no caen adentro de un corral");
+                Assert.AreEqual(-1, Corrales.En(new Vector2(-Cano.AnchoArco * Cano.EstiraArco, x.y), 0.1f));
+                Assert.Greater(Vector2.Distance(new Vector2(Cano.AnchoArco * Cano.EstiraArco, x.y), Tolvas.Fondo), 2f, "ni encima del pistaccio del camino");
             }
+            // solo llegan hasta donde llega el caño
+            float punta = Corrales.ZHueco(0);
+            var a = Cano.Arcos(punta, TolvaClub);
+            Assert.Greater(a.Count, 1); Assert.Less(a.Count, todos.Count);
+            Assert.Less(a[a.Count - 1].y, punta);
             Assert.Greater(Cano.AnchoArco * Cano.EstiraArco, Corrales.MedioCamino, "los postes dejan libre el camino");
+        }
+
+        [Test]
+        public void Desde_la_ultima_parcela_el_bulto_llega_en_menos_de_ocho_segundos()
+        {
+            var l = Cano.Lugar(Razas.Count - 1);
+            Assert.Less(Tubo.Largo(Cano.Ruta(new Vector3(l.x, 3.3f, l.y), TolvaClub)) / Cano.Velocidad, 8f);
         }
 
         [Test]

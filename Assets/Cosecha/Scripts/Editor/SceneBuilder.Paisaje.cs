@@ -78,7 +78,7 @@ namespace Cosecha.EditorTools
             {
                 var v = new List<Vector3>(); var c = new List<Color>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
                 float rc = GroundShape.Radio(esquina.x + lado / 2, esquina.y + lado / 2);
-                int cuenta = Mathf.RoundToInt(PastoDensidad(rc, alcance) / 4f * lado * lado);   // matas por metro: un cuarto de las hojas de antes
+                int cuenta = Mathf.RoundToInt(PastoDensidad(rc, alcance, esquina.y) / 4f * lado * lado);   // matas por metro: un cuarto de las hojas de antes
                 for (int b = 0; b < cuenta; b++)
                 {
                     float x = esquina.x + R() * lado, z = esquina.y + R() * lado;
@@ -163,7 +163,7 @@ namespace Cosecha.EditorTools
                 mesh.SetVertices(v); mesh.SetColors(c); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetTriangles(t, 0);
                 mesh.RecalculateBounds();
                 SaveAsset(mesh, $"{Gen}/Pasto_{nb}.asset"); nb++;
-                var go = new GameObject(mesh.name); go.transform.SetParent(parent, false);
+                var go = new GameObject(mesh.name) { layer = Lejania.CapaPasto }; go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
                 mr.shadowCastingMode = ShadowCastingMode.Off; mr.lightProbeUsage = LightProbeUsage.Off;
@@ -201,7 +201,7 @@ namespace Cosecha.EditorTools
                     || Vector2.Distance(p, Paisaje.Monte) < 20f
                     || (EsArbol(h) && r > GroundShape.PlayR - 2f && r < GroundShape.PlayR + 14f && Paisaje.EnClaro(Paisaje.Rumbo(x, z)))
                     // el monte del borde en grupos, con aire entre medio (y de paso menos árboles que dibujar)
-                    || (EsArbol(h) && r > GroundShape.PlayR - 1f && r < GroundShape.PlayR + 14f && Paisaje.Aire(Paisaje.Rumbo(x, z)));
+                    || (EsArbol(h) && r > GroundShape.PlayR - 1f && r < GroundShape.PlayR + 14f && Paisaje.Aire(Mapa.Vuelta(x, z)));
                 if (saco) fuera.Add(h.gameObject);
             }
             foreach (var go in fuera)
@@ -246,7 +246,6 @@ namespace Cosecha.EditorTools
         {
             Color[] pie = { Hex("#4d7a48"), Hex("#567f66"), Hex("#64878a") }, cresta = { Hex("#6b9450"), Hex("#6f9a7c"), Hex("#7da0a6") };
             var mat = MaterialLibrary.Get("M_Paisaje_Sierra");
-            Vector2 C = GroundShape.PlayC;
             for (int capa = 0; capa < Paisaje.Capas; capa++)
             {
                 int tramos = Paisaje.CapaTramos; float R = Paisaje.CapaRadio[capa];
@@ -255,13 +254,14 @@ namespace Cosecha.EditorTools
                 for (int i = 0; i <= tramos; i++)
                 {
                     float g = i * 360f / tramos, a = g * Mathf.Deg2Rad, alto = Paisaje.Cresta(capa, g);
-                    Vector3 dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    var pie2 = Mapa.Contorno(i / (float)tramos, R); var eje = GroundShape.Eje(pie2);
+                    Vector3 dir = new Vector3(pie2.x - eje.x, 0, pie2.y - eje.y).normalized;
                     float tono = 0.92f + 0.16f * GroundShape.Noise(Mathf.Cos(a) * 3.1f + capa * 9, Mathf.Sin(a) * 3.1f + 4.4f + capa);
                     for (int f = 0; f < filas; f++)
                     {
                         float k = f / (filas - 1f);
                         // la ladera se echa para atrás al subir: no es una pared
-                        Vector3 p = new Vector3(C.x, 0, C.y) + dir * (R - (1 - k) * (20f + capa * 6f)) + Vector3.up * Mathf.Lerp(-14f, alto, k);
+                        Vector3 p = new Vector3(eje.x, 0, eje.y) + dir * (R - (1 - k) * (20f + capa * 6f)) + Vector3.up * Mathf.Lerp(-14f, alto, k);
                         v.Add(p);
                         Color col = Color.Lerp(pie[capa], cresta[capa], k * k) * tono; col.a = 1; c.Add(col);
                         n.Add((-dir * 0.55f + Vector3.up).normalized);
@@ -372,7 +372,7 @@ namespace Cosecha.EditorTools
             if (!modelo) { Debug.LogWarning("[Cosecha] Paisaje: falta Eucalipto.fbx"); return; }
             var rnd = new System.Random(41);
             float R01() => (float)rnd.NextDouble();
-            Vector2 C = Paisaje.Monte, radial = (C - GroundShape.PlayC).normalized, tang = new Vector2(-radial.y, radial.x);
+            Vector2 C = Paisaje.Monte, radial = (C - GroundShape.Eje(C)).normalized, tang = new Vector2(-radial.y, radial.x);
             const int hileras = 3, porHilera = 10;
             var piezas = new Dictionary<string, List<CombineInstance>>(); var mats = new Dictionary<string, Material>();
             int arboles = 0;

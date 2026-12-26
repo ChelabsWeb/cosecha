@@ -30,7 +30,8 @@ namespace Cosecha.Tests
             var s = new GameState(); s.Give(Tolvas.Item);
             Vector3 En(int c) => new Vector3(Corrales.CentroDe(c).x, 0, Corrales.CentroDe(c).y);
             Assert.AreEqual(1, Tolvas.Cercana(s, En(4), Club, Fondo));   // corral del fondo
-            Assert.AreEqual(1, Tolvas.Cercana(s, En(3), Club, Fondo));   // corral del medio: 22 m contra 27
+            Assert.AreEqual(1, Tolvas.Cercana(s, En(3), Club, Fondo));
+            Assert.AreEqual(1, Tolvas.Cercana(s, En(5), Club, Fondo));   // el último
             Assert.AreEqual(0, Tolvas.Cercana(s, En(0), Club, Fondo));   // corral 1
             Assert.AreEqual(0, Tolvas.Cercana(s, new Vector3(0, 0, -6f), Club, Fondo));       // frente al club
         }
@@ -39,7 +40,7 @@ namespace Cosecha.Tests
         public void Lo_que_cuenta_es_la_distancia_en_el_piso()
         {
             var s = new GameState(); s.Give(Tolvas.Item);
-            Assert.AreEqual(1, Tolvas.Cercana(s, new Vector3(0, 40f, 20f), Club, Fondo));   // saltando, sigue siendo la del fondo
+            Assert.AreEqual(1, Tolvas.Cercana(s, new Vector3(0, 40f, Tolvas.Fondo.y - 10f), Club, Fondo));   // saltando, sigue siendo la del fondo
         }
 
         [Test]
@@ -77,11 +78,10 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Queda_al_final_del_camino_y_adentro_de_la_zona_de_juego()
+        public void Queda_al_costado_del_camino_y_adentro_de_la_zona_de_juego()
         {
             Assert.AreEqual(-1, Corrales.En(Tolvas.Fondo, 0.6f));
-            Assert.Greater(Tolvas.Fondo.y, Corrales.Todo.yMax + 1.2f);
-            Assert.Less(Vector2.Distance(Tolvas.Fondo, GroundShape.PlayC), GroundShape.PlayR - 3f);
+            Assert.Less(GroundShape.Radio(Tolvas.Fondo.x, Tolvas.Fondo.y), GroundShape.PlayR - 3f);
         }
 
         [Test]

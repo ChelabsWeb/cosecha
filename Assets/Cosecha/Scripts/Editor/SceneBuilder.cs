@@ -95,7 +95,7 @@ namespace Cosecha.EditorTools
             var sky = Mat("Cielo", "Cosecha/Sky");
             RenderSettings.skybox = sky;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 55; RenderSettings.fogEndDistance = 340;
+            RenderSettings.fogStartDistance = Paisaje.NieblaDesde; RenderSettings.fogEndDistance = Paisaje.NieblaHasta;
             RenderSettings.fogColor = new Color(0.80f, 0.82f, 0.86f);   // perspectiva aérea fría: contrasta con el frente cálido
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
 
@@ -154,7 +154,15 @@ namespace Cosecha.EditorTools
         static GameObject BuildGround()
         {
             var xs = Axis(-110, 110, 1.6f, -16, 16, 0.25f);
-            var zs = Axis(-110, 126, 1.6f, -18, Corrales.ZFondo + 4.6f, 0.2f);   // la malla fina llega hasta pasar la tolva del fondo
+            // a lo largo: fina en el club y en cada corral (los camellones), pareja en el camino y gruesa en las sierras
+            var zs = new List<float>();
+            for (float z = -110; z < GroundShape.Norte.y + 114.5f;)
+            {
+                zs.Add(z);
+                bool fina = z >= -18 && z < Corrales.Valla(0).yMax + 1;
+                for (int c = 1; c < Razas.Count; c++) fina |= z >= Corrales.Valla(c).yMin - 1 && z < Corrales.Valla(c).yMax + 1;
+                z += fina ? 0.2f : z >= -18 && z < Mapa.CaminoHasta + 10 ? 0.55f : 1.6f;
+            }
             // refinamiento intermedio
             int nx = xs.Count, nz = zs.Count;
             var verts = new Vector3[nx * nz]; var cols = new Color[nx * nz]; var nrm = new Vector3[nx * nz]; var uvs = new Vector2[nx * nz];
@@ -212,7 +220,7 @@ namespace Cosecha.EditorTools
                     Vector3 center = new Vector3(tx + tile / 2, 0, tz + tile / 2);
                     float rc = GroundShape.Radio(center.x, center.z);
                     if (rc > reach + 4) continue;
-                    float density = PastoDensidad(rc, reach);   // SceneBuilder.Chacra.cs
+                    float density = PastoDensidad(rc, reach, center.z);   // SceneBuilder.Chacra.cs
                     int count = Mathf.RoundToInt(density * tile * tile);
                     for (int b = 0; b < count; b++)
                     {
@@ -298,7 +306,10 @@ namespace Cosecha.EditorTools
 
         static bool Blocked(float x, float z, float pad)
         {
-            if (GroundShape.FieldMask(x, z, 0.01f) > 0 || (x > GroundShape.Field.xMin - pad && x < GroundShape.Field.xMax + pad && z > GroundShape.Field.yMin - pad && z < GroundShape.Field.yMax + pad)) return true;
+            if (Corrales.En(new Vector2(x, z), pad) >= 0) return true;
+            // el camino con lugar a los costados, el pistaccio del camino y el claro del final
+            if (Mathf.Abs(x) < Corrales.MedioCamino + pad * 0.6f && z > Mapa.CaminoDesde && z < Mapa.CaminoHasta) return true;
+            if (Vector2.Distance(new Vector2(x, z), Tolvas.Fondo) < 2.6f + pad || Vector2.Distance(new Vector2(x, z), Mapa.Final) < Mapa.ClaroFinal + pad) return true;
             if (x > -7 - pad && x < 7 + pad && z < -5.5f + pad && z > -17 - pad) return true;   // club
             if (Mathf.Abs(x - Cueva.Trampilla.x) < 2.6f + pad && Mathf.Abs(z - Cueva.Trampilla.y) < 2.1f + pad) return true;   // trampilla y castillete
             if (GroundShape.PathMask(x, z) > 0.2f) return true;
@@ -315,8 +326,10 @@ namespace Cosecha.EditorTools
             string[] pines = { "Pine_1", "Pine_2", "Pine_3", "Pine_4", "Pine_5" };
             var placed = new List<Vector3>();
             bool Free(Vector3 p, float d) { foreach (var q in placed) if ((q - p).sqrMagnitude < d * d) return false; return true; }
-            float PR = GroundShape.PlayR; Vector2 PC = GroundShape.PlayC;
-            Vector3 AtPolar(float ang, float r) { float x = PC.x + Mathf.Cos(ang) * r, z = PC.y + Mathf.Sin(ang) * r; return new Vector3(x, GroundShape.Height(x, z), z); }
+            float PR = GroundShape.PlayR;
+            // ang: 0..2π alrededor del contorno; r: metros al eje del camino. Las cantidades crecen con el mapa.
+            float VC = Mapa.VecesContorno, VS = Mapa.VecesSuperficie * 0.6f;
+            Vector3 AtPolar(float ang, float r) { var q = Mapa.Contorno(ang / (2 * Mathf.PI), r); return new Vector3(q.x, GroundShape.Height(q.x, q.y), q.y); }
 
             void Tree(Vector3 p, string m, float scale, bool sombra = true)
             {
@@ -333,21 +346,21 @@ namespace Cosecha.EditorTools
 
             // 1) borde: manchas de monte que cierran la zona de juego, con claros entre ellas para ver las sierras
             float K = PR / 26f;   // los radios de adentro se pensaron para una zona de 26 m: crecen con ella
-            int clumps = 17;
+            int clumps = Mathf.RoundToInt(17 * VC);
             for (int c = 0; c < clumps; c++)
             {
                 float a0 = (c + 0.2f + R() * 0.5f) / clumps * Mathf.PI * 2;
                 int n = 2 + (int)(R() * 3);
                 for (int k = 0, tries = 0; k < n && tries < 40; tries++)
                 {
-                    float ang = a0 + (R() - 0.5f) * 0.22f, r = PR + 0.5f + R() * 6f;
+                    float ang = a0 + (R() - 0.5f) * 0.22f / VC, r = PR + 0.5f + R() * 6f;
                     var p = AtPolar(ang, r);
                     if (Blocked(p.x, p.z, 3) || !Free(p, 3.6f)) continue;
                     Tree(p, Pick(r), Mathf.Lerp(0.95f, 1.35f, R())); k++;
                 }
             }
             // 2) adentro: pocos árboles sueltos que dan sombra y referencia
-            for (int i = 0, done = 0; i < 400 && done < 8; i++)
+            for (int i = 0, done = 0; i < 900 && done < 22; i++)
             {
                 float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(15 * K, PR - 4, R());
                 var p = AtPolar(ang, r);
@@ -355,7 +368,7 @@ namespace Cosecha.EditorTools
                 Tree(p, trees[(int)(R() * 5)], Mathf.Lerp(0.95f, 1.2f, R())); done++;
             }
             // 3) lejos: árboles sueltos en las sierras
-            for (int i = 0, done = 0; i < 500 && done < 32; i++)
+            for (int i = 0, done = 0; i < 1200 && done < 32 * VC; i++)
             {
                 float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(PR + 9, PR + 44, Mathf.Pow(R(), 0.8f));
                 var p = AtPolar(ang, r);
@@ -366,6 +379,7 @@ namespace Cosecha.EditorTools
             // arbustos, piedras, flores y matas: en manchas chicas, con aire entre ellas
             void Clumps(string[] models, int clumpCount, Vector2 perClump, float rMin, float rMax, float pad, Vector2 scale, float spread, float minDist, bool rock = false, bool sombra = true)
             {
+                clumpCount = Mathf.RoundToInt(clumpCount * VS);
                 for (int c = 0, tries = 0; c < clumpCount && tries < clumpCount * 40; tries++)
                 {
                     var center = AtPolar(R() * Mathf.PI * 2, Mathf.Lerp(rMin, rMax, R()));
@@ -654,7 +668,7 @@ namespace Cosecha.EditorTools
             return root.gameObject;
         }
 
-        // El pistaccio del fondo: al final del camino, mirando al club. Duerme hasta que lo despertás (Tolvas.cs).
+        // El pistaccio del camino: al costado, entre el cuarto corral y el quinto, mirando al club. Duerme hasta que lo despertás (Tolvas.cs).
         static TolvaFondo BuildTolvaFondo()
         {
             var f = Tolvas.Fondo; float piso = GroundShape.Height(f.x, f.y);
@@ -814,7 +828,7 @@ namespace Cosecha.EditorTools
         // Una torreta al borde del camino, en el hueco entre los corrales de adelante y los del medio (AutoGomera.fbx,
         // auto_gomera.py): un poste con pie en cruz, el cajón de piedras y un cartel que mira al camino; arriba, sobre
         // una rótula, la viga con la horqueta, que gira entera para apuntar. Apagada hasta que la comprás.
-        static readonly Vector3 AutoGomeraPos = new Vector3(Corrales.MedioCamino - 0.35f, 0, Corrales.ZHueco(0));
+        static readonly Vector3 AutoGomeraPos = new Vector3(AutoGomera.Lugar(0).x, 0, AutoGomera.Lugar(0).y);
         // Una goma de gomera: una línea de dos puntos que la vista estira cada cuadro (la de mano y la automática).
         static LineRenderer Goma(string n, Transform padre, float ancho)
         {
@@ -1514,7 +1528,8 @@ namespace Cosecha.EditorTools
             pc.cameraPivot = head;
 
             var camGo = new GameObject("Camara"); camGo.tag = "MainCamera"; camGo.transform.SetParent(head, false);
-            cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = 400;
+            cam = camGo.AddComponent<Camera>(); cam.fieldOfView = 70; cam.nearClipPlane = 0.05f; cam.farClipPlane = Paisaje.Horizonte;
+            camGo.AddComponent<Lejania>();
             cam.cullingMask = ~(1 << ViewModelLayer);
             camGo.AddComponent<AudioListener>();
             var data = cam.GetUniversalAdditionalCameraData();

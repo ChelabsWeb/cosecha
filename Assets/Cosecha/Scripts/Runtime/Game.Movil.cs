@@ -117,7 +117,7 @@ namespace Cosecha
         // ¿Entra un jugador parado ahí? Ni adentro de una valla, ni de una pared, ni fuera del campo.
         static bool Libre(Vector3 pies)
         {
-            if (Vector2.Distance(new Vector2(pies.x, pies.z), GroundShape.PlayC) > GroundShape.PlayLim - 0.4f) return false;
+            if (GroundShape.Radio(pies.x, pies.z) > GroundShape.PlayLim - 0.4f) return false;
             return !Physics.CheckCapsule(pies + Vector3.up * 0.75f, pies + Vector3.up * 1.4f, 0.33f, ~0, QueryTriggerInteraction.Ignore);
         }
 

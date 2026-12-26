@@ -18,7 +18,7 @@ namespace Cosecha
         public const float Codo = 0.45f;           // radio de las curvas
         public const float Antes = 2.4f;           // a cuántos metros de la tolva del club dobla hacia ella
         public const float Caida = 1.0f;           // la punta queda a esto sobre la boca de la tolva
-        public const float Velocidad = 15f;        // m/s del bulto que viaja por adentro
+        public const float Velocidad = 28f;        // (15 hasta el 26/12: el caño pasó de 45 a 200 m) m/s del bulto que viaja por adentro
         public const float Pegados = 0.12f;        // tiros que entran más juntos que esto viajan en el mismo bulto
 
         public static bool Tiene(GameState s) => s != null && s.Has(Item);
@@ -83,7 +83,17 @@ namespace Cosecha
 
         // Los arcos que cuelgan el tronco: en los pasillos entre corrales que el caño cruza (x, z, giro en grados: 0 = los
         // postes a los lados del camino). El tramo que va a la tolva no lleva: un poste ahí tapa el mostrador.
-        static readonly float[] Pasillos = { Corrales.Arranque - 1.45f, Corrales.ZHueco(0), Corrales.ZHueco(1) };
+        static readonly float[] Pasillos = ArmarPasillos();
+        static float[] ArmarPasillos()
+        {
+            // uno antes del primer corral y cuatro en cada campo libre entre parcelas: el tramo más largo sin arco es el que
+            // pasa por delante de un corral
+            var z = new List<float> { Corrales.Arranque - 1.45f };
+            float borde = (Corrales.Cada - Corrales.Largo) / 2 - 1.2f;
+            for (int p = 0; p < Corrales.Huecos; p++)
+                foreach (float d in new[] { -borde, -borde / 3, borde / 3, borde }) z.Add(Corrales.ZHueco(p) + d);
+            return z.ToArray();
+        }
         public const float AnchoArco = 1.65f;      // a cuánto del eje quedan los postes del modelo (Arco del caño)
         // El camino se ensanchó (25/12): el arco se estira a lo ancho para que los postes queden pasando las vallas.
         public static float EstiraArco => (Corrales.MedioCamino + 0.15f) / AnchoArco;

@@ -110,12 +110,12 @@ namespace Cosecha
             }
             // nunca salir del campo
             var p = transform.position;
-            Vector2 off = new Vector2(p.x, p.z) - GroundShape.PlayC;
+            Vector2 eje = GroundShape.Eje(new Vector2(p.x, p.z)), off = new Vector2(p.x, p.z) - eje;
             float lim = GroundShape.PlayLim;
             if (!saltando && !montura && off.sqrMagnitude > lim * lim)
             {
                 off = off.normalized * lim;
-                p.x = GroundShape.PlayC.x + off.x; p.z = GroundShape.PlayC.y + off.y;
+                p.x = eje.x + off.x; p.z = eje.y + off.y;
                 cc.enabled = false; transform.position = p; cc.enabled = true;
                 Vector2 vn = off.normalized; Vector2 vv = new Vector2(velocity.x, velocity.z);
                 float out_ = Vector2.Dot(vv, vn); if (out_ > 0) { vv -= vn * out_; velocity.x = vv.x; velocity.z = vv.y; }   // se desliza por el borde

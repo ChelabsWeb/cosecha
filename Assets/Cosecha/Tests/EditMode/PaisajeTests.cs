@@ -6,25 +6,21 @@ namespace Cosecha.Tests
 {
     public class PaisajeTests
     {
-        static float Lejos(Vector2 p) => Vector2.Distance(p, GroundShape.PlayC);
+        static float Lejos(Vector2 p) => GroundShape.Radio(p.x, p.y);
 
         // ---------- pasto ----------
         [Test]
-        public void El_pasto_cubre_toda_la_zona_de_juego_tambien_detras_de_la_tolva_del_fondo()
+        public void El_pasto_cubre_toda_la_zona_de_juego_de_punta_a_punta()
         {
             const float lado = 8f, alcance = GroundShape.PlayR + 6f;
             var baldosas = Paisaje.BaldosasPasto(lado, alcance);
             bool Cubre(float x, float z) { foreach (var b in baldosas) if (x >= b.x && x < b.x + lado && z >= b.y && z < b.y + lado) return true; return false; }
-            for (float a = 0; a < 360; a += 3)
+            for (float a = 0; a < 1; a += 0.004f)
                 for (float r = 0; r <= alcance - 0.5f; r += 1.5f)
                 {
-                    var p = Paisaje.Polar(a, r);
+                    var p = Mapa.Contorno(a, r);
                     Assert.IsTrue(Cubre(p.x, p.y), $"sin pasto en ({p.x:0.0}, {p.y:0.0})");
                 }
-            // el caso que estaba roto: se camina hasta z = 44 y el barrido viejo (de -40 a 40 desde el origen) cortaba en z = 40
-            Assert.IsTrue(Cubre(0.5f, Tolvas.Fondo.y + 3f));
-            Assert.Less(Lejos(new Vector2(0.5f, Tolvas.Fondo.y + 3f)), GroundShape.PlayLim, "ahí se puede pisar");
-            Assert.Greater(Tolvas.Fondo.y + 3f, GroundShape.PlayR + 6f, "y el barrido viejo no llegaba");
         }
 
         [Test]
@@ -90,15 +86,15 @@ namespace Cosecha.Tests
         {
             // el shader usa la grilla solo donde hay tierra de corral: en el medio del camino y de cada paso tiene que ser pasto o camino
             for (float z = -2; z < Corrales.ZFondo + 2; z += 0.25f) Assert.AreEqual(0f, GroundShape.FieldMask(0, z, 0.9f), $"eje del camino z={z}");
-            for (int p = 0; p < Corrales.Pares - 1; p++)
+            for (int p = 0; p < Corrales.Huecos; p++)
                 for (float x = -14; x <= 14; x += 0.25f) Assert.AreEqual(0f, GroundShape.FieldMask(x, Corrales.ZHueco(p), 0.9f), $"paso {p} x={x}");
         }
 
         [Test]
-        public void Las_huellas_se_marcan_entre_los_corrales_y_se_apagan_en_el_club_y_en_la_tolva_del_fondo()
+        public void Las_huellas_se_marcan_en_el_camino_y_se_apagan_en_las_puntas()
         {
             Assert.AreEqual(0f, Paisaje.Huella(0, -7f).y, "la explanada del club no tiene huellas");
-            Assert.AreEqual(0f, Paisaje.Huella(0, Tolvas.Fondo.y).y, "ni el claro de la tolva del fondo");
+            Assert.AreEqual(0f, Paisaje.Huella(0, Mapa.CaminoHasta).y, "ni el claro del final");
             Assert.AreEqual(1f, Paisaje.Huella(0, 10f).y);
             Assert.AreEqual(1f, Paisaje.Huella(0, Corrales.ZFondo - 3f).y);
             // entre los corrales el camino es derecho: el eje está en x = 0
@@ -112,7 +108,7 @@ namespace Cosecha.Tests
         [Test]
         public void El_camino_con_el_borde_comido_sale_del_camino_crudo()
         {
-            foreach (var p in new[] { new Vector2(0, 5), new Vector2(1.3f, 12), new Vector2(-3, -6.5f), new Vector2(9, Corrales.ZHueco(0)), new Vector2(20, 20) })
+            foreach (var p in new[] { new Vector2(0, 5), new Vector2(1.3f, 12), new Vector2(-3, -6.5f), new Vector2(9, Corrales.ZHueco(0)), new Vector2(20, 20), new Vector2(1, 170) })
             {
                 float n = GroundShape.Fbm(p.x * 0.9f, p.y * 0.9f, 3);
                 Assert.AreEqual(Mathf.Clamp01(GroundShape.PathRaw(p.x, p.y) * 1.25f - (n - 0.5f) * 0.6f), GroundShape.PathMask(p.x, p.y), 1e-6f);
@@ -161,12 +157,12 @@ namespace Cosecha.Tests
         [Test]
         public void El_cerro_y_el_tajamar_no_tocan_el_terreno_de_la_zona_de_juego()
         {
-            for (float a = 0; a < 360; a += 2)
+            for (float a = 0; a < 1; a += 0.003f)
                 for (float r = 0; r <= GroundShape.PlayLim + GroundShape.AlambradoAfuera; r += 0.8f)
                 {
-                    var p = Paisaje.Polar(a, r);
+                    var p = Mapa.Contorno(a, r);
                     Assert.AreEqual(0f, Paisaje.AlturaCerro(p.x, p.y));
-                    Assert.AreEqual(3.21f, Paisaje.AlturaTajamar(p.x, p.y, 3.21f, -5f), $"rumbo {a} a {r} m");
+                    Assert.AreEqual(3.21f, Paisaje.AlturaTajamar(p.x, p.y, 3.21f, -5f), $"({p.x:0}, {p.y:0})");
                     Assert.IsFalse(Paisaje.EnElAgua(p.x, p.y, 2f));
                 }
         }
@@ -258,7 +254,7 @@ namespace Cosecha.Tests
                     // vista desde la chacra, la de atrás asoma por arriba de la de adelante (por lo menos en sus lomas)
                     Assert.Greater((Paisaje.CapaBase[c] + Paisaje.CapaVaria[c]) / Paisaje.CapaRadio[c], Paisaje.CapaBase[c - 1] / Paisaje.CapaRadio[c - 1]);
                 }
-                Assert.Less(Paisaje.CapaRadio[c], 330f, "antes de donde la niebla lo tapa todo (340 m)");
+                Assert.Less(Paisaje.CapaRadio[c], Paisaje.NieblaHasta - 60f, "antes de donde la niebla lo tapa todo");
             }
             // sierras mansas: la más alta no pasa de unos 17° sobre el horizonte
             int u = Paisaje.Capas - 1;

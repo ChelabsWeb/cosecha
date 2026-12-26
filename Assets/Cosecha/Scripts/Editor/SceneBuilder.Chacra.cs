@@ -60,8 +60,7 @@ namespace Cosecha.EditorTools
         static void BuildAlambrado()
         {
             var parent = new GameObject("Alambrado").transform;
-            float R = GroundShape.PlayLim + GroundShape.AlambradoAfuera; Vector2 C = GroundShape.PlayC;
-            int n = Mathf.RoundToInt(2 * Mathf.PI * R / 2.7f);
+            float R = GroundShape.PlayLim + GroundShape.AlambradoAfuera; int n = Mathf.RoundToInt(Mapa.Perimetro(R) / 2.7f);
             var cubo = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             var rnd = new System.Random(7);
             float Azar() => (float)rnd.NextDouble();
@@ -69,8 +68,7 @@ namespace Cosecha.EditorTools
             var pie = new Vector3[n]; var arriba = new Vector3[n];
             for (int i = 0; i < n; i++)
             {
-                float a = (i + (Azar() - 0.5f) * 0.25f) * 2 * Mathf.PI / n;
-                float x = C.x + Mathf.Sin(a) * R, z = C.y + Mathf.Cos(a) * R;
+                var q = Mapa.Contorno((i + (Azar() - 0.5f) * 0.25f) / n, R); float x = q.x, z = q.y;
                 pie[i] = new Vector3(x, GroundShape.Height(x, z), z);
                 float alto = 1.12f + Azar() * 0.16f;
                 var giro = Quaternion.Euler((Azar() - 0.5f) * 7f, Azar() * 360f, (Azar() - 0.5f) * 7f);
@@ -100,13 +98,15 @@ namespace Cosecha.EditorTools
             }
             Parte("Postes", postes, MaterialLibrary.Get("M_Tranquera"), true);
             Parte("Hilos", hilos, MaterialLibrary.Get("M_MetalDark"), false);
-            Debug.Log($"[Cosecha] Alambrado: {n} postes a {R:0.0} m del centro de la zona de juego");
+            Debug.Log($"[Cosecha] Alambrado: {n} postes a {R:0.0} m del eje del camino");
         }
 
         // Hojas de pasto por metro cuadrado según la distancia al centro de la zona de juego: tupido donde se camina,
         // ralo hacia el borde (ahí lo tapa el monte y está lejos).
-        static float PastoDensidad(float r, float alcance)
+        // En el camino largo es tupido solo cerca del camino: a los costados del campo no se va casi nunca.
+        static float PastoDensidad(float r, float alcance, float z)
         {
+            if (z > GroundShape.PlayC.y + 24f) return Mathf.Lerp(40, 7, Mathf.InverseLerp(10f, 24f, r));
             float cerca = GroundShape.PlayR - 10f;
             return r < cerca ? 40 : Mathf.Lerp(40, 10, Mathf.InverseLerp(cerca, alcance, r));
         }
