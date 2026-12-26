@@ -1421,7 +1421,7 @@ namespace Cosecha
             corteN = n; int antes = cogollosCortados;
             foreach (var p in targets.ToArray()) PopPlant(p, true, justo ? 1 : 0);
             corteN = 1;
-            AvisoBarrido(n, cogollosCortados - antes, top);   // Game.Chacra.cs
+            AvisoBarrido(n, cogollosCortados - antes, top); RachaCorral(targets);   // Game.Chacra.cs
             targets.Clear(); prog = 0;
             if (T == ToolKind.Tijeras) { sfx?.Snip(); viewModel?.Snip(); }
             else sfx?.Pop();

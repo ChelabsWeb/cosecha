@@ -23,6 +23,7 @@ namespace Cosecha
         public int raza;                  // índice en Razas (= su corral)
         public int k;                     // orden dentro del corral (0..63): se compran de a un surco, en ese orden
         public int gpu = -1;              // su lugar en CampoGpu (-1 = la dibujan sus MeshRenderer)
+        public bool premio;               // sale dorada seguro la próxima vez que madure (Barrido: corral barrido)
         public int maceta = -1;           // en la cueva: su maceta (0..14, Macetas.cs); -1 = en un corral de arriba
         public Vector3 Top => slots.Length > 0 ? slots[0].position : root.position + Vector3.up;
         public Vector3 SlotPos(int i) => slots[Mathf.Min(i, slots.Length - 1)].position + (i >= slots.Length ? Vector3.up * 0.08f : Vector3.zero);
@@ -340,7 +341,7 @@ namespace Cosecha
             else
             {
                 float vel = Riego.Velocidad(p.moja > 0, Riego.ConAspersor(S, p.raza));
-                if (p.g < 1) { p.g = Mathf.Min(1, p.g + dt * vel / Economy.Rebrote(S, p.raza)); if (p.g >= 1) { maduro = true; p.pop = 0.35f; Brotar(p, S, Random.value); } }
+                if (p.g < 1) { p.g = Mathf.Min(1, p.g + dt * vel / Economy.Rebrote(S, p.raza)); if (p.g >= 1) { maduro = true; p.pop = 0.35f; Brotar(p, S, Barrido.Suerte(p.premio, Random.value, Economy.ChanceArco(S))); p.premio = false; } }
             }
             p.moja = Riego.Secar(p.moja, dt);
             return y;

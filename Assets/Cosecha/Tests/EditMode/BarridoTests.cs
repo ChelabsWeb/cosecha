@@ -140,5 +140,52 @@ namespace Cosecha.Tests
             int porAspirada = Economy.GetReach(a).N * Economy.YieldP(Economy.Up("rinde").Max);
             Assert.GreaterOrEqual(Economy.Capacity(a), 5 * porAspirada);
         }
+
+        // ───────── corral barrido: dejar un corral entero sin una planta madura ─────────
+        [Test]
+        public void La_racha_de_un_corral_dura_lo_que_tarda_en_rebrotar()
+        {
+            Assert.IsTrue(Barrido.SigueRacha(0, 15));
+            Assert.IsTrue(Barrido.SigueRacha(15, 15));
+            Assert.IsFalse(Barrido.SigueRacha(15.1f, 15), "lo primero que cortaste ya volvió a crecer");
+            Assert.IsFalse(Barrido.SigueRacha(-1, 15));
+        }
+
+        [Test]
+        public void Un_corral_queda_barrido_sin_maduras_y_con_tu_parte_cortada()
+        {
+            int todas = Economy.PlantasMax, parte = Mathf.CeilToInt(todas * Barrido.ParteLimpio);
+            Assert.IsTrue(Barrido.Limpio(todas, todas, 0));
+            Assert.IsTrue(Barrido.Limpio(parte, todas, 0), "el resto lo cortó la cuadrilla");
+            Assert.IsFalse(Barrido.Limpio(parte - 1, todas, 0), "cortaste menos que tu parte");
+            Assert.IsFalse(Barrido.Limpio(todas, todas, 1), "queda una madura");
+            Assert.IsFalse(Barrido.Limpio(Barrido.MinimoLimpio - 1, Barrido.MinimoLimpio - 1, 0), "un corral recién abierto no cuenta");
+            Assert.IsTrue(Barrido.Limpio(Economy.PlantasInicio, Economy.PlantasInicio, 0), "el corral del arranque sí");
+            Assert.Greater(Economy.PlantasNuevo, 0); Assert.Less(Economy.PlantasNuevo, Barrido.MinimoLimpio);
+        }
+
+        [Test]
+        public void El_premio_son_doradas_seguras_en_el_rebrote_segun_el_tamano_del_corral()
+        {
+            Assert.AreEqual(0, Barrido.Doradas(Barrido.PlantasPorDorada - 1));
+            Assert.AreEqual(1, Barrido.Doradas(Economy.PlantasInicio));
+            Assert.AreEqual(Economy.PlantasMax / Barrido.PlantasPorDorada, Barrido.Doradas(Economy.PlantasMax));
+            Assert.AreEqual(0, Barrido.Doradas(-5));
+            // menos de una de cada diez plantas: el premio se nota sin ser la cosecha
+            Assert.LessOrEqual(Barrido.Doradas(Economy.PlantasMax) * 10, Economy.PlantasMax);
+        }
+
+        [Test]
+        public void La_planta_premiada_brota_dorada_y_no_multicolor()
+        {
+            foreach (int abono in new[] { 0, Economy.Up(Economy.Abono).Max })
+            {
+                var s = new GameState(); s.SetLv(Economy.Abono, abono);
+                float r = Barrido.Suerte(true, 0.99f, Economy.ChanceArco(s));
+                Assert.AreEqual(1, Economy.Brote(s, r), "dorada");
+                Assert.AreEqual(0.99f, Barrido.Suerte(false, 0.99f, Economy.ChanceArco(s)), "sin premio, el azar de siempre");
+                Assert.AreEqual(0, Economy.Brote(s, Barrido.Suerte(false, 0.99f, Economy.ChanceArco(s))));
+            }
+        }
     }
 }
