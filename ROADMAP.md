@@ -913,3 +913,54 @@ El usuario contó que sin el panel de admin no puede avanzar para probar. Lectur
 - **F1 también anda desde la pausa y desde el inicio** (antes solo jugando). La regla quedó en `UiStack.ToggleAdmin`: el admin entra en lugar de la pausa, así al cerrarlo volvés derecho a jugar; con otro menú arriba (mostrador, opciones, cuadrilla, mesas) no hace nada.
 - 5 tests nuevos en `UiStackTests`: **604/604**. **Build: `Build/AdminPausa`** (0 errores). Capturas en `Capturas/adminpausa` (`ui_1`, `ui_6`, `ui_6d`); el registro dice «admin desde la pausa → admin=True pausa=False» y «Esc en el admin → admin=False pausa=False». El recorrido llama a la misma función que el botón; el clic del mouse en sí no se probó.
 - **Publicado el 25/12 como v0.3.1** (pedido del usuario: «dejalo así y subí la versión para probarlo»), con todo lo de §8.32 a §8.34.
+
+### 8.35 El enjambre del 25/12: qué se pidió y cómo se armó
+Pedido del usuario (25/12 a la tarde): a la cueva «le falta bastante cosas y bastante entretenimiento»; recolectar más masivo, corrales más grandes y la cueva mucho más grande, «más como el juego de las zanahorias» (después aclaró: *Quadrillion Carrots*); nivel 2 con un set nuevo de cogollos; hongos abajo para recolectar; y todo lo pendiente de este documento. Meta: poder jugar entero el nivel 1 (la chacra) y el nivel 2 (la cueva).
+- Se trabajó con cuatro líneas de código en paralelo, cada una en su worktree y su rama (`swarm/chacra`, `swarm/cueva`, `swarm/hongos`, `swarm/movil`), más agentes de arte en `cosecha-assets`. Reglas, dueños de archivos y contrato de contenido: `cosecha-wt/SWARM.md`.
+- La sesión principal integra en `main` tanda por tanda (`git merge --no-ff`; la escena se regenera siempre) y corre la cadena tests → escena → build → capturas.
+- Todos los números y los nombres nuevos (razas de cueva, hongos, precios) son **provisorios**: los aprueba el usuario.
+- Secciones: chacra §8.36, cueva §8.37, hongos §8.38, vehículos §8.39, integración y publicación §8.40.
+
+### 8.36 La chacra, cosecha masiva (25/12, línea chacra; hecho, falta opinión)
+- **Corrales de 8 × 8 = 64 plantas** (384 con los seis abiertos; antes 16 y 96). Cada corral mide 10,9 m, a los lados de un camino de 4 m; el campo llega a z = 37,9 y la tolva del fondo queda en z = 40,1. Las plantas se compran de a un surco (8). Las partidas viejas pasan en proporción, a surcos enteros (`GameState.corralV`).
+- **Cosechar de a muchas** (`Economy.Alc*`): tijeras 2, tijera de podar 4, **guadaña** 8 en abanico (nueva), aspiradora 6, boquilla 12, turbina 24 y **ciclón** 40 (nuevo). Medido en el build: de 3,2 plantas por segundo con la tijera de podar a 18 con el ciclón.
+- Tanque desde 160, +40 por nivel (×3 con el tanque grande); canasto 60 y carretilla 150. Los empleados cortan un manojo de 4 por parada y su canasto lleva 12. Bandada de cotorras: de 5 a 12.
+- `Barrido.cs`: en un corte grande cada planta larga menos objetos y cada uno lleva varios cogollos (tope de 96 objetos nuevos por corte y 300 en el aire), con un «+N» flotante por corte.
+- `CampoGpu.cs`: plantas y cogollos de los corrales con instancing de GPU y tres niveles de detalle. `Calidad.cs`: resolución automática entre 70 % y 100 % según los cuadros por segundo.
+- **Economía a la escala nueva** (`sim/economia.py`, `ECONOMIA.md` sección del 25/12): cada precio de la v0.3.1 por un factor que crece con el precio (×1 hasta $25, cerca de ×2 en los cientos, ×3 en los miles, ×4 a ×5 arriba). Deuda de $4.000.000 con cuotas nuevas. El simulador da 26,7 min para el jugador bueno y 42,5 a 44,3 para el lento. Guadaña $150, ciclón $100.000.
+- Rendimiento medido por la línea (1080p, gráfica integrada): 32 fps promedio con las 384 plantas, contra 34,8 de antes con 96. No llega a 60; lo que pesa son los árboles, las sombras y la oclusión ambiental, no las plantas.
+- Modos de captura: `-autoshot-chacra`, `-autoshot-chacra-perf`, `-autoshot-barrido`.
+- **Sin integrar todavía** (en el worktree de la línea, sin commitear al 25/12 a la noche): alambrado del borde del mapa, pasada de rendimiento (36 fps; «profundidad primero» en `PC_Renderer.asset`), la tanda «referencia» (premio por dejar un corral barrido) y el paisaje.
+
+### 8.37 La cueva grande, sus razas y sus juegos (25/12, línea cueva; hecho, falta opinión)
+- La galería pasó de 15 a **96 macetas**: salón ovalado de 28 × 30 m con seis grupos de 16 alrededor de una columna, tablero de seis palancas, nueve faroles y el rancho en un nicho. 59 a 63 fps con todo prendido.
+- **Seis razas propias de la cueva** (`Razas.Total = 12`; `Razas.Count` sigue en 6): Murciélago Insomne, Chicle de Sótano, Menta Glacial, Lava Lámpara, Neón de Kiosco y Oro Negro. Se abren en el tablero en orden; tienen modelo, color de tanque, precio, pedidos en el pizarrón y nota de cata. Al fumar, cada una reutiliza el efecto de la de chacra que le toca en orden. Las partidas viejas migran solas a Murciélago.
+- **Lava y Chicle rehechos** (25/12 a la noche): en la primera lámina Chicle parecía un chanchito y Lava un bloque rojo; ahora son cálices apilados como las otras diez, con burbujas de chicle y gota de cera. Lámina: `cosecha-assets/previews/razas_cueva_doce_v2.png`. Los retratos `UI/Raza_lava.png` y `Raza_chicle.png` salen de los cuadros nuevos.
+- **Vagoneta**: vía cerrada de 66 m por afuera de los seis grupos. E sube y baja, W acelera, S frena o va atrás. Una vuelta: 10,9 s y 370 cogollos aspirados desde arriba. Gratis y desde el principio.
+- **Geodas**: 17 en las paredes; se parten con E al tercer golpe, pagan 20 a 60 cogollos de la mejor raza de cueva, una de cada ocho es dorada (×6), vuelve una cada 150 s y se guardan con la partida.
+- Números provisorios: `ValorCueva` 180 · 300 · 500 · 850 · 1.400 · 2.400; rebrote 40 a 60 s; semillas 0 · 400k · 1,5M · 5M · 15M · 45M; jaula 80 · 240 · 600 · 1.600.
+- Modos de captura: `-autoshot-galeria`, `-autoshot-razascueva`, `-autoshot-vagoneta`.
+- Flojo: sin goteras ni murciélagos; una geoda común pagó unos $589.000 con todo mejorado (puede ser mucho); el tanque quedó en 370 de 360 al aspirar desde la vagoneta; los modos viejos de captura (`cueva`, `macetas`, `humedad`, `rancho`) tienen coordenadas de la galería anterior; falta decorar con el kit de arte (`CuevaKit_*.fbx`).
+
+### 8.38 La galería de hongos (25/12, línea hongos; hecho, falta opinión)
+- El montacargas tiene **tres paradas**: campo, macetas (60 m) y hongos (95 m). La tercera se abre en el tablero con «Abrir la galería de hongos» ($12.000.000). E hace el viaje de siempre y H va a la otra parada; si la jaula está en otra parada, E la llama.
+- Abajo hay una sala de 41 × 35 m sin lámparas, con hongos gigantes que brillan. Se cultivan **seis especies** que se abren en orden (Champiñón Tímido, Gota Azul, Oreja de Gordo, Sombrero Rojo, Melena de Brujo, Rey del Sótano), hasta 4 canteros de 12 por especie: 288 hongos.
+- Se juntan con la **canasta**, clic izquierdo apretado (o F) mientras caminás, y se venden por la jaula con R o subiendo al campo con la canasta. Mejoras: riego (rociador, nebulizador, lluvia fina), canasta (60 a 1.000) y abanico (2,2 a 5,2 m). Hay gigantes (×4, 3 %) y dorados (×20, 0,6 %).
+- Tablero con sección «Hongos»; panel de admin con sección «Los hongos», y «Todo el juego» los incluye. 101 fps con los 288 a la vista.
+- Números provisorios en `Hongos.cs`: valor 4.000 · 7.000 · 11.000 · 18.000 · 30.000 · 55.000; maduran en 20 a 50 s; canteros de $300.000 a $36.000.000.
+- Flojo: con todo comprado rinde unos $471.000/s contra $13.000/s de las macetas (desbalance a revisar con la economía); el crecimiento de cada hongo no se guarda (al cargar está todo maduro); `HongosVista`, `HudHongos` y `Game.Hongos` sin tests, solo capturas.
+
+### 8.39 Bici y cuatriciclo (25/12, línea móvil; hecho, falta opinión)
+- `Vehiculos.cs` (lógica pura, 39 tests): la **bici** pide la aspiradora y hace el viaje ×1,7; el **cuatriciclo** pide la bici, viaje ×2,5 y tanque ×1,5. La bici no entra a los corrales ni deja cosechar pedaleando; el cuatri entra por la tranquera y aspira y tira a la tolva sin bajarse. Ninguno salta vallas, baja a la cueva ni entra a la casa.
+- Se compran en el mostrador y estacionan al costado del club, con bicicletero. E sube y baja; Espacio toca el timbre o la bocina.
+- Precios: salieron en $700 y $25.000 (la escala vieja); al integrar pasaron a **$2.000 y $100.000**, que es lo que recomienda el simulador con la economía nueva.
+- Panel de admin: «Bici acá» y «Cuatri acá». Modo de captura: `-autoshot-movil`.
+- **Sin integrar todavía**: la tanda 2 (personaje rastafari y vista en tercera persona), en verificación en su worktree.
+
+### 8.40 Integración y publicación de la v0.4 (25/12, 22 h; publicado a pedido)
+Pedido del usuario (25/12, 22 h): «Seguí y subí la última versión para que la pruebe, pásame el link».
+- En `main` entraron, con `git merge --no-ff` y la escena regenerada después de cada tanda: chacra tandas 1 a 3, cueva tandas 1 a 3 (vagoneta y geodas incluidas), hongos tandas 1 a 3 y móvil tanda 1 (bici y cuatri). Los conflictos de `Game.cs` y `GameState.cs` se resolvieron con los dos lados.
+- Al integrar: bici y cuatri a **$2.000 y $100.000**, y los modelos y retratos nuevos de Lava Lámpara y Chicle de Sótano.
+- **776 tests** en verde sobre `main`. Build: `Build/Integra3`. Capturas de `admin`, `galeria`, `razascueva`, `vagoneta` y `hongos` en `Capturas/integra3_*`.
+- Publicado como **v0.4** en GitHub (`Cosecha-v0.4-windows.zip`).
+- **Fuera de la v0.4**, cada cosa en su línea: tercera persona con el personaje rastafari (móvil, tanda 2); alambrado del borde, pasada de rendimiento, premio por corral barrido y paisaje (chacra); kit de decoración de la cueva; pasada de HUD; mascota Pistaccio dentro del juego.

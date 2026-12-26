@@ -44,7 +44,7 @@ namespace Cosecha
         public const string Bici = "bici", Cuatri = "cuatri";
 
         // ---------- economía (PROGRESION.md, «Precios simulados»: provisorios) ----------
-        public const float CostoBici = 700f, CostoCuatri = 25000f;
+        public const float CostoBici = 2000f, CostoCuatri = 100000f;   // reescalados con la economía del 25/12 (sim/economia.py)
         public const float VelBici = 1.7f, VelCuatri = 2.5f;
         public const float TanqueCuatri = 1.5f;
 

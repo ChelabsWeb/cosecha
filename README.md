@@ -25,7 +25,11 @@ La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLo
 | Saltar | Espacio |
 | Cosechar | Clic izquierdo |
 | Tirar a la tolva | Clic derecho |
-| Mostrador | E |
+| Mostrador, tablero, subir y bajar de la bici, el cuatri o la vagoneta, partir geodas | E |
+| Timbre o bocina (arriba de la bici o del cuatri) | Espacio |
+| Montacargas: ir a la otra parada | H |
+| Juntar hongos con la canasta | Clic izquierdo apretado, o F |
+| Vender por la jaula del montacargas | R |
 | Fumar | G |
 | Sonido (música y efectos) | M |
 | Otro tema (mientras se elige la música) | N |

@@ -19,13 +19,13 @@ namespace Cosecha.Tests
         {
             var s = Con("tijeras");
             Assert.IsFalse(Economy.CanBuy(s, Vehiculos.Bici, out float costo, out string trabado));
-            Assert.AreEqual(700f, costo); Assert.IsNotNull(trabado);
+            Assert.AreEqual(Vehiculos.CostoBici, costo); Assert.IsNotNull(trabado);
             s.Give("aspi");
             Assert.IsTrue(Economy.CanBuy(s, Vehiculos.Bici, out costo, out trabado));
             Assert.IsNull(trabado);
             Assert.IsTrue(Economy.TryBuy(s, Vehiculos.Bici));
             Assert.IsTrue(Vehiculos.Tiene(s, Vehiculo.Bici));
-            Assert.AreEqual(1e6f - 700f, s.money);
+            Assert.AreEqual(1e6f - Vehiculos.CostoBici, s.money);
         }
 
         [Test]
@@ -33,7 +33,7 @@ namespace Cosecha.Tests
         {
             var s = Con("tijeras", "aspi");
             Assert.IsFalse(Economy.CanBuy(s, Vehiculos.Cuatri, out float costo, out string trabado));
-            Assert.AreEqual(25000f, costo); Assert.IsNotNull(trabado);
+            Assert.AreEqual(Vehiculos.CostoCuatri, costo); Assert.IsNotNull(trabado);
             s.Give(Vehiculos.Bici);
             Assert.IsTrue(Economy.TryBuy(s, Vehiculos.Cuatri));
             Assert.IsTrue(Vehiculos.Tiene(s, Vehiculo.Cuatri));

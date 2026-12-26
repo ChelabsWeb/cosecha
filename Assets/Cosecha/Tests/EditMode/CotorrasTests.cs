@@ -236,7 +236,7 @@ namespace Cosecha.Tests
         public void Sin_plata_el_Gordo_te_la_recomienda()
         {
             var s = ConMandarina(1000);
-            s.Give(Riego.Item); s.Give("boq"); s.Give("justo"); s.Give("carre"); s.Give("guantes"); s.Give("bolso"); s.Give("podar"); s.Give("carret"); s.Give(Salto.Item); s.Give("moto"); s.Give(Vehiculos.Bici);   // la bici ($700) es más barata que la gomera
+            s.Give(Riego.Item); s.Give("boq"); s.Give("justo"); s.Give("carre"); s.Give("guantes"); s.Give("bolso"); s.Give("podar"); s.Give("carret"); s.Give(Salto.Item); s.Give("moto"); s.Give(Vehiculos.Bici);   // la bici sale antes que la gomera
             for (int c = 0; c < 3; c++) s.Give(Riego.KeyAspersor(c));
             foreach (var u in Economy.Upgrades) s.SetLv(u.Key, u.Max);
             s.mayor = Economy.Mayor.Length - 1;
