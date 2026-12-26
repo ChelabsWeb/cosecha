@@ -53,6 +53,7 @@ namespace Cosecha.EditorTools
             game.cueva = BuildCueva();
             game.rancho = BuildRancho(game.cueva);
             game.vehiculos = BuildVehiculos(hopper);
+            game.cuerpo = BuildCuerpo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

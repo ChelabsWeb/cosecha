@@ -19,6 +19,8 @@ namespace Cosecha
         public Transform[] ruedasQueDoblan;
         [Tooltip("Dónde va sentado el jugador y dónde agarra (para el cuerpo en tercera persona).")]
         public Transform asiento, punoI, punoD, pedalI, pedalD;
+        [Tooltip("El hueco del cajón (Carga en el FBX): ahí viaja la aspiradora mientras la mano va en el puño. Opcional.")]
+        public Transform carga;
         [Tooltip("El plato de la bici: gira más lento que las ruedas y lleva los pedales.")]
         public Transform plato;
         [Tooltip("La pata de la bici: se ve solo estacionada.")]

@@ -74,7 +74,7 @@ namespace Cosecha.EditorTools
                 if (d.sqrMagnitude > 1e-4f) go.transform.RotateAround(cuerpo.position, Vector3.up, Vector3.SignedAngle(d, cuerpo.forward, Vector3.up));
             }
             Transform F(string n) => PlantField.FindDeep(go.transform, n);
-            v.asiento = F("Asiento"); v.manillar = F("Direccion"); v.plato = F("Pedalier");
+            v.asiento = F("Asiento"); v.manillar = F("Direccion"); v.plato = F("Pedalier"); v.carga = F("Carga");
             // izquierda y derecha según dónde quedaron, no según el nombre
             void Par(string a, string b, out Transform izq, out Transform der)
             {
@@ -317,6 +317,32 @@ namespace Cosecha.EditorTools
                 var spot = MovilVacio(man, s < 0 ? "PunoI" : "PunoD", barra + Vector3.right * 0.31f * s);
                 if (s < 0) v.punoI = spot; else v.punoD = spot;
             }
+        }
+
+        // El cuerpo del jugador para la tercera persona (CuerpoVista.cs): Rasta.fbx (rasta.py) y, si faltara, el peón teñido.
+        // Lleva la aspiradora en la mano derecha. En primera persona no se dibuja.
+        static CuerpoVista BuildCuerpo()
+        {
+            var root = new GameObject("CuerpoJugador");
+            var cv = root.AddComponent<CuerpoVista>();
+            var pf = Prefab(Models + "Rasta.fbx", "Placeholder");
+            cv.provisorio = !pf;
+            if (!pf) pf = Prefab(Models + "Peon.fbx", "Placeholder");
+            if (!pf) { Debug.LogWarning("[Cosecha] Cuerpo del jugador: no están Rasta.fbx ni Peon.fbx"); return cv; }
+            var m = (GameObject)PrefabUtility.InstantiatePrefab(pf, root.transform);
+            PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            m.transform.localPosition = Vector3.zero;
+            cv.modelo = m.transform;
+            var vc = Prefab(Models + "Aspiradora.fbx", "M_Casing");
+            if (vc)
+            {
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(vc, root.transform);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                cv.aspiradora = a.transform;
+            }
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
+            Debug.Log($"[Cosecha] Cuerpo del jugador: {(cv.provisorio ? "Peon.fbx (provisorio)" : "Rasta.fbx")}");
+            return cv;
         }
 
         // Un bicicletero al lado de donde queda la bici: está desde el principio, para que se vea dónde van.

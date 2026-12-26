@@ -24,6 +24,7 @@ namespace Cosecha
             if (!vehiculos) return;
             vehiculos.Sync(S, true, false);
             player.Trabado += MovilAviso;
+            TerceraAplicar();
         }
 
         // El mundo vuelve a leer la partida. reset: todos a su lugar y vos de a pie.
@@ -145,6 +146,7 @@ namespace Cosecha
         // ---------- cada cuadro ----------
         void MovilTick(float dt)
         {
+            TerceraTick(dt);
             avisoMovilCd -= dt; bocinaCd -= dt;
             var v = EnVehiculo;
             if (v == Vehiculo.Ninguno) return;

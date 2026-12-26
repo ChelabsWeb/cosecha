@@ -232,7 +232,7 @@ namespace Cosecha
             // 16) el panel de admin
             g.ToggleAdmin();
             yield return new WaitForSeconds(0.5f);
-            g.hud.AdminBajar(620);
+            g.hud.AdminVerMovil();
             yield return new WaitForSeconds(0.3f); yield return Shot("mv_19_admin");
             g.OpenAdmin(false);
 
@@ -243,8 +243,5 @@ namespace Cosecha
             Debug.Log($"[Cosecha] autoshot-movil: partida nueva; arriba={g.EnVehiculo} bici a la vista={vv.Hay(Vehiculo.Bici)} cuatri a la vista={vv.Hay(Vehiculo.Cuatri)}");
             Application.Quit();
         }
-
-        // La tercera persona (tanda 2): por ahora, nada.
-        IEnumerator RecorrerTercera(Game g) { Application.Quit(); yield break; }
     }
 }

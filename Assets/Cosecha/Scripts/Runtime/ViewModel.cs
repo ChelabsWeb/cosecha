@@ -77,8 +77,10 @@ namespace Cosecha
         public ToolPose mangueraPose = new ToolPose { position = Vector3.zero, grip = 0.9f };
         public ToolPose gomeraPose = new ToolPose { position = Vector3.zero, grip = 0.95f };
 
-        public Transform NozzleTip => current == ToolKind.Aspiradora ? nozzleTip : null;
-        public Transform MangueraTip => current == ToolKind.Manguera ? mangueraTip : null;
+        // En tercera persona (Tercera.cs) estas manos no se ven: los cogollos, lo aspirado y el agua van a la mano del cuerpo.
+        [System.NonSerialized] public Transform bocaTercera;
+        public Transform NozzleTip => bocaTercera ? bocaTercera : current == ToolKind.Aspiradora ? nozzleTip : null;
+        public Transform MangueraTip => current == ToolKind.Manguera ? (bocaTercera ? bocaTercera : mangueraTip) : null;
 
         ToolKind current = (ToolKind)(-1);
         Transform[][] fingers;               // [dedo][falange]

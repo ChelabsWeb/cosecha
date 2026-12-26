@@ -30,11 +30,26 @@ namespace Cosecha
             return true;
         }
 
-        // La fila del panel de admin (va en «En el momento»).
+        // Opciones: la tecla en la lista de controles y el interruptor de la vista.
+        UnityEngine.UIElements.Button opTercera;
+        void MovilOpciones(UnityEngine.UIElements.VisualElement controles, UnityEngine.UIElements.VisualElement ops)
+        {
+            controles.Add(Control("Cambiar la vista", "V"));
+            opTercera = Opcion(ops, "Tercera persona", "La cámara detrás del hombro. Jugando se cambia con V", () => g.SetTercera(!Opciones.Actual.tercera));
+        }
+        void MovilRefreshOpciones() => opTercera?.EnableInClassList("is-on", Opciones.Actual.tercera);
+
+        // Las filas del panel de admin (van en «En el momento»).
+        UnityEngine.UIElements.VisualElement filaVehiculos;
+        // Baja el panel hasta estas filas (para las capturas).
+        public void AdminVerMovil() { if (adminScroll != null && filaVehiculos != null) adminScroll.ScrollTo(filaVehiculos); }
         void AdminMovil()
         {
-            AdminFila("Vehículos", "Te deja la bici o el cuatri adelante, los tengas o no. Con E te subís.", null,
-                      ("Bici acá", () => g.AdminVehiculo(Vehiculo.Bici)), ("Cuatri acá", () => g.AdminVehiculo(Vehiculo.Cuatri))).AddToClassList("item--grupo");
+            AdminFila("Vista", Opciones.Actual.tercera ? "Estás en tercera persona. Jugando se cambia con V." : "Estás en primera persona. Jugando se cambia con V.", null,
+                      (Opciones.Actual.tercera ? "Pasar a primera" : "Pasar a tercera", () => { g.CambiarVista(); RefreshAdmin(); }));
+            filaVehiculos = AdminFila("Vehículos", "Te deja la bici o el cuatri adelante, los tengas o no. Con E te subís.", null,
+                      ("Bici acá", () => g.AdminVehiculo(Vehiculo.Bici)), ("Cuatri acá", () => g.AdminVehiculo(Vehiculo.Cuatri)));
+            filaVehiculos.AddToClassList("item--grupo");
         }
     }
 }

@@ -29,9 +29,17 @@ namespace Cosecha
         // Arriba de la bici o del cuatriciclo (Vehiculos.cs): la marcha la lee la vista del vehículo.
         [HideInInspector] public Vehiculo vehiculo; [HideInInspector] public Marcha marcha;
         public event System.Action<Traba> Trabado;           // el vehículo no deja pasar: el juego lo avisa
+        [HideInInspector] public bool forzarSalto;           // y saltan
         [HideInInspector] public Vector2 forzarPaso;         // las capturas caminan y manejan sin teclado: (costado, adelante)
         float asiento, atras, radioPie = -1;                 // cuánto bajan y se atrasan los ojos sentado, suavizado · el radio de a pie
         public bool Rodando => vehiculo != Vehiculo.Ninguno && !montura;
+        // La tercera persona (Tercera.cs): el juego dice si vale; la cámara sale de los ojos y va detrás del hombro.
+        [HideInInspector] public bool tercera;
+        float paseVista, largoCam, brazoRodando; Transform mira;
+        public float PaseVista => paseVista;        // 0 = primera persona, 1 = tercera
+        public float LargoCamara => largoCam;       // a cuánto quedó la cámara de los ojos
+        // Desde dónde y hacia dónde apunta todo lo que usa la cruz del centro. En primera persona es la cámara.
+        public Transform Mira => paseVista > 0 && mira ? mira : cam.transform;
 
         CharacterController cc;
         float vy;
@@ -90,7 +98,8 @@ namespace Cosecha
             else if (saltando) TickSalto(dt);
             else
             {
-                if (!rodando && !inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
+                bool quiereSaltar = forzarSalto || (!inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame); forzarSalto = false;
+                if (!rodando && quiereSaltar && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
                 vy -= 20 * dt;
                 Vector3 antes = transform.position;
                 var flags = cc.Move(new Vector3(velocity.x, vy, velocity.z) * dt);
@@ -119,6 +128,7 @@ namespace Cosecha
             // sentado los ojos bajan un poco; rodando no hay paso: un traqueteo corto que crece con la velocidad
             asiento = Mathf.Lerp(asiento, rodando ? manejo.Ojo - Vehiculos.Perfil(Vehiculo.Ninguno).Ojo : 0, 1 - Mathf.Exp(-10 * dt));
             float bobY = rodando ? Mathf.Sin(marcha.rodado * 7f) * 0.006f * Mathf.Min(1, hs / 6) : Mathf.Sin(bob) * 0.04f * Mathf.Min(1, hs / 4);
+            bobY *= 1 - Tercera.Curva(paseVista);    // en tercera persona el paso se ve en el cuerpo, no en la cámara
             atras = Mathf.Lerp(atras, rodando ? manejo.OjoAtras : 0, 1 - Mathf.Exp(-10 * dt));
             cameraPivot.localPosition = new Vector3(-Mathf.Sin(marcha.rumbo) * atras, eyeHeight + asiento + bobY, -Mathf.Cos(marcha.rumbo) * atras);
             Vector3 sh = shake > 0.001f ? new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0) * shake * 0.6f : Vector3.zero;
@@ -129,6 +139,32 @@ namespace Cosecha
                 cameraPivot.SetPositionAndRotation(Vector3.Lerp(cameraPivot.position, arribaPos, k), Quaternion.Slerp(cameraPivot.rotation, arribaRot, k));
             }
             if (cam) cam.fieldOfView = baseFov + fovKick * 6f + fovExtra;
+            CamaraTercera(dt, rodando);
+        }
+
+        // La cámara de la tercera persona: sale por el brazo (Tercera.Brazo) desde los ojos y se acerca si algo la tapa.
+        void CamaraTercera(float dt, bool rodando)
+        {
+            if (!cam) return;
+            paseVista = Tercera.Pase(paseVista, tercera && arriba <= 0.0001f, dt);
+            var ct = cam.transform;
+            if (paseVista <= 0)
+            {
+                if (largoCam != 0) { ct.localPosition = Vector3.zero; largoCam = 0; }
+                return;
+            }
+            brazoRodando = Mathf.Lerp(brazoRodando, rodando ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
+            Vector3 brazo = Vector3.Lerp(Tercera.Brazo(false), Tercera.Brazo(true), brazoRodando) * Tercera.Curva(paseVista);
+            Vector3 ojo = cameraPivot.position, hacia = cameraPivot.rotation * brazo;
+            float largo = hacia.magnitude;
+            if (largo < 1e-4f) { ct.localPosition = Vector3.zero; largoCam = 0; return; }
+            Vector3 dir = hacia / largo;
+            // la esfera arranca adentro del propio jugador, así que a él no lo cuenta
+            bool choco = Physics.SphereCast(ojo, Tercera.Radio, dir, out var hit, largo, ~0, QueryTriggerInteraction.Ignore);
+            largoCam = Tercera.Seguir(largoCam, Tercera.Libre(largo, choco, hit.distance), dt);
+            ct.position = ojo + dir * largoCam;
+            if (!mira) { mira = new GameObject("Mira").transform; mira.SetParent(transform, false); }
+            mira.SetPositionAndRotation(Tercera.Mira(ct.position, ct.forward, ojo), ct.rotation);
         }
 
         public const float InclinaCamara = 0.35f;   // de lo que se acuesta el vehículo, cuánto se acuesta la vista
