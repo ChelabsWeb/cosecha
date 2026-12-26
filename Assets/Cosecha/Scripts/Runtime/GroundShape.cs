@@ -17,6 +17,7 @@ namespace Cosecha
         static readonly Vector2 LlanoClubC = new Vector2(0, 2); const float LlanoClubR = 16f;
         public const float Sierras = PlayR + 42f;    // a esta distancia del centro las sierras llegan a su altura
         public const float PlayLim = PlayR - 1.5f;   // hasta dónde camina el jugador (PlayerController)
+        public const float AlambradoAfuera = 0.7f;   // el alambrado del borde queda apenas más allá de donde frena el jugador
         public const float BudLim = PlayLim - 0.4f;  // donde rebotan los cogollos sueltos (Bloqueos.Cerco): siempre a mano
 
         static float Hash(float x, float y) { float h = Mathf.Sin(x * 127.1f + y * 311.7f) * 43758.5453f; return h - Mathf.Floor(h); }

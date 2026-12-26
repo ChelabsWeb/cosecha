@@ -35,6 +35,7 @@ namespace Cosecha.EditorTools
             BuildGrass();
             var rnd = new System.Random(11);
             BuildScatter(rnd);
+            BuildAlambrado();   // SceneBuilder.Chacra.cs
             var corrales = BuildCorrales(rnd);
             var club = BuildClub(out var hopper, out var shopSpot, out var cashierSpot);
             BuildGordo(club.transform, cashierSpot, shopSpot);
@@ -75,6 +76,7 @@ namespace Cosecha.EditorTools
             l.color = new Color(1f, 0.87f, 0.70f);
             l.intensity = 1.65f;
             l.shadows = LightShadows.Soft; l.shadowStrength = 0.82f; l.shadowBias = 0.04f; l.shadowNormalBias = 0.35f;
+            SolBarato(l);   // SceneBuilder.Chacra.cs
             Vector3 toSun = new Vector3(0.55f, 0.33f, 0.77f).normalized;          // hora dorada, de frente-derecha mirando al campo
             go.transform.rotation = Quaternion.LookRotation(-toSun, Vector3.up);
             RenderSettings.sun = l;
@@ -305,10 +307,11 @@ namespace Cosecha.EditorTools
             float PR = GroundShape.PlayR; Vector2 PC = GroundShape.PlayC;
             Vector3 AtPolar(float ang, float r) { float x = PC.x + Mathf.Cos(ang) * r, z = PC.y + Mathf.Sin(ang) * r; return new Vector3(x, GroundShape.Height(x, z), z); }
 
-            void Tree(Vector3 p, string m, float scale)
+            void Tree(Vector3 p, string m, float scale, bool sombra = true)
             {
                 var go = Place(QModels + m + ".fbx", p - Vector3.up * 0.1f, R() * 360, scale, parent);
                 if (!go) return;
+                if (!sombra) SinSombra(go);
                 placed.Add(p);
                 // tronco: cápsula vertical en el pie del árbol (los FBX vienen con escala 100, por eso va en un objeto aparte)
                 var c = new GameObject("Tronco_" + m).AddComponent<CapsuleCollider>();
@@ -346,11 +349,11 @@ namespace Cosecha.EditorTools
                 float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(PR + 9, PR + 44, Mathf.Pow(R(), 0.8f));
                 var p = AtPolar(ang, r);
                 if (!Free(p, 7f)) continue;
-                Tree(p, Pick(r), Mathf.Lerp(0.85f, 1.3f, R())); done++;
+                Tree(p, Pick(r), Mathf.Lerp(0.85f, 1.3f, R()), sombra: false); done++;   // en las sierras: su sombra no se llega a ver
             }
 
             // arbustos, piedras, flores y matas: en manchas chicas, con aire entre ellas
-            void Clumps(string[] models, int clumpCount, Vector2 perClump, float rMin, float rMax, float pad, Vector2 scale, float spread, float minDist, bool rock = false)
+            void Clumps(string[] models, int clumpCount, Vector2 perClump, float rMin, float rMax, float pad, Vector2 scale, float spread, float minDist, bool rock = false, bool sombra = true)
             {
                 for (int c = 0, tries = 0; c < clumpCount && tries < clumpCount * 40; tries++)
                 {
@@ -368,16 +371,17 @@ namespace Cosecha.EditorTools
                         var go = Place(QModels + models[(int)(R() * models.Length)] + ".fbx", p, R() * 360, Mathf.Lerp(scale.x, scale.y, R()), parent);
                         placed.Add(p); k++;
                         if (rock && go) RockCollider(go, cols);
+                        if (!sombra && go) SinSombra(go);
                     }
                 }
             }
             Clumps(new[] { "Bush_Common", "Bush_Common_Flowers" }, 10, new Vector2(2, 3), 12 * K, PR + 2, 1.2f, new Vector2(0.8f, 1.3f), 2.5f, 1.8f);
             Clumps(new[] { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3" }, 7, new Vector2(1, 3), 14 * K, PR + 1, 2f, new Vector2(0.7f, 1.6f), 2.2f, 2.2f, rock: true);
             Clumps(new[] { "Fern_1", "Plant_1", "Plant_7" }, 9, new Vector2(2, 3), 10 * K, PR, 0.8f, new Vector2(0.7f, 1.0f), 1.6f, 1.1f);
-            Clumps(new[] { "Flower_3_Group", "Flower_4_Group", "Flower_3_Single", "Flower_4_Single", "Clover_1", "Clover_2" }, 12, new Vector2(3, 5), 7 * K, PR - 2, 0.6f, new Vector2(0.8f, 1.2f), 1.8f, 0.6f);
-            Clumps(new[] { "Grass_Common_Short", "Grass_Wispy_Short", "Grass_Common_Tall" }, 18, new Vector2(3, 5), 8 * K, PR, 0.5f, new Vector2(0.8f, 1.2f), 1.5f, 0.45f);
-            Clumps(new[] { "Mushroom_Common" }, 3, new Vector2(2, 3), 16 * K, PR, 2, new Vector2(0.8f, 1.1f), 0.8f, 0.5f);
-            Clumps(new[] { "Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3" }, 9, new Vector2(2, 3), 6 * K, PR - 2, 0.3f, new Vector2(0.7f, 1.2f), 1.2f, 0.6f);
+            Clumps(new[] { "Flower_3_Group", "Flower_4_Group", "Flower_3_Single", "Flower_4_Single", "Clover_1", "Clover_2" }, 12, new Vector2(3, 5), 7 * K, PR - 2, 0.6f, new Vector2(0.8f, 1.2f), 1.8f, 0.6f, sombra: false);
+            Clumps(new[] { "Grass_Common_Short", "Grass_Wispy_Short", "Grass_Common_Tall" }, 18, new Vector2(3, 5), 8 * K, PR, 0.5f, new Vector2(0.8f, 1.2f), 1.5f, 0.45f, sombra: false);
+            Clumps(new[] { "Mushroom_Common" }, 3, new Vector2(2, 3), 16 * K, PR, 2, new Vector2(0.8f, 1.1f), 0.8f, 0.5f, sombra: false);
+            Clumps(new[] { "Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3" }, 9, new Vector2(2, 3), 6 * K, PR - 2, 0.3f, new Vector2(0.7f, 1.2f), 1.2f, 0.6f, sombra: false);
         }
 
         // Piedra: cápsula vertical del tamaño de su caja en el mundo (los FBX traen escala 100; así no se depende de la malla)
@@ -1483,8 +1487,7 @@ namespace Cosecha.EditorTools
             f.colaPrefabsRaza = RazaPrefabs("_Cola");
             f.budMaterialsRaza = new Material[Razas.Count];
             for (int i = 0; i < Razas.Count; i++) f.budMaterialsRaza[i] = MaterialLibrary.Get("M_Bud_" + Razas.Keys[i]);
-            f.Build();
-            // la planta no proyecta sombra desde los cogollos (barato) pero sí desde hojas
+            // las plantas no van en la escena: PlantField las arma al arrancar (384 plantas eran 38 MB de archivo)
             return f;
         }
 
