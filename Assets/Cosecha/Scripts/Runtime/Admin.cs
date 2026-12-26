@@ -132,6 +132,9 @@ namespace Cosecha
             return l;
         }
 
+        // Línea hongos: la parada de abajo del montacargas y todo lo del tablero de la galería.
+        public static List<string> DeLosHongos() { var l = new List<string> { Macetas.KeyNivel }; l.AddRange(Hongos.Compras); return l; }
+
         // Todo lo que se compra, menos las cuotas: lo de la chacra y, con la cueva abierta, lo de abajo.
         public static List<string> Compras(GameState s)
         {
@@ -139,7 +142,7 @@ namespace Cosecha
             for (int c = 0; c < Razas.Count; c++) { l.Add(Economy.KeyCorral(c)); l.Add(Economy.KeyPlanta(c)); }
             l.Add(Economy.KeyMayor);
             l.AddRange(Aspersores());
-            if (Cueva.Abierta(s)) l.AddRange(DeLaCueva());
+            if (Cueva.Abierta(s)) { l.AddRange(DeLaCueva()); l.AddRange(DeLosHongos()); }
             return l;
         }
 

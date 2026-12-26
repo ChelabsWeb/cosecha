@@ -156,6 +156,7 @@ namespace Cosecha
         public static bool CanBuy(GameState s, string key, out float cost, out string blocked)
         {
             if (Macetas.Es(key)) return Macetas.CanBuy(s, key, out cost, out blocked);   // el tablero de la cueva
+            if (Hongos.Es(key)) return Hongos.CanBuy(s, key, out cost, out blocked);     // línea hongos: el tablero de la galería
             blocked = null;
             int c = Corral(key, "planta");
             if (c >= 0)
@@ -216,6 +217,7 @@ namespace Cosecha
             if (!CanBuy(s, key, out float cost, out _)) return false;
             if (key == Deuda.Key) return Deuda.Pagar(s) >= 0;
             if (Macetas.Es(key)) return Macetas.TryBuy(s, key);
+            if (Hongos.Es(key)) return Hongos.TryBuy(s, key);
             s.money -= cost;
             int c = Corral(key, "planta");
             if (c >= 0) s.plantas[c]++;

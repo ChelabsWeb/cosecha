@@ -47,6 +47,11 @@ namespace Cosecha
         // y lleva, noches que le quedan, premio, cumplidos y vencidos; y las noches dormidas en la cama
         public int ranRaza, ranUltima, ranPide, ranLleva, ranNoches, ranHechos, ranFallados, noches;
         public float ranPremio;
+        // línea hongos (Hongos.cs): la canasta de la galería de hongos (cuántos de cada especie, lo que valen y cuántos
+        // raros lleva) y las cuentas de siempre: juntados, vendidos, gigantes y dorados
+        public int[] canasta = new int[Hongos.Especies];
+        public float canastaValor;
+        public int canastaRaros, hongos, hongosVendidos, hongosGig, hongosOro;
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // Por empleado, en el orden del plantel (Peones.Plantel): nivel de ritmo, zona (un bit por corral marcado; 0 = libre)
@@ -88,6 +93,7 @@ namespace Cosecha
             s.mayor = Mathf.Clamp(s.mayor, 0, Economy.Mayor.Length - 1);
             // Hasta el 12/12 el Chef Churri se compraba aparte; ahora es el primero del plantel: suma un empleado.
             if (s.tools.Remove("curri")) s.SetLv("emp", Mathf.Min(s.Lv("emp") + 1, CuadrillaMax));
+            Hongos.AlDia(s);   // línea hongos: las partidas de antes no traen canasta
             s.ritmo = Medida(s.ritmo, 0);
             s.zonaDe = Medida(s.zonaDe, 0);
             s.corralDe = Medida(s.corralDe, -1);

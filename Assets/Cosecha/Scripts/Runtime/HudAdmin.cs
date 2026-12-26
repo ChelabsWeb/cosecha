@@ -161,6 +161,7 @@ namespace Cosecha
                 adminList.Add(L("section", "La cueva"));
                 foreach (var k in Admin.DeLaCueva()) AdminClave(k);
             }
+            AdminHongos();   // línea hongos (HudHongos.cs)
         }
     }
 }

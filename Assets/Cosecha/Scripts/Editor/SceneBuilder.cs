@@ -52,7 +52,7 @@ namespace Cosecha.EditorTools
             game.casa = BuildCasa(club.transform);
             game.cueva = BuildCueva();
             game.rancho = BuildRancho(game.cueva);
-            game.hongos = BuildHongos(game.cueva);   // línea hongos (SceneBuilder.Hongos.cs)
+            game.hongos = BuildHongos(game.cueva, game);   // línea hongos (SceneBuilder.Hongos.cs)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

@@ -1832,12 +1832,13 @@ namespace Cosecha
         public void MandarCarga()
         {
             if (!cueva || Montado || Mc.Viajando || !Mc.Abajo || !McAca) return;
-            if (Carga.N <= 0) { hud?.Toast("La jaula está vacía. Tirale la cosecha con clic derecho.", 3); sfx?.Thud(); return; }
+            VolcarCanasta();   // línea hongos: la canasta se vuelca en la jaula
+            if (Carga.N <= 0) { hud?.Toast(EnHongos ? "La canasta está vacía. Juntá hongos con el clic izquierdo apretado." : "La jaula está vacía. Tirale la cosecha con clic derecho.", 3); sfx?.Thud(); return; }
             if (EnLaJaula) { hud?.Toast("Bajate de la jaula para mandarla sola.", 2.5f); sfx?.Thud(); return; }
             if (!Carga.Mandar()) return;
             cargaDesde = Mc.En;
             if (Mc.Viajar(false)) sfx?.MontacargasArranca();
-            hud?.Toast($"Arriba van {Carga.N} cogollos. La jaula vuelve sola.", 3);
+            hud?.Toast($"Arriba van {CargaTexto(Carga.N)}. La jaula vuelve sola.", 3);
         }
 
         // Parado donde apoya la jaula (adentro de su huella).
@@ -1857,10 +1858,11 @@ namespace Cosecha
             bool sola = Carga.Enviada;
             float v = Carga.Vender(out int n);
             if (v <= 0) return;
-            Earn(v); S.sold += n;
+            string que = CargaTexto(n);
+            Earn(v); S.sold += n - HongosVendidos(n);
             sfx?.Cash(2);
             if (!EnCueva) fx?.Burst(cueva.Centro + Vector3.up * 1.2f, 10, Fx.CoinColors, 3);
-            hud?.Toast($"El montacargas vendió {n} cogollos arriba: +{Economy.Money(v)}", 4);
+            hud?.Toast($"El montacargas vendió {que} arriba: +{Economy.Money(v)}", 4);
             if (sola && Mc.IrA(cargaDesde)) { }   // vuelve a bajar a buscar más, a la parada de donde salió
             S.Save();
         }
