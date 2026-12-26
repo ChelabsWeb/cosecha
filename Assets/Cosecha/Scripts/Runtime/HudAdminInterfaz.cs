@@ -16,6 +16,8 @@ namespace Cosecha
             foreach (float m in Game.AdminPlatas) { float mm = m; plata.Add(AdminBtn(Cifras.Hud(m), () => g.AdminPlataJusta(mm))); }
             AdminFila("Tanque casi lleno y lleno", $"Lo que llevás encima al {HudLogic.Pct(HudLogic.CasiLleno)} % (avisa en naranja) o al tope (rojo).", null,
                       ($"Al {HudLogic.Pct(HudLogic.CasiLleno)} %", () => g.AdminTanqueA(HudLogic.CasiLleno)), ("Al tope", () => g.AdminTanqueA(1f))).AddToClassList("item--grupo");
+            AdminFila("Todo pendiente a la vez", "Cuota vencida y encargo; con la cueva abierta, también pedido, moho y canasta llena. La columna no pasa de cinco piezas. Ojo: vuelve a deber la última cuota.", null,
+                      ("Forzar", g.AdminTodoPendiente));
         }
     }
 }

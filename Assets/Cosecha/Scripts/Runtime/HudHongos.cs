@@ -1,7 +1,7 @@
 // Línea hongos (25/12): lo que el HUD muestra de la galería de hongos.
 // - Las indicaciones del montacargas con sus paradas (E el viaje de siempre, H la otra parada, R manda la carga).
-// - La canasta: una píldora de papel en la columna de la izquierda, solo abajo. Cuántos llevás y cuántos entran, una
-//   barra, un punto de color por especie con su cuenta, lo que vale y la humedad de la galería.
+// - La canasta ya no tiene tarjeta propia: en la galería es «la carga» del HUD, con la misma forma que el tanque
+//   (HudPendientes.cs, CargaTick), y lo que vale va al lado.
 // - La sección «Hongos» del tablero y las tarjetas del panel de admin.
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -10,68 +10,6 @@ namespace Cosecha
 {
     public sealed partial class Hud
     {
-        VisualElement canBox, canFill, canChips; Label canCuenta, canValor, canHum;
-        readonly VisualElement[] canChip = new VisualElement[Hongos.Especies];
-        readonly Label[] canChipN = new Label[Hongos.Especies];
-        int canVisto = -1, canFirma = -1; float canGolpe;
-
-        void BuildHongos(VisualElement izq)
-        {
-            canBox = new VisualElement(); canBox.AddToClassList("humedad"); canBox.AddToClassList("canasta"); canBox.pickingMode = PickingMode.Ignore; izq.Add(canBox);
-            var top = new VisualElement(); top.AddToClassList("canasta-top"); top.pickingMode = PickingMode.Ignore; canBox.Add(top);
-            top.Add(L("humedad-titulo", "Canasta"));
-            canCuenta = L("canasta-cuenta", "0/60"); top.Add(canCuenta);
-            var track = new VisualElement(); track.AddToClassList("hum-track"); track.AddToClassList("canasta-track"); track.pickingMode = PickingMode.Ignore; canBox.Add(track);
-            canFill = new VisualElement(); canFill.AddToClassList("hum-fill"); canFill.AddToClassList("canasta-fill"); canFill.pickingMode = PickingMode.Ignore; track.Add(canFill);
-            canChips = new VisualElement(); canChips.AddToClassList("canasta-chips"); canChips.pickingMode = PickingMode.Ignore; canBox.Add(canChips);
-            for (int e = 0; e < Hongos.Especies; e++)
-            {
-                var chip = new VisualElement(); chip.AddToClassList("canasta-chip"); chip.pickingMode = PickingMode.Ignore; canChips.Add(chip);
-                var punto = new VisualElement(); punto.AddToClassList("canasta-punto"); punto.pickingMode = PickingMode.Ignore; punto.style.backgroundColor = Hongos.Colores[e]; chip.Add(punto);
-                canChipN[e] = L("canasta-n", "0"); chip.Add(canChipN[e]);
-                chip.style.display = DisplayStyle.None;
-                canChip[e] = chip;
-            }
-            canValor = L("canasta-valor", ""); canBox.Add(canValor);
-            canHum = L("canasta-hum", ""); canBox.Add(canHum);
-            canBox.style.display = DisplayStyle.None;
-        }
-
-        // Va después de HumedadTick: en la galería de hongos no se muestra la humedad de las macetas (acá es otra cosa).
-        void HongosHudTick(float dt)
-        {
-            if (canBox == null) return;
-            var S = g.S;
-            bool abajo = g.EnHongos && !g.EnCasa;
-            if (abajo && humBox != null) humBox.style.display = DisplayStyle.None;
-            int n = Hongos.Abierto(S) ? Hongos.EnCanasta(S) : 0;
-            bool ver = abajo || (n > 0 && g.EnCueva && !g.EnCasa);
-            canBox.style.display = ver ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!ver) { canVisto = -1; canFirma = -1; return; }
-            int cap = Hongos.Cap(S);
-            if (n > canVisto && canVisto >= 0) canGolpe = 1;
-            canGolpe = Mathf.MoveTowards(canGolpe, 0, dt * 6f);
-            canBox.style.scale = new Scale(Vector3.one * (1 + 0.05f * canGolpe));
-            canVisto = n;
-            // se vuelve a escribir solo si cambió algo: la cuenta, el tope de la canasta o el riego
-            int firma = n + cap * 1009 + Hongos.Riego(S) * 1000003 + S.canastaRaros * 7919;
-            if (firma == canFirma) return;
-            canFirma = firma;
-            canCuenta.text = $"{n}/{cap}";
-            canFill.style.width = Length.Percent(Mathf.Clamp01(n / (float)cap) * 100);
-            bool llena = n >= cap;
-            canBox.EnableInClassList("is-llena", llena);
-            for (int e = 0; e < Hongos.Especies; e++)
-            {
-                int c = S.canasta[e];
-                canChip[e].style.display = c > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-                if (c > 0) canChipN[e].text = c.ToString();
-            }
-            canChips.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            canValor.text = n == 0 ? $"{Teclas.Cosechar} apretado: juntá" : llena ? $"{Cifras.Hud(S.canastaValor)} · llena, a la jaula" : S.canastaRaros > 0 ? $"{Cifras.Hud(S.canastaValor)} · {S.canastaRaros} {(S.canastaRaros == 1 ? "raro" : "raros")}" : Cifras.Hud(S.canastaValor);
-            canHum.text = $"Humedad {Hongos.Pct(Hongos.Humedad(S))} · {Hongos.Riegos[Hongos.Riego(S)].ToLowerInvariant()}";
-        }
-
         // Una indicación con varias teclas: «[E] Subir al campo · [H] Subir a las macetas».
         void SetPromptTeclas(params string[] teclaTexto)
         {

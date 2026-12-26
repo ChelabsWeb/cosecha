@@ -29,6 +29,48 @@ namespace Cosecha
         public static int Cuantos(int cap, float parte) => cap <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(cap * parte - 0.0001f), 0, cap);
         public static int Pct(float parte) => Mathf.RoundToInt(Mathf.Clamp01(parte) * 100);
 
+        // Lo que va al lado de la carga. En la galería: cómo se junta (vacía) o lo que vale la canasta, con los raros o
+        // con a dónde llevarla si está llena. En las macetas, si traés hongos, la canasta resumida. Si no, nada.
+        public static string LadoCanasta(bool galeria, bool conCanasta, int hongos, bool llena, float valor, int raros)
+        {
+            if (galeria)
+            {
+                if (hongos <= 0) return Teclas.Cosechar + " apretado: juntá";
+                string v = Cifras.Hud(valor);
+                if (llena) return v + " · a la jaula";
+                return raros > 0 ? $"{v} · {raros} {(raros == 1 ? "raro" : "raros")}" : v;
+            }
+            return conCanasta && hongos > 0 ? $"Canasta {Economy.Num(hongos, 0)} · {Cifras.Hud(valor)}" : "";
+        }
+
+        // ───────── la cuadrilla plegada: hasta cuatro caras encimadas y «+3» por las demás ─────────
+        public const int MaxCaras = 4;
+        public static int Caras(int empleados) => Mathf.Clamp(empleados, 0, MaxCaras);
+        public static int CarasDeMas(int empleados) => Mathf.Max(0, empleados - MaxCaras);
+
+        // ───────── las marcas sobre el mundo no se enciman ─────────
+        // Dos grupos en la misma línea de la mirada caen en el mismo lugar de la pantalla: la marca que llega después
+        // sube hasta quedar arriba de las que ya están. Cada una mide ancho × alto y se apoya en su punto (x al centro).
+        public static void Desencimar(Vector2[] pos, bool[] a_la_vista, float ancho, float alto)
+        {
+            if (pos == null || a_la_vista == null) return;
+            int n = Mathf.Min(pos.Length, a_la_vista.Length);
+            for (int i = 0; i < n; i++)
+            {
+                if (!a_la_vista[i]) continue;
+                for (int vuelta = 0; vuelta < n; vuelta++)
+                {
+                    bool choca = false;
+                    for (int j = 0; j < i; j++)
+                    {
+                        if (!a_la_vista[j]) continue;
+                        if (Mathf.Abs(pos[i].x - pos[j].x) < ancho && Mathf.Abs(pos[i].y - pos[j].y) < alto) { pos[i].y = pos[j].y - alto; choca = true; }
+                    }
+                    if (!choca) break;
+                }
+            }
+        }
+
         public const int MaxTramos = 24;
 
         public readonly struct Tramo

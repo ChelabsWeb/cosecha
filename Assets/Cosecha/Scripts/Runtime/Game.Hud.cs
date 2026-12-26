@@ -21,5 +21,15 @@ namespace Cosecha
             if (quiero > S.bag) TankAdd(raza, quiero - S.bag);
             hud?.RefreshAdmin();
         }
+
+        // Todo lo pendiente a la vez (Pendientes.Forzar) y, si la galería está abierta, la canasta llena: para ver que
+        // la columna de la izquierda no pasa de cinco piezas.
+        public void AdminTodoPendiente()
+        {
+            Pendientes.Forzar(S, Random.value);
+            if (Hongos.Abierto(S)) { int e = 0; for (int i = 0; i < Hongos.Especies; i++) if (Hongos.Desbloqueada(S, i)) e = i; while (Hongos.Guardar(S, e, Hongos.Normal)) { } }
+            hud?.CuotaPulso(); hud?.EncargoPulso(); hud?.PedidoPulso();
+            S.Save(); hud?.RefreshAdmin();
+        }
     }
 }

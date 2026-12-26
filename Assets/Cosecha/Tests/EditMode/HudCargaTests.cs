@@ -1,10 +1,46 @@
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Cosecha.Tests
 {
     // La carga del HUD (tanque o canasta): avisa en naranja desde el 85 % y en rojo cuando ya no entra nada.
     public sealed class HudCargaTests
     {
+        // ───────── las marcas sobre el mundo ─────────
+        [Test]
+        public void Dos_marcas_en_el_mismo_lugar_quedan_una_arriba_de_la_otra()
+        {
+            var pos = new[] { new Vector2(900, 450), new Vector2(910, 455) }; var ve = new[] { true, true };
+            HudLogic.Desencimar(pos, ve, 250, 50);
+            Assert.AreEqual(new Vector2(900, 450), pos[0], "la primera no se mueve");
+            Assert.AreEqual(910f, pos[1].x); Assert.AreEqual(400f, pos[1].y, 0.001f);
+        }
+
+        [Test]
+        public void Tres_marcas_encimadas_hacen_una_pila()
+        {
+            var pos = new[] { new Vector2(900, 450), new Vector2(905, 452), new Vector2(895, 448) }; var ve = new[] { true, true, true };
+            HudLogic.Desencimar(pos, ve, 250, 50);
+            Assert.AreEqual(450f, pos[0].y, 0.001f); Assert.AreEqual(400f, pos[1].y, 0.001f); Assert.AreEqual(350f, pos[2].y, 0.001f);
+        }
+
+        [Test]
+        public void Las_marcas_separadas_no_se_tocan()
+        {
+            var pos = new[] { new Vector2(300, 450), new Vector2(900, 455), new Vector2(310, 300) }; var ve = new[] { true, true, true };
+            HudLogic.Desencimar(pos, ve, 250, 50);
+            Assert.AreEqual(new Vector2(300, 450), pos[0]); Assert.AreEqual(new Vector2(900, 455), pos[1]); Assert.AreEqual(new Vector2(310, 300), pos[2]);
+        }
+
+        [Test]
+        public void Una_marca_que_no_se_ve_no_empuja_a_nadie()
+        {
+            var pos = new[] { new Vector2(900, 450), new Vector2(905, 452) }; var ve = new[] { false, true };
+            HudLogic.Desencimar(pos, ve, 250, 50);
+            Assert.AreEqual(new Vector2(905, 452), pos[1]);
+            HudLogic.Desencimar(null, ve, 250, 50); HudLogic.Desencimar(pos, null, 250, 50);   // sin datos no rompe
+        }
+
         [TestCase(0, 40, HudLogic.Carga.Normal)]
         [TestCase(33, 40, HudLogic.Carga.Normal)]
         [TestCase(34, 40, HudLogic.Carga.Casi)]
@@ -38,6 +74,38 @@ namespace Cosecha.Tests
                 Assert.AreEqual(HudLogic.Carga.Casi, HudLogic.EstadoCarga(HudLogic.Cuantos(cap, HudLogic.CasiLleno), cap), "tope " + cap);
                 Assert.AreEqual(HudLogic.Carga.Llena, HudLogic.EstadoCarga(HudLogic.Cuantos(cap, 1f), cap), "tope " + cap);
             }
+        }
+
+        [Test]
+        public void Al_lado_de_la_canasta()
+        {
+            Assert.AreEqual(Teclas.Cosechar + " apretado: juntá", HudLogic.LadoCanasta(true, false, 0, false, 0, 0));
+            Assert.AreEqual("$5,97 M", HudLogic.LadoCanasta(true, false, 283, false, 5970000, 0));
+            Assert.AreEqual("$5,97 M · 1 raro", HudLogic.LadoCanasta(true, false, 283, false, 5970000, 1));
+            Assert.AreEqual("$5,97 M · 2 raros", HudLogic.LadoCanasta(true, false, 283, false, 5970000, 2));
+            Assert.AreEqual("$55 M · a la jaula", HudLogic.LadoCanasta(true, false, 1000, true, 55000000, 3));
+            Assert.AreEqual("$840", HudLogic.LadoCanasta(true, false, 12, false, 840, 0));
+        }
+
+        [Test]
+        public void Fuera_de_la_galeria_la_canasta_va_resumida_o_no_va()
+        {
+            Assert.AreEqual("", HudLogic.LadoCanasta(false, false, 0, false, 0, 0));
+            Assert.AreEqual("", HudLogic.LadoCanasta(false, false, 283, false, 5970000, 2), "en el campo no se ve");
+            Assert.AreEqual("", HudLogic.LadoCanasta(false, true, 0, false, 0, 0));
+            Assert.AreEqual("Canasta 1.000 · $55 M", HudLogic.LadoCanasta(false, true, 1000, true, 55000000, 3));
+        }
+
+        [TestCase(0, 0, 0)]
+        [TestCase(1, 1, 0)]
+        [TestCase(4, 4, 0)]
+        [TestCase(5, 4, 1)]
+        [TestCase(7, 4, 3)]
+        [TestCase(-2, 0, 0)]
+        public void Caras_de_la_cuadrilla_plegada(int empleados, int caras, int deMas)
+        {
+            Assert.AreEqual(caras, HudLogic.Caras(empleados));
+            Assert.AreEqual(deMas, HudLogic.CarasDeMas(empleados));
         }
 
         [TestCase(0.85f, 85)]

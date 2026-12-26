@@ -84,16 +84,10 @@
    píldoras de papel con su canto abajo, como las teclas (de A Short Hike: tecla + verbo y nada más).
    Lo que flota en el mundo (plata del cobro, anillos de rebrote) conserva el contorno oscuro (de Balatro). */
 .root { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); }
-.money { position: absolute; left: 28px; top: 22px; height: 64px; font-size: 38px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 32px; border-bottom-width: 6px; border-color: var(--choco-osc); padding: 0 28px; margin: 0; -unity-text-align: middle-center; transform-origin: 0% 50%; }
+.money { flex-shrink: 0; height: 64px; font-size: 38px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 32px; border-bottom-width: 6px; border-color: var(--choco-osc); padding: 0 28px; margin: 0; -unity-text-align: middle-center; transform-origin: 0% 50%; }
 .money.is-cobro { color: var(--gold); }
-.bag { position: absolute; left: 28px; top: 100px; height: 46px; flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 16px 0 20px; }
-.bag-label { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 0; padding: 0; }
 /* tanque por raza: un tramo por tanda de cogollos, en el color de su raza y en el orden en que entraron */
-.bag-track { flex-direction: row; width: 200px; height: 18px; border-radius: 9px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
-.bag-track.full { border-color: var(--falta); }
 .bag-seg { height: 100%; border-right-width: 2px; border-color: rgba(61, 38, 20, 0.35); }
-.bag-full { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--falta); margin: 0 0 0 10px; padding: 0; display: none; }
-.bag-full.on { display: flex; }
 .cross { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin-left: -32px; margin-top: -32px; }
 .float { position: absolute; font-size: 30px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--gold); -unity-text-outline-width: 3px; -unity-text-outline-color: var(--contorno-escena); text-shadow: 0 3px 0 var(--contorno-escena); -unity-text-align: middle-center; width: 200px; margin-left: -100px; }
 /* la plata que entra en la tolva: suma, crece pasando los $100 y lleva el multiplicador al lado */
@@ -131,8 +125,7 @@
 .cartel .key { margin-right: 0; }
 
 /* pegue: arriba a la izquierda, debajo del canasto; se va con el efecto */
-.hud-izq { position: absolute; left: 28px; top: 160px; flex-direction: column; align-items: flex-start; }
-.pegue { flex-direction: row; margin-bottom: 10px; align-items: center; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 4px 16px 4px 4px; }
+.pegue { flex-direction: row; flex-shrink: 0; height: 46px; margin: 0 0 0 10px; align-items: center; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 16px 0 6px; }
 .pegue .raza-ring { margin-right: 10px; }
 .pegue-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); }
 .pegue-key { flex-direction: row; align-items: center; margin-left: 14px; }
@@ -143,19 +136,9 @@
 /* la deuda y el encargo (tanda 5): arriba de la columna izquierda, debajo del tanque. Píldoras de papel como el tanque;
    la cuota con su barra en celeste (el color de los precios del mostrador) y el monto en la píldora de chocolate chica;
    el encargo con la foto de la raza, cuánto llevás y el reloj, que se pone rojo en los últimos 20 s. */
-.deuda { flex-direction: row; align-items: center; height: 46px; margin-bottom: 10px; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 6px 0 20px; transform-origin: 0% 50%; }
-.deuda.is-lista { border-color: var(--celeste-osc); }
-.deuda-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 0; padding: 0; }
-.deuda-reloj { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 12px 0 0; padding: 0; }
-.deuda-reloj.is-apuro { color: var(--falta); }
-.deuda.is-vencida { border-color: var(--falta); }
-.deuda-track { width: 120px; height: 14px; border-radius: 7px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
-.deuda-fill { height: 100%; width: 0; background-color: var(--celeste); }
-.deuda-monto { height: 34px; font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 17px; padding: 0 14px; margin: 0 0 0 12px; -unity-text-align: middle-center; }
-.deuda-monto.is-multa { background-color: var(--falta); }
 /* los primeros pasos (HudTutorial.cs): tarjeta de papel debajo de la cuota. La etiqueta de chocolate de los globos dice
    por cuál va; la tecla va dibujada como tecla; «te faltan» en el rojo de las filas del mostrador; la T de saltear, abajo. */
-.tuto { width: 384px; margin-top: 22px; margin-bottom: 12px; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 22px 20px 10px 20px; transform-origin: 0% 50%; }
+.tuto { width: 384px; margin-top: 14px; margin-bottom: 12px; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 22px 20px 10px 20px; transform-origin: 0% 50%; }
 .tuto-titulo { font-size: 26px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; white-space: normal; }
 .tuto-fila { flex-direction: row; align-items: center; margin-top: 8px; }
 .tuto-tecla { flex-shrink: 0; }
@@ -167,27 +150,13 @@
 .tuto-pie .key { min-width: 34px; height: 34px; padding: 0 8px; margin-right: 8px; }
 .tuto-pie .key-label { font-size: 20px; }
 .tuto-saltear { font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
-.encargo { flex-direction: row; align-items: center; margin-bottom: 10px; background-color: var(--papel); border-radius: 26px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 6px 18px 6px 6px; transform-origin: 0% 50%; }
-.encargo .raza-ring { margin-right: 12px; }
-.encargo-col { flex-direction: column; }
-.encargo-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
-.encargo-fila { flex-direction: row; align-items: center; margin-top: 2px; }
-.encargo-cuenta { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 8px 0 0; padding: 0; min-width: 52px; }
-.encargo-track { width: 110px; height: 12px; border-radius: 6px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
-.encargo-fill { height: 100%; width: 0; background-color: var(--leaf-soft); }
-.encargo-reloj { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 0 0 10px; padding: 0; }
-.encargo-reloj.is-apuro { color: var(--falta); }
 /* la humedad de la cueva (HudHumedad.cs) */
-.humedad { flex-direction: column; margin-bottom: 10px; background-color: var(--papel); border-radius: 22px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 8px 18px 8px 18px; }
-.humedad-titulo { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 0 2px 0; padding: 0; }
-.hum-fila { flex-direction: row; align-items: center; height: 32px; }
-.hum-num { width: 28px; height: 28px; border-radius: 14px; background-color: var(--choco); color: var(--papel); font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); -unity-text-align: middle-center; margin: 0 8px 0 0; padding: 0; }
 .hum-track { width: 110px; height: 12px; border-radius: 6px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; }
 .hum-fill { height: 100%; width: 0; background-color: var(--celeste); }
 .hum-fill.is-moho { background-color: rgb(140, 152, 116); }
 .hum-umbral { position: absolute; top: 0; bottom: 0; width: 2px; background-color: var(--choco); opacity: 0.55; }
 .hum-pct { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 0 0 10px; padding: 0; }
-.hum-fila.is-moho .hum-pct, .hum-pct.is-moho { color: var(--falta); }
+.hum-pct.is-moho { color: var(--falta); }
 .hum-linea { flex-direction: row; align-items: center; margin-top: 8px; }
 .hum-rotulo { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0 10px 0 0; padding: 0; }
 .hum-track--tablero { width: 180px; height: 14px; border-radius: 7px; }
@@ -247,8 +216,7 @@
 .ficha .foot-text { font-size: 20px; }
 
 /* power ups de los hallazgos (Hallazgos.cs): debajo del pegue, uno por línea */
-.poderes { flex-direction: column; align-items: flex-start; }
-.poder { flex-direction: row; align-items: center; background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 4px 18px 4px 4px; margin-bottom: 8px; }
+.poder { flex-direction: row; flex-shrink: 0; height: 46px; align-items: center; background-color: var(--papel); border-radius: 23px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 18px 0 6px; margin: 0 0 0 10px; }
 .poder-text { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin-left: 10px; }
 .hallazgo-pic { width: 34px; height: 34px; -unity-background-scale-mode: scale-to-fit; }
 .hallazgo-pic--copo { background-image: url("Hallazgo_copo.png"); }
@@ -593,19 +561,6 @@
 /* ───────── línea hongos (25/12): la canasta de la galería de hongos, en la columna de la izquierda (HudHongos.cs).
    Usa la píldora de papel de la humedad (.humedad, .hum-track, .hum-fill) y le suma la cuenta, los puntos de color
    por especie y dos renglones. Llena, la barra pasa al rojo de «falta». El punto del tablero es el mismo, más grande. */
-.canasta { min-width: 250px; transform-origin: 0% 50%; }
-.canasta-top { flex-direction: row; align-items: center; justify-content: space-between; }
-.canasta-cuenta { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 0 2px 14px; padding: 0; }
-.canasta-track { width: 100%; height: 14px; border-radius: 7px; margin: 2px 0 6px 0; }
-.canasta-fill { background-color: var(--pino); }
-.canasta.is-llena .canasta-fill { background-color: var(--falta); }
-.canasta.is-llena .canasta-cuenta { color: var(--falta); }
-.canasta-chips { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 2px; }
-.canasta-chip { flex-direction: row; align-items: center; margin-right: 12px; }
-.canasta-punto { width: 16px; height: 16px; border-radius: 8px; border-width: 2px; border-color: var(--choco); margin-right: 5px; }
-.canasta-n { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
-.canasta-valor { font-size: 20px; -unity-font: url("Crema/Baloo2-800-junta.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
-.canasta-hum { font-size: 20px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 0; padding: 0; }
 .hongo-punto { width: 24px; height: 24px; border-radius: 12px; border-width: 3px; border-color: var(--choco); margin-right: 10px; flex-shrink: 0; }
 
 /* ═════════ Línea hud (25/12) · cimientos de lectura (HUD_PASADA.md, tanda 1) ═════════
@@ -619,7 +574,7 @@
    - marca: un rótulo con punta sobre algo del mundo. */
 .pz-ficha { flex-direction: row; align-items: center; flex-shrink: 0; height: 44px; background-color: var(--papel); border-radius: 22px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 8px 0 18px; transform-origin: 0% 50%; }
 .pz-ficha.con-foto { padding-left: 6px; }
-.pz-ficha.sin-monto { padding-right: 18px; }
+.pz-ficha.sin-monto { padding-right: 8px; }
 .pz-ficha.es-lista { border-color: var(--celeste-osc); }
 .pz-ficha.es-aviso { background-color: var(--aviso-fondo); border-color: var(--warn); }
 .pz-ficha.es-urgente { background-color: var(--urgente-fondo); border-color: var(--falta); }
@@ -651,6 +606,40 @@
 .pz-marca.es-aviso .pz-marca-punta { background-color: var(--aviso-fondo); border-color: var(--warn); }
 .pz-marca .pz-titulo { margin-right: 8px; }
 .pz-marca .pz-dato { margin-right: 0; }
+.pz-marca.es-urgente .pz-marca-caja { background-color: var(--urgente-fondo); border-color: var(--falta); }
+.pz-marca.es-urgente .pz-marca-punta { background-color: var(--urgente-fondo); border-color: var(--falta); }
+.pz-marca.es-urgente .pz-dato { color: var(--falta); }
+.pz-carga-lleno { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--falta); margin: 0 0 0 10px; padding: 0; }
+.pz-monto.is-multa { background-color: var(--falta); }
+.pz-gota { flex-shrink: 0; width: 18px; height: 24px; margin: 0 10px 0 0; color: var(--warn); }
+.pz-ficha.es-urgente .pz-gota { color: var(--falta); }
+
+/* ═════════ La columna de la izquierda (HUD_PASADA.md, tanda 2; HudPendientes.cs) ═════════
+   Tres zonas fijas, de arriba para abajo: la plata con los estados chicos al lado; la carga (tanque o canasta) con lo
+   que vale al lado; hasta tres pendientes ordenados por apuro. La esquina de abajo a la izquierda queda libre. */
+.hud-col { position: absolute; left: 28px; top: 22px; flex-direction: column; align-items: flex-start; }
+.hud-fila { flex-direction: row; align-items: center; flex-shrink: 0; margin-bottom: 10px; }
+/* los estados van al lado de la plata y, si son muchos (pegue y dos power ups), siguen en un segundo renglón:
+   así no llegan nunca hasta la ficha de la cuadrilla, que se abre a la derecha del medio */
+.hud-estados { flex-direction: row; flex-wrap: wrap; align-items: center; align-self: flex-start; flex-shrink: 0; max-width: 780px; margin-top: 4px; }
+.hud-estados .pegue, .hud-estados .poder { margin-bottom: 6px; }
+.hud-lado { margin-left: 10px; height: 46px; border-radius: 23px; }
+.hud-pend { flex-direction: column; align-items: flex-start; flex-shrink: 0; }
+.hud-pend .pz-ficha { margin-bottom: 8px; }
+.hud-marcas { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* la cuadrilla plegada: las caras encimadas, el total por segundo y la tecla. Tab abre la lista y la ficha */
+.cuad { flex-direction: row; align-items: center; height: 52px; background-color: var(--papel); border-radius: 26px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 0 8px 0 8px; }
+.cuad-caras { flex-direction: row; align-items: center; }
+.cuad-cara { margin-left: -12px; }
+.cuad-mas { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 0 0 6px; padding: 0; }
+.cuad .emp-tasa { margin: 0 8px 0 10px; }
+.cuad .key { min-width: 34px; height: 34px; padding: 0 8px; margin-right: 0; border-radius: 8px; border-width: 2px 2px 4px 2px; }
+.cuad .key-label { font-size: 20px; }
+.equipo .equipo-head { display: none; }
+.equipo .emp { display: none; }
+.equipo.is-abierta .equipo-head { display: flex; }
+.equipo.is-abierta .emp { display: flex; }
+.equipo.is-abierta .cuad { display: none; }
 
 /* la lista de teclas de Opciones (HudOpciones.cs): sale de Teclas.cs. Nombre a la izquierda, las teclas a la derecha,
    dos columnas y una raya fina entre renglones (el patrón de Portal 2 y Psychonauts 2). */

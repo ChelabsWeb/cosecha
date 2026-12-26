@@ -13,7 +13,7 @@ namespace Cosecha
         public StyleSheet style;
         Game g;
         VisualElement root, bagTrack, cross, toasts, pauseScrim, shop, shopList, promptBox;
-        Label money, bagLabel, bagFull, shopMoney, gordoText;
+        Label money, bagFull, shopMoney, gordoText;
         readonly List<VisualElement> bagSegs = new List<VisualElement>();
         float shownMoney = -1, cobroT;                 // plata que rueda hacia la real; latido al cobrar
         const float Cobro = 0.24f;                     // t-festejo
@@ -41,26 +41,7 @@ namespace Cosecha
             if (style) r.styleSheets.Add(style);
             root = new VisualElement(); root.AddToClassList("root"); root.pickingMode = PickingMode.Ignore; r.Add(root);
 
-            money = L("money", "$0"); root.Add(money);
-            var bag = new VisualElement(); bag.AddToClassList("bag"); bag.AddToClassList("pz-carga"); root.Add(bag);
-            bagLabel = L("bag-label", "Bolso 0/10"); bag.Add(bagLabel);
-            bagTrack = new VisualElement(); bagTrack.AddToClassList("bag-track"); bag.Add(bagTrack);
-            bagFull = L("bag-full", "Lleno"); bag.Add(bagFull);
-            var izq = new VisualElement(); izq.AddToClassList("hud-izq"); izq.pickingMode = PickingMode.Ignore; root.Add(izq);   // pegue y power ups, apilados bajo el canasto
-            BuildDeuda(izq);   // HudDeuda.cs: la cuota y el encargo, arriba de la columna
-            BuildTutorial(izq);   // HudTutorial.cs: los primeros pasos, hasta que los termina o los saltea con T
-            BuildPedido(izq);  // HudRancho.cs: el pedido del pizarrón del rancho, solo en la cueva
-            BuildHumedad(izq); // HudHumedad.cs: la humedad de cada grupo de macetas, solo en la cueva
-            BuildHongos(izq);  // HudHongos.cs: la canasta de la galería de hongos
-            pegueBox = new VisualElement(); pegueBox.AddToClassList("pegue"); pegueBox.pickingMode = PickingMode.Ignore; izq.Add(pegueBox);
-            pegueText = L("pegue-text", ""); pegueBox.Add(pegueText);
-            var pk = new VisualElement(); pk.AddToClassList("pegue-key"); pk.pickingMode = PickingMode.Ignore; pegueBox.Add(pk);
-            pk.Add(Key(Teclas.Fumar)); pegueKeyText = L("pegue-key-text", "cortar"); pk.Add(pegueKeyText);
-            pegueTirar = new VisualElement(); pegueTirar.AddToClassList("pegue-key"); pegueTirar.pickingMode = PickingMode.Ignore; pegueBox.Add(pegueTirar);
-            pegueTirar.Add(Key("Clic")); pegueTirar.Add(L("pegue-key-text", "tirar"));
-            poderes = new VisualElement(); poderes.AddToClassList("poderes"); poderes.pickingMode = PickingMode.Ignore; izq.Add(poderes);
-            poderAzucar = Poder("hallazgo-pic--copo", out poderAzucarText); poderes.Add(poderAzucar);
-            poderDubai = Poder("hallazgo-pic--barra", out poderDubaiText); poderes.Add(poderDubai);
+            BuildColumna();   // HudPendientes.cs: la plata y los estados, la carga y lo pendiente
 
             cross = new VisualElement(); cross.AddToClassList("cross"); cross.pickingMode = PickingMode.Ignore;
             cross.generateVisualContent += DrawCross; root.Add(cross);
@@ -589,7 +570,7 @@ namespace Cosecha
         }
 
         // ───────── hallazgos (Hallazgos.cs) ─────────
-        VisualElement poderes, poderAzucar, poderDubai; Label poderAzucarText, poderDubaiText;
+        VisualElement poderAzucar, poderDubai; Label poderAzucarText, poderDubaiText;
 
         static VisualElement Poder(string pic, out Label text)
         {
@@ -744,6 +725,12 @@ namespace Cosecha
             ficha = new VisualElement(); ficha.AddToClassList("ficha"); equipo.Add(ficha);
             ficha.style.display = DisplayStyle.None;
             equipoCol = new VisualElement(); equipoCol.AddToClassList("equipo-col"); equipoCol.pickingMode = PickingMode.Ignore; equipo.Add(equipoCol);
+            // plegada (lo de siempre): las caras encimadas, lo que hacen entre todos por segundo y la tecla que la abre
+            cuad = new VisualElement(); cuad.AddToClassList("cuad"); cuad.pickingMode = PickingMode.Ignore; equipoCol.Add(cuad);
+            cuadCaras = new VisualElement(); cuadCaras.AddToClassList("cuad-caras"); cuadCaras.pickingMode = PickingMode.Ignore; cuad.Add(cuadCaras);
+            cuadMas = L("cuad-mas", ""); cuad.Add(cuadMas);
+            cuadTasa = L("emp-tasa", HudLogic.PorSegundo(0)); cuad.Add(cuadTasa);
+            cuad.Add(Key(Teclas.Cuadrilla));
             var head = new VisualElement(); head.AddToClassList("equipo-head"); head.pickingMode = PickingMode.Ignore; equipoCol.Add(head);
             head.Add(L("equipo-titulo", "Cuadrilla")); head.Add(Key(Teclas.Cuadrilla));
             equipo.style.display = DisplayStyle.None;
@@ -777,6 +764,10 @@ namespace Cosecha
                 c.el.RegisterCallback<ClickEvent>(_ => { if (!cuadrillaAbierta) return; elegido = k; fichaKey = null; equipoT = 0; });
                 equipoCol.Add(c.el); empChips.Add(c);
             }
+            cuadCaras.Clear();
+            for (int i = 0; i < HudLogic.Caras(n); i++) { var cara = Punto(i, 36); cara.AddToClassList(i == 0 ? "cuad-cara--primera" : "cuad-cara"); cuadCaras.Add(cara); }
+            cuadMas.text = "+" + HudLogic.CarasDeMas(n);
+            cuadMas.style.display = HudLogic.CarasDeMas(n) > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             equipo.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             fichaKey = null;
         }
@@ -799,10 +790,12 @@ namespace Cosecha
             equipoT = 0.25f;
             var S = g.S;
             elegido = Mathf.Clamp(elegido, 0, empChips.Count - 1);
+            float total = 0;
             for (int i = 0; i < empChips.Count; i++)
             {
                 var c = empChips[i]; var p = g.cuadrilla.De(i);
-                c.tasa.text = Cifras.PorSegundo(p ? p.Tasa.PorSegundo(S.time) : 0);
+                float tasa = p ? p.Tasa.PorSegundo(S.time) : 0; total += tasa;
+                c.tasa.text = Cifras.PorSegundo(tasa);
                 c.el.EnableInClassList("is-elegido", cuadrillaAbierta && i == elegido);
                 // la zona: la foto de cada corral marcado (más chicas si son varias, para que la píldora no se estire)
                 int zona = Peones.Zona(S, i);
@@ -814,8 +807,10 @@ namespace Cosecha
                     for (int k = 0; k < Razas.Count; k++) if (Peones.Marcado(S, i, k)) c.corral.Add(RazaPic(k, n > 2 ? 16 : 22, 2, 2));
                 }
             }
+            cuadTasa.text = Cifras.PorSegundo(total);
             if (cuadrillaAbierta) FichaTick();
         }
+        VisualElement cuad, cuadCaras; Label cuadMas, cuadTasa;
 
         void FichaTick()
         {
@@ -1079,21 +1074,19 @@ namespace Cosecha
         public void Tick(float dt)
         {
             if (g == null || root == null) return;
-            var S = g.S; var T = g.Tool;
+            var S = g.S;
             MoneyTick(dt);
-            int cap = Economy.Capacity(S);
-            bagLabel.text = $"{Economy.BagName(T)} {S.bag}/{cap}";
-            TankTick(cap);
+            CargaTick(dt);
             cross.MarkDirtyRepaint();
             boughtT = Mathf.Max(0, boughtT - dt);
             RingsTick();
             PegueTick();
             PoderesTick();
-            DeudaTick(dt);
+            PendientesTick(dt);
             TutorialTick(dt);
-            HumedadTick();
-            PedidoTick(dt);
-            HongosHudTick(dt);
+            SuenoTick();
+            MarcasTick();
+            AcomodarAvisos();
             EquipoTick(dt);
             TimbaTick(dt);
 
@@ -1181,23 +1174,6 @@ namespace Cosecha
 
         // El tanque por raza: un tramo por tanda seguida de la misma raza, en su color y en el orden en que entraron.
         readonly List<HudLogic.Tramo> tramos = new List<HudLogic.Tramo>();
-        void TankTick(int cap)
-        {
-            HudLogic.Tramos(g.Tank, cap, HudLogic.MaxTramos, tramos);
-            int segs = 0;
-            foreach (var t in tramos)
-            {
-                if (segs >= bagSegs.Count) { var e = new VisualElement(); e.AddToClassList("bag-seg"); e.pickingMode = PickingMode.Ignore; bagTrack.Add(e); bagSegs.Add(e); }
-                var seg = bagSegs[segs++];
-                seg.style.display = DisplayStyle.Flex;
-                seg.style.width = Length.Percent(100f * t.frac);
-                seg.style.backgroundColor = Razas.TanqueColor(t.raza);
-            }
-            for (int i = segs; i < bagSegs.Count; i++) bagSegs[i].style.display = DisplayStyle.None;
-            bool full = g.S.bag >= cap;
-            bagTrack.EnableInClassList("full", full); bagFull.EnableInClassList("on", full);
-        }
-
         // ───────── rebrote: anillos sobre las plantas que vuelven a crecer ─────────
         VisualElement rings;
         sealed class Ring { public VisualElement el, ring; public Label t; public float g; public bool moja; }

@@ -94,6 +94,11 @@ namespace Cosecha
             g.AdminHallazgo(Hallazgo.Copo); g.ComerHallazgo();
             g.AdminHallazgo(Hallazgo.Barra); g.ComerHallazgo();
             yield return Foto("pegue_y_power_ups", 4.5f);
+            // los avisos de arriba bajan si los estados llegan hasta ellos (con la plata larga y un aviso de dos renglones)
+            g.AdminPlataJusta(Game.AdminPlatas[1]);
+            g.hud.Toast("Aviso de prueba: este cartel largo no tiene que encimarse con los estados que van al lado de la plata.", 5f);
+            yield return Foto("estados_y_aviso", 1.6f);
+            g.AdminPlataJusta(12480);
             g.ToggleCuadrilla();
             yield return Foto("cuadrilla_abierta", 0.9f);
             g.ToggleCuadrilla();
@@ -162,6 +167,14 @@ namespace Cosecha
                 float t0 = Time.time;
                 while ((!g.EnCueva || g.Montado) && Time.time - t0 < 16f) yield return null;
                 yield return Foto("cueva_llegada", 1.0f);
+                // parado entre las macetas, mirando al grupo 2 (para las marcas de humedad)
+                Vector3 Grupo(int gr) { var m = Vector3.zero; int k = 0; foreach (var p in g.field.cueva) if (Macetas.Grupo(p.maceta) == gr) { m += p.root.position; k++; } return k > 0 ? m / k : c0; }
+                Vector3 g0 = Grupo(0), g1 = Grupo(1);
+                Vector3 entre = g0 + (g0 - g1).normalized * 5f; entre.y = cv.PisoEn(entre.x, entre.z) + 0.05f;
+                Mirar(entre, g1 + Vector3.up * 0.8f);
+                yield return Foto("cueva_sin_problemas", 0.8f);
+                S.humedad[1] = Humedad.Umbral * 0.93f;
+                yield return Foto("cueva_un_grupo_casi_moho", 0.8f);
                 g.AdminPedido();
                 yield return Foto("cueva_pedido", 4.5f);
                 g.AdminHumedad();
@@ -186,6 +199,11 @@ namespace Cosecha
                     g.AdminCanastaLlena();
                     yield return Foto("hongos_canasta_llena", 0.8f);
                     yield return Foto("hongos_canasta_llena_sin_aviso", 4.5f);
+                    // todo lo pendiente a la vez: la columna no pasa de cinco piezas
+                    g.AdminTodoPendiente();
+                    yield return Foto("todo_pendiente_galeria", 5.5f);
+                    Mirar(entre, g1 + Vector3.up * 0.8f);
+                    yield return Foto("todo_pendiente_macetas", 1.2f);
                 }
             }
             else Debug.LogWarning("[Cosecha] autoshot-hud: no hay cueva, se saltea");
