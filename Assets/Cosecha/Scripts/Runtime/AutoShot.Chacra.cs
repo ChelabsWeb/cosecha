@@ -327,6 +327,32 @@ namespace Cosecha
             yield return Pasada("aspiradora", 5, () => Solo("tijeras", "aspi"), 6f);
             yield return Pasada("guadana", 0, () => Solo("tijeras", "podar", Economy.Guadana, "carret"), 6f);
             yield return Pasada("podar", 1, () => Solo("tijeras", "podar", "carret"), 6f);
+
+            // corral barrido: con el ciclón, parado en el medio del corral y girando hasta no dejar una planta madura
+            Solo("tijeras", "aspi", "boq", "moto", Economy.Ciclon, "carre");
+            g.S.bag = 0; g.viewModel?.SwitchTool(g.Tool);
+            foreach (var p in g.field.plants) { p.g = 1; p.res = null; p.gold = false; p.premio = false; }
+            {
+                const int c = 3; var r = Corrales.Valla(c); int antes = g.Barridos; float t = 0;
+                g.forzarAspirar = true;
+                while (t < 6f && g.Barridos == antes)
+                {
+                    float a = t * 2.4f;
+                    ChacraMirar(g, r.center, r.center + new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * 3f, 0.5f);
+                    yield return null; t += Time.deltaTime;
+                }
+                g.forzarAspirar = false;
+                yield return new WaitForSeconds(0.3f);
+                yield return Shot("barrido_corral_barrido");
+                int premiadas = 0; foreach (var p in g.field.plants) if (p.raza == c && p.premio) premiadas++;
+                foreach (var p in g.field.plants) if (p.raza == c) p.g = 0.995f;
+                yield return new WaitForSeconds(1.5f);
+                int doradas = 0; foreach (var p in g.field.plants) if (p.raza == c && p.gold) doradas++;
+                L($"corral barrido con el ciclón: {(g.Barridos > antes ? "sí" : "no")}, en {t:0.0} s · {premiadas} plantas premiadas · al rebrotar, {doradas} doradas a la vista");
+                ChacraMirar(g, new Vector2(r.center.x, r.yMin - 1.5f), r.center, 0.6f);
+                yield return new WaitForSeconds(0.5f);
+                yield return Shot("barrido_doradas");
+            }
             System.IO.File.WriteAllText(P("barrido.txt"), sb.ToString());
             Application.Quit();
         }

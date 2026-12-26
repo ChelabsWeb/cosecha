@@ -40,6 +40,27 @@ namespace Cosecha
 
         public static bool Avisa(int plantas) => plantas >= Aviso;
 
+        // ---------- corral barrido (tanda «referencia», 25/12) ----------
+        // Dejar un corral entero sin una planta madura, de una pasada, tiene premio: cuando rebrota, algunas plantas salen
+        // doradas seguro. Es la recompensa por limpiar el campo completo en vez de picar acá y allá. PROVISORIO: el
+        // simulador no lo cuenta (son, como mucho, 2 cogollos dorados cada 64 plantas).
+        public const int MinimoLimpio = 32;       // con menos plantas que esto el corral no cuenta (un corral recién abierto tiene 16)
+        public const float ParteLimpio = 0.5f;    // de las plantas del corral, cuántas tuviste que cortar vos (el resto, la cuadrilla)
+        public const int PlantasPorDorada = 32;   // una dorada segura por cada tantas plantas del corral
+
+        // La racha de un corral dura lo que tarda en rebrotar: pasado eso, lo primero que cortaste ya volvió a crecer.
+        public static bool SigueRacha(float segundos, float rebrote) => segundos >= 0 && segundos <= rebrote;
+
+        // racha: plantas del corral que cortaste en la racha; maduras: las que quedan listas después del corte.
+        public static bool Limpio(int racha, int plantas, int maduras) =>
+            plantas >= MinimoLimpio && maduras == 0 && racha >= Mathf.CeilToInt(plantas * ParteLimpio);
+
+        public static int Doradas(int plantas) => Mathf.Max(0, plantas) / PlantasPorDorada;
+
+        // El número con el que brota una planta (Economy.Brote): la premiada cae justo arriba de la chance del
+        // multicolor, así que sale dorada; las demás, con el azar de siempre.
+        public static float Suerte(bool premio, float azar, float chanceArco) => premio ? chanceArco : azar;
+
         // El bulto de varios cogollos se ve un poco más grande que uno solo (sin pasarse: sigue siendo un cogollo).
         public const float EscalaMax = 1.7f;
         public static float Escala(int cogollos) => cogollos <= 1 ? 1f : Mathf.Min(EscalaMax, 1f + 0.22f * Mathf.Log(cogollos, 2f));
