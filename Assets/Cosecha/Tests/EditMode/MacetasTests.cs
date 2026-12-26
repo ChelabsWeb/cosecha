@@ -15,13 +15,38 @@ namespace Cosecha.Tests
         // ───────── grupos y luz ─────────
 
         [Test]
-        public void Quince_macetas_en_tres_grupos_de_cinco()
+        public void Noventa_y_seis_macetas_en_seis_grupos_de_dieciseis()
         {
-            Assert.AreEqual(15, Macetas.Total);
+            Assert.AreEqual(6, Macetas.Grupos);
+            Assert.AreEqual(16, Macetas.PorGrupo);
+            Assert.AreEqual(96, Macetas.Total);
+            Assert.GreaterOrEqual(Macetas.Total, 60, "el pedido: por lo menos sesenta");
             Assert.AreEqual(0, Macetas.Grupo(0));
-            Assert.AreEqual(0, Macetas.Grupo(4));
-            Assert.AreEqual(1, Macetas.Grupo(5));
-            Assert.AreEqual(2, Macetas.Grupo(14));
+            Assert.AreEqual(0, Macetas.Grupo(15));
+            Assert.AreEqual(1, Macetas.Grupo(16));
+            Assert.AreEqual(5, Macetas.Grupo(95));
+            Assert.AreEqual(5, Macetas.Grupo(400), "fuera de rango, el último");
+        }
+
+        [Test]
+        public void Cada_grupo_tiene_sus_precios_y_el_siguiente_sale_mas_caro()
+        {
+            var s = Rico();
+            float antes = 0;
+            for (int g = 0; g < Macetas.Grupos; g++)
+            {
+                Assert.IsTrue(Macetas.CanBuy(s, Macetas.KeyLuz(g), out float c, out _), $"grupo {g + 1}");
+                Assert.Greater(c, antes, $"grupo {g + 1}");
+                antes = c;
+                for (int l = 0; l < Macetas.LuzMax; l++) Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeyLuz(g)), $"grupo {g + 1}, nivel {l + 1}");
+            }
+            for (int g = 0; g < Macetas.Grupos; g++) Assert.AreEqual(Macetas.LuzMax, Macetas.Luz(s, g));
+        }
+
+        [Test]
+        public void La_tarjeta_de_la_lampara_dice_cuantas_macetas_prende()
+        {
+            StringAssert.Contains(Macetas.PorGrupo + " macetas", Macetas.Efecto(new GameState(), Macetas.KeyLuz(0)));
         }
 
         [Test]
@@ -104,7 +129,7 @@ namespace Cosecha.Tests
             Assert.IsFalse(Macetas.Elegir(s, 0, 4), "cerrada arriba");
             Assert.IsTrue(Macetas.Elegir(s, 0, 0));
             Assert.AreEqual(0, Macetas.Raza(s, 0));
-            Assert.IsFalse(Macetas.Elegir(s, 5, 0));
+            Assert.IsFalse(Macetas.Elegir(s, Macetas.Grupos, 0));
             Assert.IsFalse(Macetas.Elegir(s, 0, -1));
         }
 
@@ -112,8 +137,8 @@ namespace Cosecha.Tests
         public void Las_claves_del_tablero()
         {
             Assert.IsTrue(Macetas.Es("luz0"));
-            Assert.IsTrue(Macetas.Es("luz2"));
-            Assert.IsFalse(Macetas.Es("luz3"));
+            Assert.IsTrue(Macetas.Es("luz5"));
+            Assert.IsFalse(Macetas.Es("luz6"));
             Assert.IsTrue(Macetas.Es(Macetas.KeyCarga));
             Assert.IsTrue(Macetas.Es(Macetas.KeyNivel));
             Assert.IsFalse(Macetas.Es("tost"));
@@ -146,7 +171,7 @@ namespace Cosecha.Tests
         public void La_capacidad_sube_con_la_mejora()
         {
             var s = Rico();
-            Assert.AreEqual(40, Macetas.Cap(s));
+            Assert.AreEqual(80, Macetas.Cap(s));
             for (int i = 1; i < Macetas.Capacidad.Length; i++)
             {
                 Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeyCarga));
@@ -160,12 +185,12 @@ namespace Cosecha.Tests
         public void Entra_mientras_no_este_llena_aunque_el_ultimo_bulto_se_pase()
         {
             var s = Rico(); var c = new Carga();
-            Assert.IsTrue(c.Cargar(s, 30, 300));
-            Assert.IsTrue(c.Cargar(s, 25, 250), "a 30 de 40 entra el paquete entero");
-            Assert.AreEqual(55, c.N);
+            Assert.IsTrue(c.Cargar(s, 70, 700));
+            Assert.IsTrue(c.Cargar(s, 25, 250), "a 70 de 80 entra el paquete entero");
+            Assert.AreEqual(95, c.N);
             Assert.IsTrue(c.Lleno(s));
             Assert.IsFalse(c.Cargar(s, 1, 10), "llena, rebota");
-            Assert.AreEqual(550f, c.Valor, 1e-3f);
+            Assert.AreEqual(950f, c.Valor, 1e-3f);
         }
 
         [Test]

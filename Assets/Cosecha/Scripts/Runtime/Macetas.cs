@@ -1,18 +1,19 @@
 // La cueva, nivel 1 (CAPITULO2 tandas 2 y 3): macetas bajo lámparas y el montacargas como tolva.
 // Lógica pura: lo que se guarda va en GameState con Lv / SetLv.
 //
-// - Tres grupos de cinco macetas. Cada grupo tiene su lámpara (sin lámpara, sodio, LED, sol de bolsillo) y la raza
-//   que le elegiste. Sin lámpara o sin raza no crece nada.
+// - Seis grupos de dieciséis macetas (25/12, la galería grande: antes eran tres de cinco). Cada grupo tiene su
+//   lámpara (sin lámpara, sodio, LED, sol de bolsillo) y la raza que le elegiste. Sin lámpara o sin raza no crece nada.
 // - La luz acelera el rebrote y suma cogollos por planta.
 // - Abajo no hay tolva: tirás a la jaula del montacargas, la mandás arriba con R y la carga se vende al llegar.
-// - Los precios son provisorios (16/12): el sim da unos $9.900/s al final de la chacra.
+// - Los precios son provisorios (16/12): el sim da unos $9.900/s al final de la chacra. Los de los grupos 4 a 6 y
+//   la jaula más grande son del 25/12 y siguen la misma escalera, sin medir.
 using UnityEngine;
 
 namespace Cosecha
 {
     public static class Macetas
     {
-        public const int Grupos = 3, PorGrupo = 5, Total = Grupos * PorGrupo;
+        public const int Grupos = 6, PorGrupo = 16, Total = Grupos * PorGrupo;
         public const int LuzMax = 3;
 
         public static readonly string[] Luces = { "Sin lámpara", "Lámpara de sodio", "LED de cultivo", "Sol de bolsillo" };
@@ -24,9 +25,13 @@ namespace Cosecha
             new[] { 60000f, 400000f, 2000000f },
             new[] { 120000f, 700000f, 3000000f },
             new[] { 240000f, 1100000f, 4500000f },
+            new[] { 480000f, 1800000f, 7000000f },
+            new[] { 900000f, 3000000f, 11000000f },
+            new[] { 1600000f, 5000000f, 18000000f },
         };
 
-        public static readonly int[] Capacidad = { 40, 120, 300, 800 };
+        // cogollos por viaje de la jaula: el doble que con quince macetas (un grupo de dieciséis llena la primera de una)
+        public static readonly int[] Capacidad = { 80, 240, 600, 1600 };
         static readonly float[] CostoCarga = { 150000f, 600000f, 2000000f };
         public static readonly float[] CostoNivel = { 12000000f, 40000000f };   // niveles 2 y 3 de la cueva
 
@@ -135,7 +140,7 @@ namespace Cosecha
             {
                 int l = Luz(s, g);
                 if (l >= LuzMax) return $"Rebrote ×{Economy.Num(Vel[l], 1)} · +{Extra[l]} cogollos por planta";
-                if (l == 0) return "Prende las cinco macetas: rebrotan como arriba";
+                if (l == 0) return $"Prende las {PorGrupo} macetas del grupo";
                 return $"Rebrote ×{Economy.Num(Vel[l], 1)} → ×{Economy.Num(Vel[l + 1], 1)}" + (Extra[l + 1] > 0 ? $" · +{Extra[l + 1]} " + (Extra[l + 1] == 1 ? "cogollo" : "cogollos") + " por planta" : "");
             }
             if (key == KeyCarga)

@@ -567,3 +567,7 @@
 .admin .item { min-height: 118px; }
 .admin .item .btn { margin-left: 10px; }
 .admin-sub { font-size: 23px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); margin: 10px 0 0 0; padding: 0; -unity-text-align: middle-left; }
+
+/* ───────── Línea cueva (enjambre 25/12): el tablero con seis grupos, las razas de cueva, la vagoneta y las geodas ───────── */
+.item--tablero { min-height: 132px; }
+.item--tablero .chips-raza { margin-top: 8px; }

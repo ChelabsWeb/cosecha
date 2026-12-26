@@ -232,5 +232,39 @@ namespace Cosecha.Tests
             Assert.AreEqual(0f, Humedad.Nivel(vieja, 0));
             Assert.AreEqual(0, vieja.moho);
         }
+
+        // 25/12: la galería grande pasó de tres grupos a seis. Una partida de la v0.3.1 trae tres medidores.
+        [Test]
+        public void Una_partida_de_tres_grupos_carga_con_seis_medidores_y_conserva_los_suyos()
+        {
+            var vieja = GameState.FromJson("{\"money\":5,\"humedad\":[0.25,0.5,0.75],\"lvKeys\":[\"luz0\",\"luz1\",\"vent0\"],\"lvVals\":[2,1,1]}");
+            Assert.AreEqual(Macetas.Grupos, vieja.humedad.Length);
+            Assert.AreEqual(0.25f, Humedad.Nivel(vieja, 0), 1e-5f);
+            Assert.AreEqual(0.75f, Humedad.Nivel(vieja, 2), 1e-5f);
+            Assert.AreEqual(0f, Humedad.Nivel(vieja, 5));
+            Assert.AreEqual(2, Macetas.Luz(vieja, 0), "las lámparas compradas siguen");
+            Assert.AreEqual(1, Humedad.Vent(vieja, 0));
+            Assert.AreEqual(0, Macetas.Luz(vieja, 3), "los grupos nuevos arrancan apagados");
+            Humedad.Tick(vieja, 1f);
+            Assert.AreEqual(Macetas.Grupos, vieja.humedad.Length);
+        }
+
+        [Test]
+        public void Los_seis_grupos_tienen_su_ventilacion_con_precio()
+        {
+            var s = Rico();
+            float antes = 0;
+            for (int g = 0; g < Macetas.Grupos; g++)
+            {
+                Luz(s, g, 1);
+                Assert.IsTrue(Humedad.CanBuy(s, g, out float c, out _), "grupo " + (g + 1));
+                Assert.Greater(c, antes);
+                antes = c;
+                Assert.IsTrue(Humedad.TryBuy(s, g)); Assert.IsTrue(Humedad.TryBuy(s, g));
+                Assert.AreEqual(Humedad.VentMax, Humedad.Vent(s, g));
+            }
+            Assert.AreEqual(Macetas.Grupos - 1, Humedad.GrupoDe("vent" + (Macetas.Grupos - 1)));
+            Assert.AreEqual(-1, Humedad.GrupoDe("vent" + Macetas.Grupos));
+        }
     }
 }

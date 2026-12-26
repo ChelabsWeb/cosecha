@@ -67,6 +67,7 @@ namespace Cosecha
             if (cotorras) { yield return RecorrerCotorras(g); yield break; }
             if (cano) { yield return RecorrerCano(g); yield break; }
             if (deuda) { yield return RecorrerDeuda(g); yield break; }
+            if (modoCueva != null) { yield return RecorrerLineaCueva(g); yield break; }   // AutoShot.Galeria.cs
             if (cueva) { yield return RecorrerCueva(g); yield break; }
             if (macetas) { yield return RecorrerMacetas(g); yield break; }
             if (humedad) { yield return RecorrerHumedad(g); yield break; }

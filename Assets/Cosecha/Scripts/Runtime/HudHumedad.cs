@@ -73,7 +73,7 @@ namespace Cosecha
             bool max = blocked == "Al máximo", locked = blocked != null && !max;
             int v = Humedad.Vent(S, gr);
             var row = Row($"Grupo {gr + 1} · {Humedad.Vents[v]}", locked ? blocked : Humedad.Efecto(S, gr), out var tx);
-            row.AddToClassList("item--grupo");
+            row.AddToClassList("item--tablero");
             row.EnableInClassList("is-max", max); row.EnableInClassList("is-locked", locked);
             if (Macetas.Luz(S, gr) > 0)
             {
