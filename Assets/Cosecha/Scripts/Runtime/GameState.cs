@@ -60,6 +60,7 @@ namespace Cosecha
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // --- línea chacra (25/12): corrales grandes ---
         public int corralV = Economy.CorralV;                                   // con qué tamaño de corral se guardó (las de antes no lo traen: FromJson las pasa)
+        public int[] barridos = new int[6];                                     // vuelta 2: corrales barridos, por corral (tierra curtida, Barrido.cs)
         // --- fin línea chacra ---
         // Por empleado, en el orden del plantel (Peones.Plantel): nivel de ritmo, zona (un bit por corral marcado; 0 = libre)
         // y plata hecha. corralDe es de las partidas de antes del 23/12 (un solo corral, -1 = libre): se lee y pasa a zonaDe.
@@ -106,6 +107,9 @@ namespace Cosecha
                 s.cuotaT = 0; s.recargos = 0;
             }
             s.corralV = Economy.CorralV;
+            // línea chacra, vuelta 2: las partidas de antes no traen los barridos por corral (arrancan en cero)
+            if (s.barridos == null || s.barridos.Length != Razas.Count) { var b = new int[Razas.Count]; if (s.barridos != null) Array.Copy(s.barridos, b, Mathf.Min(b.Length, s.barridos.Length)); s.barridos = b; }
+            for (int c = 0; c < s.barridos.Length; c++) s.barridos[c] = Mathf.Clamp(s.barridos[c], 0, Barrido.BarridosTope);
             for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Mathf.Clamp(s.plantas[c], 0, Economy.PlantasMax);
             if (s.plantas[0] < Economy.PlantasInicio) s.plantas[0] = Economy.PlantasInicio;
             s.mayor = Mathf.Clamp(s.mayor, 0, Economy.Mayor.Length - 1);

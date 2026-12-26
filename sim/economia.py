@@ -19,7 +19,7 @@ RAZAS = [
     # precios del 25/12 (tanda 3, PROVISORIOS): los de v0.3.1 por un factor que crece con el precio (×1 hasta $25, ×2 en
     # los $100, ×3 en los miles, ×4,5 arriba), redondeado. El surco parte de lo que salían dos plantas de antes.
     ("Zorrino Default",    1.0,  15, 16.1,      0,    13),
-    ("Dame Más Gasolina",  3.0,  22, 16.1,    150,    80),
+    ("Dame Más Gasolina",  3.0,  22, 16.1,    100,    80),   # abrirlo salía 150: el jugador lento pasaba 206 s juntando (vuelta 2, 25/12)
     ("Mandarina Tóxica",   8.0,  28, 28.6,   4500,  1200),
     ("Cof Cof Frutilla",  20.0,  32, 28.6,  20000,  5000),
     ("Abuelo Sigma",      50.0,  36, 41.6,  90000, 22000),
@@ -107,10 +107,19 @@ CORTE_EF = dict(mano=1.0, tijeras=0.9, podar=0.8, guadana=0.65, aspi=0.5, boq=0.
 def plantas_por_corte(k):
     return max(1.0, CORTE_N[k] * CORTE_EF[k])
 
+# barre: de las pasadas del jugador por un corral, cuántas lo dejan limpio (Barrido.Limpio). Supuesto, sin medir con gente.
 PERFILES = dict(
-    bueno=dict(eff=1.0, justo_p=0.6, ruido=0.10),
-    lento=dict(eff=0.5, justo_p=0.3, ruido=0.35),
+    bueno=dict(eff=1.0, justo_p=0.6, ruido=0.10, barre=0.5),
+    lento=dict(eff=0.5, justo_p=0.3, ruido=0.35, barre=0.15),
 )
+
+# Tierra curtida (vuelta 2, 25/12): cada corral barrido suma; al pasar cada umbral los cogollos de ese corral valen un
+# poco más, para siempre. Los mismos números que Barrido.CurtidoUmbral y Barrido.CurtidoPaso. PROVISORIO.
+CURTIDO_UMBRAL = [4, 10, 20, 35, 55]
+CURTIDO_PASO = 0.04
+MINIMO_LIMPIO = 32          # Barrido.MinimoLimpio: con menos plantas el corral no cuenta
+def curtido_nivel(barridos):
+    return sum(1 for u in CURTIDO_UMBRAL if barridos >= u)
 
 HITOS = ['tijeras', 'manguera', 'aspi', 'bici', 'gomera', 'cano', 'cuatri', 'aspersor1', 'aspersor3', 'aspersor6', 'resorte', 'tost1', 'tost3', 'tost5', 'raza2', 'raza3', 'raza4', 'raza5', 'raza6',
          'mayor1', 'mayor2', 'mayor3', 'mayor4', 'moto', 'tolva2', 'emp1', 'emp2', 'emp4', 'emp7', 'campo']
@@ -129,6 +138,7 @@ class Estado:
         s.mayor = 0
         s.ritmo = [0] * 7
         s.aspersor = [False] * 6
+        s.barridos = [0.0] * 6     # corrales barridos, por corral (tierra curtida)
 
     def has(s, k):
         if k is None: return True
@@ -191,15 +201,21 @@ def ingreso(s, cfg, perf, detalle=False):
         tiros = cap / cfg['mayor'][s.mayor][1] if cfg['mayor_rapido'] else cap   # cada tiro lleva un paquete entero
         ciclo = Np / n * (cut * clics + mv) + 2 * dist / viaje + max(1, tiros) * un
         thr = cap / ciclo * eff
-        corrales.append(dict(i=i, val=val, plantas_s=plantas_s, thr=thr))
+        if cfg.get('curtido', True): val = val * (1 + CURTIDO_PASO * curtido_nivel(s.barridos[i]))
+        corrales.append(dict(i=i, val=val, plantas_s=plantas_s, thr=thr, plantas=p, reb=R))
 
     # jugador primero: mochila fraccional por valor por segundo de su tiempo
-    tiempo = 1.0 - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; uso = {}; resto = {}
+    tiempo = 1.0 - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; uso = {}; resto = {}; barre = {}
     for c in sorted(corrales, key=lambda c: -c['val'] * c['thr']):
         oferta = c['plantas_s'] * bpp           # cogollos/s disponibles
         t = min(tiempo, oferta / c['thr']); tiempo -= t
         v_jug += t * c['thr'] * c['val']; uso[c['i']] = t
         resto[c['i']] = c['plantas_s'] - t * c['thr'] / bpp
+        # corrales barridos por segundo: las pasadas enteras del jugador (como mucho una por rebrote), si el corral ya
+        # cuenta y si la mitad o más la corta él (Barrido.ParteLimpio)
+        suyas = t * c['thr'] / bpp
+        if c['plantas'] >= MINIMO_LIMPIO and suyas >= 0.5 * c['plantas_s']:
+            barre[c['i']] = min(1.0 / c['reb'], suyas / c['plantas']) * perf.get('barre', 0.0)
     # empleados: lo que el jugador no llega a cosechar, empezando por lo que más vale
     # (sin dorado ni corte justo)
     # Como en Cuadrilla.cs y Peones.cs (12/12): uno por nivel de Empleados, el primero es Curri.
@@ -234,7 +250,7 @@ def ingreso(s, cfg, perf, detalle=False):
     plumas = 1 + (cfg['plumas'] if 'gomera' in s.tools else 0.0)
     tot = (v_jug * dorado + v_emp) * W * plumas
     if detalle:
-        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp)
+        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp, barre=barre)
     return tot
 
 
@@ -317,11 +333,13 @@ def jugar(cfg, perf, seed=1, tmax=7200):
         if best is None or wait_campo <= max(0.0, (best[1] - money) / I):
             cs = [cc for cc, *_ in candidatos(s, cfg)]
             nada = min(wait_campo, max(0.0, (min(cs) - money) / I)) if cs else wait_campo
+            for i, b in ingreso(s, cfg, perf, True)[1]['barre'].items(): s.barridos[i] += b * wait_campo
             t += wait_campo; money += wait_campo * I; ganado += wait_campo * I
             log.append((t, 'campo', cfg['campo'], I, 0.0, nada)); curva.append((t, money, I, ganado))
             break
         _, c, k, acc = best
         wait = max(0.0, (c - money) / I)
+        for i, b in ingreso(s, cfg, perf, True)[1]['barre'].items(): s.barridos[i] += b * wait
         cmin = min(cc for cc, *_ in candidatos(s, cfg))
         nada = min(wait, max(0.0, (cmin - money) / I))   # tiempo sin nada que se pueda pagar
         t += wait; money += wait * I; ganado += wait * I
@@ -433,5 +451,6 @@ if __name__ == '__main__':
     if a.resumen: resumen(cfg)
     elif a.grafico: grafico(cfg, a.grafico)
     else:
-        log, _, _ = jugar(cfg, PERFILES[a.perfil], a.seed)
+        log, _, fin = jugar(cfg, PERFILES[a.perfil], a.seed)
         imprimir(log, a.perfil, a.seed, a.todo)
+        print('  tierra curtida al final (nivel · barridos): ' + ' · '.join(f'{RAZAS[i][0].split()[0]} {curtido_nivel(b)} ({b:.0f})' for i, b in enumerate(fin.barridos)))

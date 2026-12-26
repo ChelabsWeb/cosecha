@@ -70,7 +70,78 @@ namespace Cosecha
         {
             if (!rachas.Cierra(c, S.Plantas(c), maduras, Time.time, ventana)) return;
             Barridos++;
+            bool subio = Barrido.SumarBarrido(S, c);
             PremioBarrido(c);
+            if (subio) { hud?.Toast(Barrido.CurtidoAviso(c, Barrido.CurtidoNivel(S, c)), 6); S.Save(); }
+        }
+
+        // ---------- cuántas plantas listas tiene cada corral (dato para el contador de la línea hud) ----------
+        readonly int[] madurasCorral = new int[Razas.Count], plantasCorral = new int[Razas.Count];
+        float contadasT = -1f;
+        void ContarCorrales()
+        {
+            if (Time.unscaledTime - contadasT < 0.25f && contadasT >= 0) return;
+            contadasT = Time.unscaledTime;
+            Barrido.Contar(field ? field.plants : null, madurasCorral, plantasCorral);
+        }
+        // Plantas listas para cosechar en el corral c, y cuántas tiene en total. Se recuentan como mucho 4 veces por segundo.
+        public int MadurasEn(int c) { ContarCorrales(); return c >= 0 && c < madurasCorral.Length ? madurasCorral[c] : 0; }
+        public int PlantasEn(int c) { ContarCorrales(); return c >= 0 && c < plantasCorral.Length ? plantasCorral[c] : 0; }
+
+        // ---------- llamar a la cuadrilla (Llamado.cs) ----------
+        int llamadoCorral = -1;
+        float llamadoHasta = -1f, llamadoLibre = -1f;   // en Time.time: hasta cuándo se quedan y desde cuándo se los puede volver a llamar
+        public float LlamadoQueda => llamadoCorral >= 0 ? Mathf.Max(0, llamadoHasta - Time.time) : 0;
+        public float LlamadoEspera => Mathf.Max(0, llamadoLibre - Time.time);
+        public int LlamadoCorral => LlamadoQueda > 0 ? llamadoCorral : -1;
+
+        // La zona de un empleado: la suya, o el corral al que lo llamaste mientras dura el llamado (lo usa Cuadrilla.cs).
+        public int ZonaPeon(int i)
+        {
+            if (llamadoCorral >= 0 && Time.time >= llamadoHasta)
+            {
+                llamadoCorral = -1;
+                hud?.Toast(Llamado.Vuelven, 3);
+            }
+            return Llamado.Zona(Peones.Zona(S, i), llamadoCorral, LlamadoQueda);
+        }
+
+        // Con C: la cuadrilla viene al corral donde estás.
+        public void LlamarCuadrilla()
+        {
+            if (S == null || player == null) return;
+            var pos = player.transform.position;
+            int corral = Llamado.CorralDe(new Vector2(pos.x, pos.z), S);
+            var r = Llamado.Puede(cuadrilla ? cuadrilla.Contratados : 0, corral, LlamadoQueda, LlamadoEspera);
+            hud?.Toast(Llamado.Texto(r, r == Llamado.Res.YaEstan ? llamadoCorral : corral, LlamadoQueda, LlamadoEspera), 4);
+            if (r != Llamado.Res.Ok) return;
+            llamadoCorral = corral; llamadoHasta = Time.time + Llamado.Dura; llamadoLibre = llamadoHasta + Llamado.Espera;
+            sfx?.Pluma();   // un silbido corto: el sonido propio queda para después
+        }
+
+        // Panel de admin: los llama ya, sin esperar, al corral abierto más cercano.
+        public void AdminLlamar()
+        {
+            if (S == null || player == null) return;
+            var pos = player.transform.position; int mejor = -1; float cerca = float.MaxValue;
+            for (int c = 0; c < Razas.Count; c++)
+            {
+                if (S.Plantas(c) <= 0) continue;
+                float d = (Corrales.CentroDe(c) - new Vector2(pos.x, pos.z)).sqrMagnitude;
+                if (d < cerca) { cerca = d; mejor = c; }
+            }
+            if (mejor < 0) return;
+            llamadoCorral = mejor; llamadoHasta = Time.time + Llamado.Dura; llamadoLibre = llamadoHasta;
+            hud?.Toast(Llamado.Texto(Llamado.Res.Ok, mejor, Llamado.Dura, 0), 4);
+            hud?.RefreshAdmin();
+        }
+
+        // Panel de admin: la tierra de todos los corrales abiertos, un nivel más (o de vuelta a cero).
+        public void AdminCurtir(bool subir)
+        {
+            for (int c = 0; c < Razas.Count; c++)
+                if (S.Plantas(c) > 0) Barrido.CurtirA(S, c, subir ? Barrido.CurtidoNivel(S, c) + 1 : 0);
+            S.Save(); hud?.RefreshShop(); hud?.RefreshAdmin();
         }
 
         // El premio: plantas al azar del corral que salen doradas cuando rebroten, y el aviso.

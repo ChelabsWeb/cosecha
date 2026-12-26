@@ -116,14 +116,14 @@ namespace Cosecha
             return Mathf.Clamp(n, Surco, PlantasMax);
         }
         public static int Surcos(int plantas) => Mathf.CeilToInt(plantas / (float)Surco);
-        public static readonly float[] Desbloqueo = { 0, 150, 4500, 20000, 90000, 300000 };
+        public static readonly float[] Desbloqueo = { 0, 100, 4500, 20000, 90000, 300000 };   // el corral 2 salía 150: el jugador lento pasaba 206 s juntando (vuelta 2; el simulador da 137 s con 100). PROVISORIO
         public static readonly float[] Valor = { 1, 3, 8, 20, 50, 120 };
         public static readonly float[] RebroteBase = { 15, 22, 28, 32, 36, 40 };
 
         public const float TostPaso = 0.10f;   // Tostadero: cada nivel sube el precio de todos los pistachos
         public static float TostMult(int lv) => Mathf.Pow(1 + TostPaso, lv);
         // Las razas de cueva (Razas.PrimeraCueva en adelante) tienen su tabla en Macetas; los multiplicadores son los mismos.
-        public static float ValorCogollo(GameState s, int raza) => (Razas.EsDeCueva(raza) ? Macetas.ValorBase(raza) : Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)]) * Escalon(s).Mult * TostMult(s.Lv("tost"));
+        public static float ValorCogollo(GameState s, int raza) => (Razas.EsDeCueva(raza) ? Macetas.ValorBase(raza) : Valor[Mathf.Clamp(raza, 0, Razas.Count - 1)] * Barrido.CurtidoMult(s, raza)) * Escalon(s).Mult * TostMult(s.Lv("tost"));
         public static float Rebrote(GameState s, int raza) => (Razas.EsDeCueva(raza) ? Macetas.RebroteBase(raza) : RebroteBase[Mathf.Clamp(raza, 0, Razas.Count - 1)]) * FertMult(s.Lv("fert"));
 
         // ---------- dorados y multicolores ----------

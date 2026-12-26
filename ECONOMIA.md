@@ -217,3 +217,32 @@ Al final de la chacra el jugador bueno gana unos $37.600 por segundo (antes $9.8
 2. **La duración:** 26,7 min el bueno y 43 el lento. Para alargarla se suben los corrales 3 a 6: un 30 % más en los cuatro suma un minuto y medio.
 3. **Los dos escalones nuevos:** la guadaña ($150, entre la tijera de podar y la aspiradora) y el ciclón ($100.000, al final). Comparten modelo con las tijeras y la aspiradora.
 4. **La cueva:** multiplicar sus precios por 3,8 para que pesen lo mismo que antes, o dejarla más accesible.
+
+## 26/12/26 · Vuelta 2 de la chacra: tierra curtida, llamar a la cuadrilla y el corral 2 (todo provisorio)
+
+### Tierra curtida: el premio que queda
+Cada corral barrido (dejarlo sin una planta madura, como hasta ahora) suma uno en ese corral y se guarda en la partida. Al pasar cada umbral la tierra de ese corral queda curtida un nivel más y sus cogollos valen un poco más, para siempre.
+
+| Nivel | Barridos en ese corral | Valor de sus cogollos |
+|---|---|---|
+| 1 | 4 | +4 % |
+| 2 | 10 | +8 % |
+| 3 | 20 | +12 % |
+| 4 | 35 | +16 % |
+| 5 (tope) | 55 | +20 % |
+
+- Constantes: `Barrido.CurtidoUmbral` y `Barrido.CurtidoPaso` (las mismas en `sim/economia.py`: `CURTIDO_UMBRAL`, `CURTIDO_PASO`).
+- Se multiplica con la venta por mayor y el tostadero. Las razas de la cueva no tienen corral: no cambian.
+- El premio de siempre (plantas doradas en el rebrote) sigue igual; este se suma.
+- En el simulador el jugador bueno termina con los corrales entre el nivel 2 y el 3 y gana unos 40 segundos (25,8 min contra 26,5 sin el premio). El lento barre poco: llega al nivel 1 en casi todos y gana unos 10 segundos. Es un premio para el que barre, no un atajo.
+
+### Llamar a la cuadrilla
+Con **C**, parado en un corral abierto (o pegado a su valla), todos los empleados dejan su zona y vienen a ese corral por 45 segundos. Cuando se van hay que esperar 90 segundos para volver a llamarlos. Constantes: `Llamado.Dura`, `Llamado.Espera`, `Llamado.Cerca`. No cuesta plata. El simulador no lo cuenta: mueve dónde cosechan los empleados, no cuánto.
+
+### El corral 2 sale $100 (salía $150)
+El jugador lento pasaba 206 segundos seguidos juntando para el corral 2, el hueco más largo de los primeros diez minutos. Con $100 el hueco más largo del lento queda en 137 segundos (que ya no es el corral 2: es el mismo de después del minuto 10) y el del bueno en 69. La duración casi no cambia: bueno 25,4 a 25,8 min · lento 41,0 a 43,2 min (seeds 1 a 5, ya con la tierra curtida).
+
+### Lo que tiene que decidir el usuario
+1. El nombre «tierra curtida» y la escala del premio (+4 % por nivel, tope +20 %).
+2. Si llamar a la cuadrilla queda gratis y con tecla, o pasa a ser un objeto del mundo (una campana en la tranquera) o algo que se compra.
+3. Si el corral 2 a $100 le cierra, o prefiere bajar el hueco de otra manera.

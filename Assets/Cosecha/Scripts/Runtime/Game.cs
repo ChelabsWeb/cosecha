@@ -902,6 +902,7 @@ namespace Cosecha
                 if (BjOpen && ui.Top == UiPanel.Blackjack) BjTeclas(kb);
                 if (kb.gKey.wasPressedThisFrame && !ui.Any) FumarTecla();
                 if (kb.tKey.wasPressedThisFrame && !ui.Any && !Paused) SaltearTutorial();
+                if (kb.cKey.wasPressedThisFrame && !ui.Any && !Paused && !EnCueva) LlamarCuadrilla();   // C: la cuadrilla viene a tu corral (Game.Chacra.cs)
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && EnCueva && !Paused && NearMontacargas) MandarCarga();
                 if (kb.hKey.wasPressedThisFrame && !ui.Any && !Paused) OtraParada();   // H: la otra parada del montacargas (Game.Hongos.cs)
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && !Abajo && !Paused)
