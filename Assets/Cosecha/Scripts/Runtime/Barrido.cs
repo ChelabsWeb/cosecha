@@ -51,6 +51,10 @@ namespace Cosecha
         // La racha de un corral dura lo que tarda en rebrotar: pasado eso, lo primero que cortaste ya volvió a crecer.
         public static bool SigueRacha(float segundos, float rebrote) => segundos >= 0 && segundos <= rebrote;
 
+        // Lo que dura la racha: el rebrote de la planta más rápida del corral (regada o con aspersor rebrota antes).
+        // Con el rebrote sin regar, una planta mojada volvía a crecer dentro de la racha y se contaba dos veces.
+        public static float Ventana(float rebrote, float velocidad) => rebrote / Mathf.Max(1f, velocidad);
+
         // racha: plantas del corral que cortaste en la racha; maduras: las que quedan listas después del corte.
         public static bool Limpio(int racha, int plantas, int maduras) =>
             plantas >= MinimoLimpio && maduras == 0 && racha >= Mathf.CeilToInt(plantas * ParteLimpio);
@@ -64,5 +68,32 @@ namespace Cosecha
         // El bulto de varios cogollos se ve un poco más grande que uno solo (sin pasarse: sigue siendo un cogollo).
         public const float EscalaMax = 1.7f;
         public static float Escala(int cogollos) => cogollos <= 1 ? 1f : Mathf.Min(EscalaMax, 1f + 0.22f * Mathf.Log(cogollos, 2f));
+    }
+
+    // La cuenta de la racha de cada corral: cuántas plantas cortaste vos desde que arrancó y cuándo arrancó. Estado puro
+    // (el reloj viene de afuera): lo lleva Game.Chacra.cs y tiene tests.
+    public sealed class Rachas
+    {
+        readonly int[] n; readonly float[] desde;
+        public Rachas(int corrales) { n = new int[Mathf.Max(0, corrales)]; desde = new float[n.Length]; }
+        public int De(int c) => c >= 0 && c < n.Length ? n[c] : 0;
+
+        // Cortaste 'cortadas' plantas del corral c. Si la racha anterior ya venció, arranca una nueva.
+        public void Corte(int c, int cortadas, float ahora, float ventana)
+        {
+            if (c < 0 || c >= n.Length || cortadas <= 0) return;
+            if (n[c] == 0 || !Barrido.SigueRacha(ahora - desde[c], ventana)) { n[c] = 0; desde[c] = ahora; }
+            n[c] += cortadas;
+        }
+
+        // Después de un corte en el corral c, tuyo o de un empleado: ¿quedó barrido? Si quedó, la racha vuelve a cero.
+        public bool Cierra(int c, int plantas, int maduras, float ahora, float ventana)
+        {
+            if (De(c) == 0) return false;
+            if (!Barrido.SigueRacha(ahora - desde[c], ventana)) { n[c] = 0; return false; }
+            if (!Barrido.Limpio(n[c], plantas, maduras)) return false;
+            n[c] = 0;
+            return true;
+        }
     }
 }

@@ -98,7 +98,13 @@ namespace Cosecha
             if (s.plantas == null || s.plantas.Length != Razas.Count) { var p = new int[Razas.Count]; if (s.plantas != null) System.Array.Copy(s.plantas, p, Mathf.Min(p.Length, s.plantas.Length)); s.plantas = p; }
             // línea chacra: las partidas de antes del 25/12 (corrales de 16) no traen corralV: sus plantas pasan en proporción
             // (una todavía más vieja, sin corrales, tampoco trae "plantas": esa ya arranca con el corral 1 de ahora)
-            if (!json.Contains("\"corralV\"") && json.Contains("\"plantas\"")) for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Economy.MigrarPlantas(s.plantas[c]);
+            if (!json.Contains("\"corralV\""))
+            {
+                if (json.Contains("\"plantas\"")) for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Economy.MigrarPlantas(s.plantas[c]);
+                // la cuota en curso cambió de monto con la economía nueva (Deuda.Monto): su plazo arranca de cero, así una
+                // partida vieja no carga con la cuota a punto de vencer y un recargo calculado sobre el monto nuevo
+                s.cuotaT = 0; s.recargos = 0;
+            }
             s.corralV = Economy.CorralV;
             for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Mathf.Clamp(s.plantas[c], 0, Economy.PlantasMax);
             if (s.plantas[0] < Economy.PlantasInicio) s.plantas[0] = Economy.PlantasInicio;
