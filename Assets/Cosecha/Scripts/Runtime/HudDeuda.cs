@@ -47,7 +47,7 @@ namespace Cosecha
             if (!saldada)
             {
                 deudaText.text = Deuda.Nombre(S);
-                deudaMonto.text = Economy.Money(Deuda.Proxima(S));
+                deudaMonto.text = Cifras.Hud(Deuda.Proxima(S));
                 deudaMonto.EnableInClassList("is-multa", S.multa > 0);
                 deudaReloj.text = Deuda.Reloj(S);
                 deudaReloj.EnableInClassList("is-apuro", Deuda.ConApuro(S));

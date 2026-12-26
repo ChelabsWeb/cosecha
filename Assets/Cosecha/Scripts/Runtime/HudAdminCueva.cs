@@ -22,10 +22,10 @@ namespace Cosecha
         // Las indicaciones de abajo que son de esta línea. Verdadero si puso una.
         bool PromptLineaCueva()
         {
-            if (g.EnVagoneta) { SetPrompt("E", "Bajarte · W acelera · S frena"); return true; }
+            if (g.EnVagoneta) { SetPrompt(Teclas.Usar, "Bajarte · W acelera · S frena"); return true; }
             if (g.NearMontacargas || g.NearTablero || g.NearCama) return false;
-            if (g.NearVagoneta) { SetPrompt("E", "Subirte a la vagoneta"); return true; }
-            if (g.GeodaCerca >= 0) { SetPrompt("E", Geodas.Frase(g.GeodaFaltan)); return true; }
+            if (g.NearVagoneta) { SetPrompt(Teclas.Usar, "Subirte a la vagoneta"); return true; }
+            if (g.GeodaCerca >= 0) { SetPrompt(Teclas.Usar, Geodas.Frase(g.GeodaFaltan)); return true; }
             return false;
         }
     }

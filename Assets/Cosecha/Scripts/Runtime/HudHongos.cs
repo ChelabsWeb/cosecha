@@ -68,7 +68,7 @@ namespace Cosecha
                 if (c > 0) canChipN[e].text = c.ToString();
             }
             canChips.style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            canValor.text = n == 0 ? "Clic izq. apretado: juntá" : llena ? $"{Economy.Money(S.canastaValor)} · llena, a la jaula" : S.canastaRaros > 0 ? $"{Economy.Money(S.canastaValor)} · {S.canastaRaros} {(S.canastaRaros == 1 ? "raro" : "raros")}" : Economy.Money(S.canastaValor);
+            canValor.text = n == 0 ? $"{Teclas.Cosechar} apretado: juntá" : llena ? $"{Cifras.Hud(S.canastaValor)} · llena, a la jaula" : S.canastaRaros > 0 ? $"{Cifras.Hud(S.canastaValor)} · {S.canastaRaros} {(S.canastaRaros == 1 ? "raro" : "raros")}" : Cifras.Hud(S.canastaValor);
             canHum.text = $"Humedad {Hongos.Pct(Hongos.Humedad(S))} · {Hongos.Riegos[Hongos.Riego(S)].ToLowerInvariant()}";
         }
 
@@ -101,21 +101,21 @@ namespace Cosecha
             {
                 if (g.NearMontacargas && tres)
                 {
-                    if (!g.McAca) { SetPrompt("E", "Llamar el montacargas"); return true; }
+                    if (!g.McAca) { SetPrompt(Teclas.Usar, "Llamar el montacargas"); return true; }
                     int nivel = g.NivelJugador, otra = g.OtraParadaDestino;
                     string h = (otra > nivel ? "Bajar " : "Subir ") + NombreParada(otra);
                     int canasta = nivel == Cueva.ParadaHongos ? Hongos.EnCanasta(S) : 0, lleva = g.Carga.N + canasta;
-                    if (lleva > 0) SetPromptTeclas("E", "Subir al campo", "H", h, "R", canasta > 0 ? $"Mandar la canasta ({lleva})" : $"Mandar la carga ({lleva})");
-                    else SetPromptTeclas("E", "Subir al campo", "H", h);
+                    if (lleva > 0) SetPromptTeclas(Teclas.Usar, "Subir al campo", Teclas.Parada, h, Teclas.Otra, canasta > 0 ? $"Mandar la canasta ({lleva})" : $"Mandar la carga ({lleva})");
+                    else SetPromptTeclas(Teclas.Usar, "Subir al campo", Teclas.Parada, h);
                     return true;
                 }
                 if (g.EnHongos)
                 {
                     if (g.NearMontacargas) return false;   // sin tres paradas no se llega acá; por las dudas, la de siempre
-                    if (g.NearTableroHongos) SetPrompt("E", "Tablero de los hongos");
+                    if (g.NearTableroHongos) SetPrompt(Teclas.Usar, "Tablero de los hongos");
                     else if (Hongos.Llena(S)) SetPrompt("", "Canasta llena · volcala en la jaula");
                     else if (g.Carga.Enviada) SetPrompt("", "La jaula está arriba, vendiendo");
-                    else if (S.hongos < 40 && !g.Juntando && g.Cultivo.Maduros(S) > 0) SetPrompt("Clic izq.", "Mantené y caminá: la canasta junta lo maduro");
+                    else if (S.hongos < 40 && !g.Juntando && g.Cultivo.Maduros(S) > 0) SetPrompt(Teclas.Cosechar, "Mantené y caminá: la canasta junta lo maduro");
                     else SetPrompt("", "");
                     return true;
                 }
@@ -123,7 +123,7 @@ namespace Cosecha
             }
             if (g.NearTrampilla && tres && Cueva.Abierta(S) && !g.Mc.Viajando)
             {
-                SetPromptTeclas("E", "Bajar a las macetas", "H", "Bajar a los hongos");
+                SetPromptTeclas(Teclas.Usar, "Bajar a las macetas", Teclas.Parada, "Bajar a los hongos");
                 return true;
             }
             return false;

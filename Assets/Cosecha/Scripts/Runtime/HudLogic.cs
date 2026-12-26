@@ -14,6 +14,21 @@ namespace Cosecha
         // La clase del USS que le pone la cara a un empleado en el HUD (UI/Emp_<Modelo>.png).
         public static string ClaseRetrato(string modelo) => "emp-pic--" + (string.IsNullOrEmpty(modelo) ? "Peon" : modelo);
 
+        // ───────── la carga (tanque o canasta): normal, casi llena (desde el 85 %) o llena ─────────
+        public enum Carga { Normal, Casi, Llena }
+        public const float CasiLleno = 0.85f;   // provisorio: desde acá avisa en naranja, antes de que deje de entrar
+
+        public static Carga EstadoCarga(int llevo, int cap)
+        {
+            if (cap <= 0) return Carga.Normal;
+            if (llevo >= cap) return Carga.Llena;
+            return llevo >= Cuantos(cap, CasiLleno) ? Carga.Casi : Carga.Normal;   // con Cuantos: 40 × 0,85 en float da 34,000001
+        }
+
+        // Cuántos hacen esa parte del tope (redondeado para arriba, sin pasarse): para el admin y las capturas.
+        public static int Cuantos(int cap, float parte) => cap <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(cap * parte - 0.0001f), 0, cap);
+        public static int Pct(float parte) => Mathf.RoundToInt(Mathf.Clamp01(parte) * 100);
+
         public const int MaxTramos = 24;
 
         public readonly struct Tramo
