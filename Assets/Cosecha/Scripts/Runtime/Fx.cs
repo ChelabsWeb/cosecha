@@ -264,7 +264,7 @@ namespace Cosecha
             for (int i = 0; i < n; i++)
             {
                 ep.position = at;
-                ep.velocity = dir * Random.Range(3.8f, 5.4f) + Random.insideUnitSphere * 0.18f + Vector3.up * Random.Range(1.5f, 2.1f);   // un chorro que barre, no una lluvia
+                ep.velocity = dir * Random.Range(4.6f, 6.6f) + Random.insideUnitSphere * 0.18f + Vector3.up * Random.Range(1.9f, 2.6f);   // un chorro que barre, no una lluvia
                 ep.startColor = Agua[Random.Range(0, Agua.Length)];
                 ep.startSize = Random.Range(0.04f, 0.065f);
                 ep.startLifetime = Random.Range(0.6f, 0.85f);

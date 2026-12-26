@@ -75,7 +75,7 @@ namespace Cosecha.Tests
             {
                 var l = Cano.Lugar(c); float peor = 0;
                 for (int k = 0; k < Economy.PlantasMax; k++) peor = Mathf.Max(peor, Vector2.Distance(l, Corrales.Planta(c, k)));
-                Assert.Less(peor, Corrales.Ancho + 2.5f, $"corral {c}");   // la planta más lejos del corral
+                Assert.Less(peor, Corrales.Ancho * 1.25f, $"corral {c}");   // la planta más lejos del corral
                 Assert.Less(Vector2.Distance(l, Corrales.CentroDe(c)), Corrales.Ancho / 2 + 2f);
             }
         }

@@ -24,9 +24,9 @@ namespace Cosecha
 
     public static class Peones
     {
-        // 25/12 (corrales grandes): con 64 plantas por corral, cada empleado corta un manojo por parada (su planta y las
-        // maduras de al lado) y el canasto lleva tres paradas, como antes: así cada uno sigue cubriendo la misma parte del corral.
-        public const int Manojo = Corrales.Plantas / Economy.PlantasViejas;   // plantas por parada (4)
+        // Con los corrales grandes cada empleado corta un manojo por parada (su planta y las maduras de al lado) y el canasto
+        // lleva tres paradas. 26/12: de 4 a 8 por los corrales de 256; más no, porque alrededor hay ocho.
+        public const int Manojo = 8;                    // plantas por parada
         public const float RadioManojo = 2.1f;          // hasta dónde llega desde donde está parado (las ocho de alrededor)
         public const int Carga = 3 * Manojo;            // plantas por viaje a la tolva
         public const float Paso = 2.4f, PasoCurri = 3.2f;

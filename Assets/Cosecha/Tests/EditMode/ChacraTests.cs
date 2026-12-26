@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Cosecha.Tests
 {
-    // Línea chacra (25/12/26): corrales de 64 plantas. El dibujo por tandas y el manojo de los empleados.
+    // Línea chacra (25/12/26): corrales grandes. El dibujo por tandas y el manojo de los empleados.
     public sealed class ChacraTests
     {
         // ---------- niveles de detalle ----------
@@ -19,6 +19,21 @@ namespace Cosecha.Tests
                 if (i > 0) Assert.Greater(CampoGpu.Lejos[i], CampoGpu.Lejos[i - 1]);
             }
             Assert.AreEqual(CampoGpu.Niveles - 1, CampoGpu.Nivel(500));
+        }
+
+        // 26/12: con 1.536 plantas, las de lejos se mueven cada varios cuadros.
+        [Test]
+        public void Las_plantas_de_cerca_se_mueven_en_cada_cuadro_y_las_de_lejos_cada_tanto()
+        {
+            Assert.AreEqual(1, CampoGpu.CadaCuantos(0));
+            Assert.Greater(CampoGpu.CercaTodo, Economy.AlcCiclon.R + 2, "todo lo que se puede apuntar se mueve siempre");
+            int antes = 0;
+            foreach (float d in new[] { 1f, CampoGpu.CercaTodo + 1, CampoGpu.CercaMedio + 1 })
+            {
+                int n = CampoGpu.CadaCuantos(d);
+                Assert.Greater(n, antes); antes = n;
+            }
+            Assert.LessOrEqual(antes, 8, "a 60 cuadros por segundo, por lo menos siete veces por segundo");
         }
 
         [Test]
@@ -68,9 +83,10 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void El_canasto_lleva_tres_paradas_y_cada_empleado_cubre_la_misma_parte_del_corral()
+        public void El_canasto_lleva_tres_paradas_y_el_manojo_entra_en_lo_que_alcanza()
         {
-            Assert.AreEqual(Corrales.Plantas / 16, Peones.Manojo);
+            Assert.LessOrEqual(Peones.Manojo, 9, "su planta y las ocho de alrededor");
+            Assert.GreaterOrEqual(Peones.Manojo, 8);
             Assert.AreEqual(3 * Peones.Manojo, Peones.Carga);
             Assert.Greater(Peones.RadioManojo, Corrales.Paso * 1.42f, "llega a las de la diagonal");
             Assert.Less(Peones.RadioManojo, Corrales.Paso * 2, "no a las de dos surcos más allá");

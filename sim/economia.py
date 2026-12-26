@@ -12,21 +12,24 @@ con un poco de ruido por seed. Ver LEEME.md.
 import argparse, json, math, random, sys, copy
 
 # ---------------------------------------------------------------- parámetros propuestos
-# 25/12/26 (línea chacra): corrales de 8 × 8 = 64 plantas, que se compran de a un surco (8). Ver ECONOMIA.md, al final.
+# 26/12/26 (mapa grande): corrales de 16 × 16 = 256 plantas, que se compran de a dos surcos (32), uno cada 36 m de camino.
+# Ver ECONOMIA.md, al final. Las distancias salen de las mismas cuentas que Corrales.cs.
+LADO, CADA, ARRANQUE, MEDIO_CAMINO = 21.3, 36.0, 0.4, 2.0
+def _centro(c):
+    return ((-1 if c % 2 == 0 else 1) * (MEDIO_CAMINO + LADO / 2), ARRANQUE + LADO / 2 + c * CADA)
+def _dist(c, x, z):
+    p = _centro(c); return math.hypot(p[0] - x, p[1] - z)
+DIST_CLUB = [_dist(c, 0, -8.45) for c in range(6)]
+DIST_FONDO = [_dist(c, 3.4, ARRANQUE + LADO / 2 + 3.5 * CADA) for c in range(6)]   # el pistaccio dormido (Tolvas.Fondo)
 RAZAS = [
-    # nombre,             valor $, rebrote s, distancia a la tolva m, precio de desbloqueo, precio base del surco
-    # distancias de Corrales.DistanciaTolva con los corrales grandes (centros en x ±7,45; z 5,85 / 19,15 / 32,45)
-    # precios del 25/12 (tanda 3, PROVISORIOS): los de v0.3.1 por un factor que crece con el precio (×1 hasta $25, ×2 en
-    # los $100, ×3 en los miles, ×4,5 arriba), redondeado. El surco parte de lo que salían dos plantas de antes.
-    ("Zorrino Default",    1.0,  15, 16.1,      0,    13),
-    ("Dame Más Gasolina",  3.0,  22, 16.1,    100,    80),   # abrirlo salía 150: el jugador lento pasaba 206 s juntando (vuelta 2, 25/12)
-    ("Mandarina Tóxica",   8.0,  28, 28.6,   4500,  1200),
-    ("Cof Cof Frutilla",  20.0,  32, 28.6,  20000,  5000),
-    ("Abuelo Sigma",      50.0,  36, 41.6,  90000, 22000),
-    ("Mono con Navaja",  120.0,  40, 41.6, 300000, 70000),
+    # nombre,             valor $, rebrote s, distancia al club m, precio de desbloqueo, precio de los primeros dos surcos
+    ("Zorrino Default",    1.0,  15, DIST_CLUB[0],      0,    20),
+    ("Dame Más Gasolina",  3.0,  22, DIST_CLUB[1],    100,   130),
+    ("Mandarina Tóxica",   8.0,  28, DIST_CLUB[2],   6000,  2000),
+    ("Cof Cof Frutilla",  20.0,  32, DIST_CLUB[3],  60000, 16000),
+    ("Abuelo Sigma",      50.0,  36, DIST_CLUB[4], 400000, 100000),
+    ("Mono con Navaja",  120.0,  40, DIST_CLUB[5], 1500000, 400000),
 ]
-# distancia de cada corral a la tolva del fondo, en (0, 40,1)
-DIST_FONDO = [35.1, 35.1, 22.2, 22.2, 10.7, 10.7]
 PASO_PLANTAS = 1.3           # metros entre plantas (Corrales.Paso)
 # Peones.Plantel: desde cuántos metros de la tolva remata cada uno (inf = Curri, desde donde esté) y su paso
 ALCANCE = [math.inf, 16, 20, 12, 0, 0, 24]
@@ -34,11 +37,11 @@ PASO_MULT = [1, 1, 1, 1, 1, 1.4, 1]
 NOMBRES_EMP = ['Chef Curri', 'Lionel Pesci', 'Diego Porlán', 'Edinson Canabbani', 'Lebrote James', 'Usain Bong', 'Novak Porrovic']
 
 BASE = dict(
-    surco=8,                 # las plantas se compran de a un surco entero
-    plantas_inicio=32,       # el corral 1 arranca con medio corral
-    plantas_desbloqueo=16,   # cada corral nuevo viene con un cuarto
-    plantas_max=64,          # tope por corral (6 × 64 = 384)
-    planta_mult=1.37,        # cada surco del mismo corral sale 37 % más caro (lo que subían dos plantas de antes)
+    surco=32,                # las plantas se compran de a dos surcos enteros (Economy.Compra)
+    plantas_inicio=128,      # el corral 1 arranca con la mitad
+    plantas_desbloqueo=64,   # cada corral nuevo viene con un cuarto
+    plantas_max=256,         # tope por corral (6 × 256 = 1.536)
+    planta_mult=1.37,        # cada par de surcos del mismo corral sale 37 % más caro
     # venta por mayor: (nombre, tamaño, multiplicador de precio, costo)
     mayor=[("Cogollo", 1, 1.0, 0), ("Bolsita", 5, 1.2, 300), ("Paquete", 25, 1.5, 7500),
            ("Ladrillo", 100, 2.0, 75000), ("Fardo", 500, 3.0, 450000)],
@@ -47,8 +50,8 @@ BASE = dict(
     justo_aspi=True,         # propuesta: el corte justo también vale con la aspiradora
     dorado_p=0.025, dorado_x=8.0,
     emp_periodo=3.0, dron_periodo=1.5,
-    peon_carga=12, peon_vel=2.4, peon_paso_planta=0.8,  # Peones.cs: plantas por viaje, m/s, caminata entre paradas
-    peon_manojo=3.0,                                    # plantas por parada: el manojo es de 4, pero no siempre hay 3 maduras al lado
+    peon_carga=24, peon_vel=2.4, peon_paso_planta=0.8,  # Peones.cs: plantas por viaje, m/s, caminata entre paradas
+    peon_manojo=6.0,                                    # plantas por parada: el manojo es de 8, pero no siempre están todas maduras
     curri_tiro=0.62,                                    # lo que tarda Curri en tirar
     tost_paso=0.10,
     tolva2=7500,             # arreglo de la tolva del fondo (fijado el 14/12; probado de 1.500 a 9.000)
@@ -63,7 +66,7 @@ BASE = dict(
     bici_vel=1.7, cuatri_vel=2.5, cuatri_tanque=1.5,
     cotorras_desde=2,        # bajan cuando abre el corral 3 (Mandarina)
     cotorras_pierde=0.15, gomera_pierde=0.02, plumas=0.015,
-    cano_dist=8.0,           # con el caño de vacío descargás en la boca del corral (del centro a la tranquera)
+    cano_dist=13.0,          # con el caño de vacío descargás en la boca del corral (del centro a la tranquera)
     tanque_base=160, tanque_paso=40,   # Economy.Capacity con la aspiradora (antes 40 + 10 por nivel)
     canasto=(60, 150),       # tijeras: canasto y carretilla (antes 30 y 60)
 )
@@ -102,7 +105,7 @@ def es_cosa(k):
 # podar 3,2 plantas/s, guadaña 4,7, aspiradora 3,7, boquilla 5,3, turbina 10,4, ciclón 18. Eso es entre 0,5 y 0,85 de
 # lo que da este modelo con las fracciones de abajo en 0,6; un jugador que barre girando saca más que el bot. Las
 # fracciones quedan en un punto intermedio. Supuestos: falta medir con gente.
-CORTE_N = dict(mano=1, tijeras=2, podar=4, guadana=8, aspi=6, boq=12, moto=24, ciclon=40)
+CORTE_N = dict(mano=1, tijeras=2, podar=4, guadana=8, aspi=8, boq=16, moto=32, ciclon=64)
 CORTE_EF = dict(mano=1.0, tijeras=0.9, podar=0.8, guadana=0.65, aspi=0.5, boq=0.5, moto=0.55, ciclon=0.6)
 def plantas_por_corte(k):
     return max(1.0, CORTE_N[k] * CORTE_EF[k])
@@ -117,7 +120,7 @@ PERFILES = dict(
 # poco más, para siempre. Los mismos números que Barrido.CurtidoUmbral y Barrido.CurtidoPaso. PROVISORIO.
 CURTIDO_UMBRAL = [4, 10, 20, 35, 55]
 CURTIDO_PASO = 0.04
-MINIMO_LIMPIO = 32          # Barrido.MinimoLimpio: con menos plantas el corral no cuenta
+MINIMO_LIMPIO = 64          # Barrido.MinimoLimpio: con menos plantas el corral no cuenta
 def curtido_nivel(barridos):
     return sum(1 for u in CURTIDO_UMBRAL if barridos >= u)
 

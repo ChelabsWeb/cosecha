@@ -1,5 +1,5 @@
-// Cosecha · el campo dibujado con instancing de GPU (línea chacra, 25/12/26: corrales de 64 plantas).
-// Con 384 plantas y unos 1.600 cogollos, un MeshRenderer por pieza eran miles de llamadas de dibujo por cuadro (y otras
+// Cosecha · el campo dibujado con instancing de GPU (línea chacra, 25/12/26; desde el 26/12, corrales de 256 plantas).
+// Con 1.536 plantas y miles de cogollos, un MeshRenderer por pieza eran miles de llamadas de dibujo por cuadro (y otras
 // tantas en cada pasada de sombras). Acá las plantas de los corrales y sus cogollos comunes se dibujan por tandas:
 // una llamada por malla, material y nivel de detalle. Los objetos siguen existiendo (el juego usa sus posiciones);
 // lo único que cambia es quién los dibuja.
@@ -18,7 +18,7 @@ namespace Cosecha
     {
         // ---------- números (puros, con tests) ----------
         // Hasta dónde llega cada nivel de detalle, en metros desde la cámara: 0 = la malla entera, cada nivel la mitad.
-        public static readonly float[] Lejos = { 10f, 22f };   // de lejos no baja de un cuarto de los triángulos: más simple, desde arriba (Tab) el corral se veía pelado
+        public static readonly float[] Lejos = { 10f, 22f, 55f };   // hasta los 55 m no baja de un cuarto de los triángulos: más simple se veía pelado
         public static int Niveles => Lejos.Length + 1;
         public const float SombraHasta = 18f;      // las plantas a menos de esto tiran sombra
         public const int SombraBaja = 2;           // cuántos niveles más simple es la malla de la sombra
@@ -34,6 +34,11 @@ namespace Cosecha
             for (int i = 0; i < Lejos.Length; i++) if (distancia < Lejos[i]) return i;
             return Lejos.Length;
         }
+
+        // Cada cuántos cuadros se mueve una planta (la brisa y el tamaño de los cogollos) según a qué distancia está del
+        // jugador: con 1.536 plantas, moverlas todas en cada cuadro se comía el procesador. Crecer, crecen siempre.
+        public const float CercaTodo = 16f, CercaMedio = 40f;
+        public static int CadaCuantos(float distancia) => distancia < CercaTodo ? 1 : distancia < CercaMedio ? 2 : 8;
 
         // El nivel que se le pide a una malla que tiene 'lods' niveles (0 o 1 = no tiene).
         public static int NivelDe(int nivel, int lods) => Mathf.Clamp(nivel, 0, Mathf.Max(1, lods) - 1);

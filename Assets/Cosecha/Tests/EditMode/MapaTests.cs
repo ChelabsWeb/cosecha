@@ -65,16 +65,16 @@ namespace Cosecha.Tests
                 float d = Corrales.CentroDe(c).y - Corrales.CentroDe(c - 1).y;
                 Assert.That(d, Is.InRange(30f, 40f), $"del corral {c} al {c + 1}");
             }
-            // el primero queda donde estaba: el tutorial y los primeros minutos no cambian
-            Assert.AreEqual(-7.45f, Corrales.CentroDe(0).x, 1e-3f); Assert.AreEqual(5.85f, Corrales.CentroDe(0).y, 1e-3f);
+            // la esquina del primero que da al club y al camino queda donde estaba: creció hacia afuera y hacia el norte
+            Assert.AreEqual(-2f, Corrales.Valla(0).xMax, 1e-3f); Assert.AreEqual(0.4f, Corrales.Valla(0).yMin, 1e-3f);
         }
 
         [Test]
         public void La_segunda_boca_esta_a_mano_de_los_corrales_que_se_abren_cuando_la_compras()
         {
             var f = Tolvas.Fondo;
-            Assert.Less(Vector2.Distance(f, Corrales.CentroDe(3)), 22f);
-            Assert.Less(Vector2.Distance(f, Corrales.CentroDe(4)), 22f);
+            Assert.Less(Vector2.Distance(f, Corrales.Tranquera(3)), Corrales.Cada / 2 + 2);
+            Assert.Less(Vector2.Distance(f, Corrales.Tranquera(4)), Corrales.Cada / 2 + 2);
             Assert.Greater(Mathf.Abs(f.x), Corrales.MedioCamino + 0.8f, "al costado: por el camino pasa el cuatri");
             Assert.AreEqual(1f, GroundShape.PathRaw(f.x, f.y), 1e-3f, "sobre un claro de tierra pegado al camino");
             for (float x = 0; x < f.x; x += 0.2f) Assert.Greater(GroundShape.PathRaw(x, f.y), 0.5f, "se llega sin pisar pasto");

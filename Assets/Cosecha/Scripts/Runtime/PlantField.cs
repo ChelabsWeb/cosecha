@@ -1,4 +1,4 @@
-// Campo de plantas: 6 corrales de 64 plantas (ver Corrales). Solo se ven y se cosechan las compradas.
+// Campo de plantas: 6 corrales de 256 plantas (ver Corrales). Solo se ven y se cosechan las compradas.
 // Cada planta: modelo sin cogollos + cogollos instanciados en sus BudSlot_N.
 // Las de los corrales se dibujan por tandas con instancing de GPU (CampoGpu.cs); las de la cueva, con sus MeshRenderer.
 using System.Collections.Generic;
@@ -21,7 +21,7 @@ namespace Cosecha
         public float moja;                // segundos que le quedan mojada (Riego): rebrota al doble
         public Transform charco;          // la tierra mojada al pie (se arma en tiempo de juego)
         public int raza;                  // índice en Razas (= su corral)
-        public int k;                     // orden dentro del corral (0..63): se compran de a un surco, en ese orden
+        public int k;                     // orden dentro del corral (0..255): se compran de a dos surcos, en ese orden
         public int gpu = -1;              // su lugar en CampoGpu (-1 = la dibujan sus MeshRenderer)
         public bool premio;               // sale dorada seguro la próxima vez que madure (Barrido: corral barrido)
         public int maceta = -1;           // en la cueva: su maceta (0..14, Macetas.cs); -1 = en un corral de arriba
@@ -41,7 +41,7 @@ namespace Cosecha
         public Material[] budMaterialsRaza;
         public int seed = 5;
 
-        public readonly List<Plant> all = new List<Plant>();      // las 384
+        public readonly List<Plant> all = new List<Plant>();      // las 1.536
         public readonly List<Plant> plants = new List<Plant>();   // las compradas: las únicas que crecen y se cosechan
         public readonly List<Plant> cueva = new List<Plant>();    // las 15 de las macetas de abajo
         public readonly List<Plant> cuevaActivas = new List<Plant>();   // las que tienen lámpara y raza
@@ -66,6 +66,7 @@ namespace Cosecha
                 if (!c.name.StartsWith("Planta_")) continue;      // las macetas de la cueva también cuelgan de acá
                 if (Application.isPlaying) Destroy(c); else DestroyImmediate(c);
             }
+            var reloj = System.Diagnostics.Stopwatch.StartNew();
             plants.Clear(); all.Clear();
             var rnd = new System.Random(seed);
             float R() => (float)rnd.NextDouble();
@@ -114,6 +115,7 @@ namespace Cosecha
                     all.Add(p); plants.Add(p);
                 }
             ArmarGpu();
+            Debug.Log($"[Cosecha] Campo: {all.Count} plantas en {reloj.ElapsedMilliseconds} ms");
         }
 
         // ---------- dibujo por tandas (CampoGpu.cs) ----------
@@ -222,7 +224,7 @@ namespace Cosecha
             return null;
         }
 
-        // Las plantas de los corrales se arman al arrancar (25/12): con 384 en la escena, el archivo pesaba 49 MB.
+        // Las plantas de los corrales se arman al arrancar (25/12): con las 384 de entonces en la escena, el archivo pesaba 49 MB.
         // Si la escena las trae puestas (una armada a mano en el editor), se usan esas.
         void Awake()
         {
@@ -269,6 +271,12 @@ namespace Cosecha
                 int y = Crecer(p, dt, S, y0, out _);
                 CharcoTick(p, dt);
                 p.pop = Mathf.Max(0, p.pop - dt); p.tug = Mathf.Max(0, p.tug - dt * 2.5f);
+                if (p.gpu >= 0)
+                {
+                    float lx = playerPos.x - p.x, lz = playerPos.z - p.z;
+                    int cada = CampoGpu.CadaCuantos(Mathf.Sqrt(lx * lx + lz * lz));
+                    if (cada > 1 && (Time.frameCount + i) % cada != 0) continue;
+                }
 
                 // balanceo: brisa + tirón hacia quien cosecha + se corre cuando pasás
                 float tx = 0.03f * Mathf.Sin(t * 1.1f + p.x * 0.35f + p.z * 0.2f), tz = 0.03f * Mathf.Cos(t * 0.9f + p.x * 0.2f - p.z * 0.3f);

@@ -1076,6 +1076,8 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 
 **G1 en código (26/12, 18 h; 1241 tests en verde, FALTA mirarlo y medirlo):** la zona de juego es una franja de 34 m a cada lado del camino (`GroundShape.Eje` y `Radio`, `Mapa.cs`), el camino va de z = -8 a 222 con un claro al final, y hay una parcela cada 36 m, alternadas. El pistaccio dormido pasó al costado del camino, entre el cuarto corral y el quinto. La torreta se muda al corral que atacan. Para G5: los empleados descargan solo en los dos pistaccios y ahora caminan hasta 50 m por viaje.
 
+**Tamaño aprobado (26/12):** el mapa de 230 m queda («me cierra el tamaño»), con corrales más grandes: 16 × 16 plantas, 21,3 m de lado (números en `ECONOMIA.md`, al final). Medido a 1920×1080 con las 1.536 plantas: 41,0 cuadros por segundo de promedio y 37,3 en el peor lugar (el fondo); con los corrales de 8 × 8 daba 51,5 y 46,7. Lo más caro: sombras 7,0 ms, campo 4,7, vegetación 4,3, vallas 3,2.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

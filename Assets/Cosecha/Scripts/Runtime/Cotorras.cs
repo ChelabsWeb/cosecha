@@ -14,7 +14,7 @@ namespace Cosecha
     public static class Cotorras
     {
         public const int DesdeCorral = 2;          // bajan cuando abrís Mandarina
-        public const int Bandada = 12;             // 25/12 (línea chacra): eran 5 para corrales de 16 plantas; con 64, una bandada de 5 no se notaba. PROVISORIO
+        public const int Bandada = 24;             // 5 con corrales de 16 plantas, 12 con 64, 24 con 256: menos no se notan. PROVISORIO
         public const float PrimeraEspera = 25f;    // la primera llega al rato de abrir Mandarina
         public const float EsperaMin = 70f, EsperaMax = 110f;
         public const float Castigo = 35f;          // después de una pedrada tardan más en volver

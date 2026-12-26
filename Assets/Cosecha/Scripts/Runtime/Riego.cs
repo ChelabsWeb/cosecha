@@ -22,6 +22,15 @@ namespace Cosecha
         public const float CostoAspersorBase = 300, CostoAspersorMult = 3f;
         public const float RebroteAspersor = 0.75f;  // con aspersor, el rebrote del corral pasa a ×0,75
 
+        // Con 21 m de lado, uno solo en el medio no llegaba a los bordes: van cuatro, uno en el medio de cada cuarto del
+        // corral, siempre entre surcos y entre plantas (26/12).
+        public const int AspersoresPorCorral = 4;
+        public static Vector2 LugarAspersor(int corral, int i)
+        {
+            float q = Mathf.Max(1, Mathf.Round(Corrales.PorFila / 4f)) * Corrales.Paso;
+            return Corrales.CentroDe(corral) + new Vector2(i % 2 == 0 ? -q : q, i < 2 ? -q : q);
+        }
+
         // Dónde está la canilla: en un poste al lado del corral 1, del lado del camino y del club.
         public static readonly Vector2 Canilla = new Vector2(-(Corrales.MedioCamino + 0.6f), Corrales.Arranque - 1.3f);
 

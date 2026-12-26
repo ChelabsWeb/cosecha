@@ -322,7 +322,7 @@ Shader "Cosecha/Toon"
                 V o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
-                posWS = CosechaDisplace(v.positionOS.xyz, posWS, v.uv, v.color, false);
+                posWS = CosechaDisplace(v.positionOS.xyz, posWS, v.uv, v.color, true);
                 o.positionCS = TransformWorldToHClip(posWS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 return o;
@@ -363,7 +363,7 @@ Shader "Cosecha/Toon"
                 V o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 posWS = TransformObjectToWorld(v.positionOS.xyz);
-                posWS = CosechaDisplace(v.positionOS.xyz, posWS, v.uv, v.color, false);
+                posWS = CosechaDisplace(v.positionOS.xyz, posWS, v.uv, v.color, true);
                 o.positionCS = TransformWorldToHClip(posWS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);

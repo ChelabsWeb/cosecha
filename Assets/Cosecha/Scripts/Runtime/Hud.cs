@@ -565,7 +565,7 @@ namespace Cosecha
             var S = g.S; var k = Economy.OfertaCartel(S, c); int n = S.Plantas(c);
             float cost = 0; bool falta = false;
             if (k != null) { Economy.CanBuy(S, k, out cost, out _); falta = S.money < cost; }
-            string sub = k != null ? (n > 0 ? $"Surco nuevo · {Economy.Surcos(n) + 1} de {Corrales.Filas} · {Economy.Surco} plantas" : "Abrir el corral")
+            string sub = k != null ? (n > 0 ? $"Dos surcos más ({Economy.Compra} plantas) · hay {Economy.Surcos(n)} de {Corrales.Filas}" : "Abrir el corral")
                        : n >= Economy.PlantasMax ? $"Corral lleno · {n} plantas"
                        : c > 0 ? $"Se abre después de {Razas.Nombres[c - 1]}" : "";
             string need = falta ? "Te faltan " + Economy.Money(cost - S.money) : "";

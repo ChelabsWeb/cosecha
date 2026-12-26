@@ -1578,7 +1578,7 @@ namespace Cosecha
         void RiegoTick(float dt, bool apreta, Vector3 camPos, Vector3 fwd, Transform cam)
         {
             regando = apreta;
-            riego?.Tick(dt, fx);
+            riego?.Tick(dt, fx, player.transform.position);
             sfx?.SetAgua(regando);
             if (!regando) return;
             var tip = viewModel ? viewModel.MangueraTip : null;

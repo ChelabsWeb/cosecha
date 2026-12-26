@@ -144,16 +144,12 @@ namespace Cosecha.EditorTools
         }
 
         // ------------------------------------------------------------------ terreno
-        static List<float> Axis(float min, float max, float coarse, float fineMin, float fineMax, float fine)
-        {
-            var l = new List<float>(); float v = min;
-            while (v < max) { l.Add(v); v += (v >= fineMin && v < fineMax) ? fine : coarse; }
-            l.Add(max); return l;
-        }
-
         static GameObject BuildGround()
         {
-            var xs = Axis(-110, 110, 1.6f, -16, 16, 0.25f);
+            // a lo ancho: fina en el camino y el club, media hasta el borde de los corrales y gruesa afuera
+            var xs = new List<float>(); float bx = Corrales.MedioCamino + Corrales.Ancho + 1.5f;
+            for (float x = -110; x < 110;) { xs.Add(x); float ax = Mathf.Abs(x + 0.01f); x += ax < 9 ? 0.25f : ax < bx ? 0.35f : 1.6f; }
+            xs.Add(110);
             // a lo largo: fina en el club y en cada corral (los camellones), pareja en el camino y gruesa en las sierras
             var zs = new List<float>();
             for (float z = -110; z < GroundShape.Norte.y + 114.5f;)
@@ -785,21 +781,28 @@ namespace Cosecha.EditorTools
             else Debug.LogWarning("[Cosecha] Falta Canilla.fbx");
 
             int n = Razas.Count;
-            vista.aspersores = new Transform[n]; vista.cabezas = new Transform[n]; vista.bocas = new Transform[n]; vista.escala = AspersorEscala;
+            const int PC = Riego.AspersoresPorCorral;
+            vista.aspersores = new Transform[n]; vista.cabezas = new Transform[n * PC]; vista.bocas = new Transform[n * PC]; vista.escala = 1;
             var ap = Prefab(Models + "Aspersor.fbx", "M_Pot");
             for (int i = 0; ap && i < n; i++)
             {
                 var cc = Corrales.CentroDe(i);
-                var a = (GameObject)PrefabUtility.InstantiatePrefab(ap, root);
-                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-                a.name = "Aspersor" + i;
-                a.transform.SetPositionAndRotation(new Vector3(cc.x, GroundShape.Height(cc.x, cc.y), cc.y), Quaternion.Euler(0, 35f + 90f * i, 0));
-                a.transform.localScale = Vector3.one * AspersorEscala;
-                var cab = PlantField.FindDeep(a.transform, "Cabeza"); var boca = PlantField.FindDeep(a.transform, "Boca");
-                if (cab && boca) boca.SetParent(cab, true);
-                foreach (var r in a.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
-                vista.aspersores[i] = a.transform; vista.cabezas[i] = cab; vista.bocas[i] = boca;
-                a.SetActive(false);
+                var grupo = new GameObject("Aspersor" + i); grupo.transform.SetParent(root, false);
+                grupo.transform.position = new Vector3(cc.x, GroundShape.Height(cc.x, cc.y), cc.y);
+                for (int k = 0; k < PC; k++)
+                {
+                    var a = (GameObject)PrefabUtility.InstantiatePrefab(ap, grupo.transform);
+                    PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    var q = Riego.LugarAspersor(i, k);
+                    a.transform.SetPositionAndRotation(new Vector3(q.x, GroundShape.Height(q.x, q.y), q.y), Quaternion.Euler(0, 35f + 90f * (i + k), 0));
+                    a.transform.localScale = Vector3.one * AspersorEscala;
+                    var cab = PlantField.FindDeep(a.transform, "Cabeza"); var boca = PlantField.FindDeep(a.transform, "Boca");
+                    if (cab && boca) boca.SetParent(cab, true);
+                    foreach (var r in a.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+                    vista.cabezas[i * PC + k] = cab; vista.bocas[i * PC + k] = boca;
+                }
+                vista.aspersores[i] = grupo.transform;
+                grupo.SetActive(false);
             }
             Debug.Log($"[Cosecha] Canilla en {can.position}");
             return vista;

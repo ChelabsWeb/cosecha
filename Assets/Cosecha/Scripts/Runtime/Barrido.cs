@@ -1,5 +1,5 @@
 // Cosecha · cosechar de a muchas (línea chacra, 25/12/26, tanda 2). Funciones puras: las usa Game y tienen tests.
-// Con los corrales de 64 plantas, los escalones de arriba cortan de a decenas. Para que eso no sean cientos de
+// Con los corrales grandes, los escalones de arriba cortan de a decenas. Para que eso no sean cientos de
 // cogollos sueltos por corte, cuando el corte es grande cada planta larga menos objetos y cada uno lleva varios
 // cogollos (en el tanque entran todos: no se pierde nada).
 using UnityEngine;
@@ -44,7 +44,7 @@ namespace Cosecha
         // Dejar un corral entero sin una planta madura, de una pasada, tiene premio: cuando rebrota, algunas plantas salen
         // doradas seguro. Es la recompensa por limpiar el campo completo en vez de picar acá y allá. PROVISORIO: el
         // simulador no lo cuenta (son, como mucho, 2 cogollos dorados cada 64 plantas).
-        public const int MinimoLimpio = 32;       // con menos plantas que esto el corral no cuenta (un corral recién abierto tiene 16)
+        public const int MinimoLimpio = 64;       // con menos plantas que esto el corral no cuenta (un corral recién abierto tiene justo 64)
         public const float ParteLimpio = 0.5f;    // de las plantas del corral, cuántas tuviste que cortar vos (el resto, la cuadrilla)
         public const int PlantasPorDorada = 32;   // una dorada segura por cada tantas plantas del corral
 

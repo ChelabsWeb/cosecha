@@ -30,14 +30,15 @@ namespace Cosecha.Tests
             }
         }
 
-        // 25/12: corrales grandes. Por lo menos 8 × 8, surcos enteros a lo ancho y unas 400 plantas con los seis abiertos.
+        // 26/12, con el mapa de 230 m: «los corrales tienen que ser más grandes entonces». Más de 20 m de lado.
         [Test]
-        public void Cada_corral_tiene_por_lo_menos_64_plantas_en_surcos_enteros()
+        public void Cada_corral_mide_mas_de_20_metros_y_tiene_256_plantas_en_surcos_enteros()
         {
-            Assert.GreaterOrEqual(Corrales.PorFila, 8);
-            Assert.GreaterOrEqual(Corrales.Filas, 8);
+            Assert.GreaterOrEqual(Corrales.Ancho, 20f);
+            Assert.GreaterOrEqual(Corrales.Largo, 20f);
+            Assert.AreEqual(256, Corrales.Plantas);
+            Assert.Greater(Corrales.Cada - Corrales.Largo, 12f, "entre una parcela y la otra se sigue viendo campo");
             Assert.AreEqual(Corrales.PorFila * Corrales.Filas, Corrales.Plantas);
-            Assert.GreaterOrEqual(Corrales.Plantas * Razas.Count, 380);
             for (int c = 0; c < Razas.Count; c++)
                 for (int f = 0; f < Corrales.Filas; f++)
                 {

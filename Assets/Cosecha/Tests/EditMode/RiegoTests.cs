@@ -6,6 +6,26 @@ namespace Cosecha.Tests
     // 15/12: la manguera y los aspersores (PROGRESION.md, tanda 1).
     public sealed class RiegoTests
     {
+        // 26/12: un corral de 21 m no se riega con uno solo en el medio.
+        [Test]
+        public void Los_aspersores_cubren_el_corral_y_no_pisan_ninguna_planta()
+        {
+            for (int c = 0; c < Razas.Count; c++)
+                for (int i = 0; i < Riego.AspersoresPorCorral; i++)
+                {
+                    var a = Riego.LugarAspersor(c, i);
+                    Assert.AreEqual(c, Corrales.En(a), "adentro de su corral");
+                    for (int j = 0; j < i; j++) Assert.Greater(Vector2.Distance(a, Riego.LugarAspersor(c, j)), Corrales.Ancho / 3);
+                }
+            for (int k = 0; k < Corrales.Plantas; k++)
+            {
+                float cerca = float.MaxValue;
+                for (int i = 0; i < Riego.AspersoresPorCorral; i++) cerca = Mathf.Min(cerca, Vector2.Distance(Corrales.Planta(2, k), Riego.LugarAspersor(2, i)));
+                Assert.Greater(cerca, Corrales.Paso * 0.6f, $"planta {k}: el aspersor va entre plantas");
+                Assert.Less(cerca, 7f, $"planta {k}: le llega");
+            }
+        }
+
         static GameState ConTijeras(float plata = 100000)
         {
             var s = new GameState(); s.Give("tijeras"); s.money = plata;

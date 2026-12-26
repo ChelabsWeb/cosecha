@@ -94,7 +94,7 @@ namespace Cosecha.Tests
                 antes = r.N;
             }
             Assert.AreEqual(1, Economy.GetReach(Con()).N);
-            Assert.GreaterOrEqual(Economy.GetReach(escalones[7]).N, Corrales.Plantas / 2, "el último escalón se lleva medio corral");
+            Assert.GreaterOrEqual(Economy.GetReach(escalones[7]).N, Corrales.Plantas / 4, "el último escalón se lleva un cuarto de corral");
             Assert.Greater(Economy.GetReach(escalones[4]).R, Economy.GetReach(escalones[3]).R);
         }
 
@@ -159,16 +159,16 @@ namespace Cosecha.Tests
             Assert.IsTrue(Barrido.Limpio(parte, todas, 0), "el resto lo cortó la cuadrilla");
             Assert.IsFalse(Barrido.Limpio(parte - 1, todas, 0), "cortaste menos que tu parte");
             Assert.IsFalse(Barrido.Limpio(todas, todas, 1), "queda una madura");
-            Assert.IsFalse(Barrido.Limpio(Barrido.MinimoLimpio - 1, Barrido.MinimoLimpio - 1, 0), "un corral recién abierto no cuenta");
+            Assert.IsFalse(Barrido.Limpio(Barrido.MinimoLimpio - 1, Barrido.MinimoLimpio - 1, 0), "con muy pocas plantas no cuenta");
             Assert.IsTrue(Barrido.Limpio(Economy.PlantasInicio, Economy.PlantasInicio, 0), "el corral del arranque sí");
-            Assert.Greater(Economy.PlantasNuevo, 0); Assert.Less(Economy.PlantasNuevo, Barrido.MinimoLimpio);
+            Assert.IsTrue(Barrido.Limpio(Economy.PlantasNuevo, Economy.PlantasNuevo, 0), "y uno recién abierto (64 plantas), también");
         }
 
         [Test]
         public void El_premio_son_doradas_seguras_en_el_rebrote_segun_el_tamano_del_corral()
         {
             Assert.AreEqual(0, Barrido.Doradas(Barrido.PlantasPorDorada - 1));
-            Assert.AreEqual(1, Barrido.Doradas(Economy.PlantasInicio));
+            Assert.AreEqual(1, Barrido.Doradas(Barrido.PlantasPorDorada));
             Assert.AreEqual(Economy.PlantasMax / Barrido.PlantasPorDorada, Barrido.Doradas(Economy.PlantasMax));
             Assert.AreEqual(0, Barrido.Doradas(-5));
             // menos de una de cada diez plantas: el premio se nota sin ser la cosecha
@@ -181,7 +181,7 @@ namespace Cosecha.Tests
         {
             int todas = Economy.PlantasMax; float reb = 15;
             var r = new Rachas(Razas.Count);
-            r.Corte(2, todas - 4, 10, reb);                                 // vos cortás 60 de 64: quedan 4 maduras
+            r.Corte(2, todas - 4, 10, reb);                                 // vos cortás todas menos 4
             Assert.IsFalse(r.Cierra(2, todas, 4, 10, reb));
             Assert.AreEqual(todas - 4, r.De(2));
             Assert.IsTrue(r.Cierra(2, todas, 0, 12, reb), "las 4 que faltaban las sacó la cuadrilla");

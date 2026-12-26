@@ -9,18 +9,19 @@ namespace Cosecha
     {
         public static readonly Vector2 Tolva = new Vector2(0, -8.45f);
         // 25/12, pedido del usuario: «corrales mucho más grandes, muchísimas más plantas». Cada corral pasa de 4×4 (16 plantas,
-        // 6 m de lado) a PorFila × Filas. Las plantas se compran de a un surco entero (una fila de PorFila, Economy.Surco).
+        // 6 m de lado) a PorFila × Filas. 26/12, con el mapa grande: «los corrales tienen que ser más grandes entonces»: de 8 × 8
+        // (10,9 m) a 16 × 16 (21,3 m), cuatro veces la superficie. Se compran de a dos surcos enteros (Economy.Compra).
         public const float Paso = 1.3f, Margen = 0.9f;                 // entre plantas · de la última planta a la valla
-        public const int PorFila = 8;                                   // plantas por surco (a lo ancho, en x)
-        public const int Filas = 8;                                     // surcos por corral (a lo largo, en z)
-        public const int Plantas = PorFila * Filas;                     // 64
-        public const float Ancho = (PorFila - 1) * Paso + 2 * Margen;   // 10,9 m en x
-        public const float Largo = (Filas - 1) * Paso + 2 * Margen;     // 10,9 m en z
+        public const int PorFila = 16;                                  // plantas por surco (a lo ancho, en x)
+        public const int Filas = 16;                                    // surcos por corral (a lo largo, en z)
+        public const int Plantas = PorFila * Filas;                     // 256
+        public const float Ancho = (PorFila - 1) * Paso + 2 * Margen;   // 21,3 m en x
+        public const float Largo = (Filas - 1) * Paso + 2 * Margen;     // 21,3 m en z
         public const float MedioCamino = 2.0f;                          // del eje del camino a la valla de cada lado
         public const float Cada = 36f;                                  // de una parcela a la siguiente, a lo largo del camino
         public const float Arranque = 0.4f;                             // z de la primera valla, la que mira al club
         public const int Cuantos = 6, Huecos = Cuantos - 1;
-        public const float ZFondo = Arranque + Huecos * Cada + Largo;   // z de la última valla (191,3)
+        public const float ZFondo = Arranque + Huecos * Cada + Largo;   // z de la última valla (201,7)
         static readonly Vector2[] Centro = Centros();
 
         static Vector2[] Centros()

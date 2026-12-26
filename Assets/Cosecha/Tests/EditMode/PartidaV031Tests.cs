@@ -55,7 +55,7 @@ namespace Cosecha.Tests
             Assert.AreEqual(Razas.Count, s.plantas.Length);
             Assert.AreEqual(Economy.PlantasMax, s.Plantas(0));
             Assert.AreEqual(Economy.PlantasMax, s.Plantas(1));
-            Assert.AreEqual(Economy.MigrarPlantas(12), s.Plantas(2));
+            Assert.AreEqual(Economy.MigrarPlantas(12, 0), s.Plantas(2));
             Assert.AreEqual(Economy.PlantasMax / 2, s.Plantas(3));
             Assert.AreEqual(Economy.PlantasMax / 4, s.Plantas(4));
             Assert.AreEqual(0, s.Plantas(5), "el corral cerrado sigue cerrado");

@@ -32,6 +32,9 @@ namespace Cosecha
             }
         }
 
+        // La planta de esa fila y esa columna del corral (0 a 15).
+        static Vector2 En(int corral, int fila, int col) => Corrales.Planta(corral, fila * Corrales.PorFila + col);
+
         IEnumerator RecorrerChacraModo(Game g)
         {
             System.IO.Directory.CreateDirectory(dir);
@@ -441,8 +444,8 @@ namespace Cosecha
                 yield return new WaitForSeconds(0.7f); yield return Shot(nombre);
             }
             // el suelo del corral: surcos, pasillos y el pie de cada planta
-            yield return Foto("paisaje_01_surcos", Corrales.Planta(0, 18) + new Vector2(0.65f, 0.65f), Corrales.Planta(0, 36), 0.1f);
-            yield return Foto("paisaje_02_surcos_a_lo_largo", Corrales.Planta(2, 4) + new Vector2(0.65f, -1.4f), Corrales.Planta(2, 60) + new Vector2(0.65f, 0), 0.2f);
+            yield return Foto("paisaje_01_surcos", En(0, 2, 2) + new Vector2(0.65f, 0.65f), En(0, 4, 4), 0.1f);
+            yield return Foto("paisaje_02_surcos_a_lo_largo", En(2, 0, 8) + new Vector2(0.65f, -1.4f), En(2, 15, 8) + new Vector2(0.65f, 0), 0.2f);
             // un corral a medio comprar: los surcos sin plantas
             g.S.plantas[5] = Economy.PlantasNuevo; g.field.Sync(g.S, false); g.corrales?.Sync(g.S, false);
             yield return Foto("paisaje_03_surcos_vacios", Corrales.Tranquera(5) + new Vector2(-1.5f, -1f), Corrales.CentroDe(5) + new Vector2(0, 2f), 0.2f);
@@ -483,7 +486,7 @@ namespace Cosecha
             yield return Foto("paisaje_23_tercera_camino", new Vector2(0.3f, 7f), new Vector2(0, 18f), 0.6f);
             yield return Foto("paisaje_24_tercera_pasto", new Vector2(-18f, 4f), new Vector2(-24f, 12f), 0.6f);
             yield return Foto("paisaje_25_tercera_molino", new Vector2(todo.xMax + 3f, 20f), Paisaje.Molino, 4f);
-            yield return Foto("paisaje_26_tercera_corral", Corrales.Planta(1, 19) + new Vector2(0.65f, 0.65f), Corrales.Planta(1, 43), 0.6f);
+            yield return Foto("paisaje_26_tercera_corral", En(1, 4, 6) + new Vector2(0.65f, 0.65f), En(1, 8, 6), 0.6f);
             if (g.EnTercera) g.CambiarVista();
             yield return new WaitForSeconds(1.5f);   // que termine de volver a la primera persona antes de soltar la cámara
             // de arriba: se ven el tajamar, el molino y el monte alrededor de la chacra
@@ -600,7 +603,7 @@ namespace Cosecha
                 cam.SetParent(padre, false); cam.localPosition = Vector3.zero; cam.localRotation = Quaternion.identity;
                 if (g.viewModel) g.viewModel.gameObject.SetActive(true);
             }
-            // 11) el cartel de un corral a medio llenar: se compra de a un surco
+            // 11) el cartel de un corral a medio llenar: se compra de a dos surcos
             g.S.plantas[1] = Economy.PlantasNuevo; g.S.money = 500; g.field.Sync(g.S, false); g.corrales?.Sync(g.S, false);
             ChacraMirar(g, Corrales.Cartel(1) + Corrales.CartelFrente(1) * 1.5f, Corrales.Cartel(1), 1.1f);
             yield return new WaitForSeconds(0.8f); yield return Shot("chacra_14_cartel_surco");

@@ -246,3 +246,13 @@ El jugador lento pasaba 206 segundos seguidos juntando para el corral 2, el huec
 1. El nombre «tierra curtida» y la escala del premio (+4 % por nivel, tope +20 %).
 2. Si llamar a la cuadrilla queda gratis y con tecla, o pasa a ser un objeto del mundo (una campana en la tranquera) o algo que se compra.
 3. Si el corral 2 a $100 le cierra, o prefiere bajar el hueco de otra manera.
+
+## 26/12/26 · Corrales de 16 × 16 sobre el mapa de 230 m (todo provisorio)
+El usuario aprobó el mapa de 230 m y pidió corrales más grandes. Pasaron de 8 × 8 (64 plantas, 10,9 m) a **16 × 16 (256 plantas, 21,3 m)**, uno cada 36 m.
+
+- **Compra:** de a dos surcos (32 plantas). El corral 1 arranca con 128 y los nuevos con 64: seis compras llenan un corral nuevo.
+- **Abrir corral 2 a 6:** $100 · $6.000 · $60.000 · $400.000 · $1.500.000.
+- **Primeros dos surcos, corral 1 a 6:** $20 · $130 · $2.000 · $16.000 · $100.000 · $400.000 (×1,37 cada compra).
+- **Alcances:** aspiradora 8 plantas, boquilla 16, turbina 32, ciclón 64 (un cuarto de corral).
+- **Duración en el simulador:** bueno 24,3 a 24,4 min · lento 41,5 a 42,7 min. Con el mapa anterior daba 25,4 a 25,8 y 41,0 a 43,2. Al final el jugador compró entre 900 y 1.000 de las 1.536 plantas.
+- **Partidas viejas:** `GameState.MigrarPlantas` pasa en proporción las de 16 y las de 64 plantas por corral.

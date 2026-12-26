@@ -10,7 +10,7 @@ namespace Cosecha.Tests
         {
             var s = new GameState();
             Assert.AreEqual(Economy.PlantasMax / 2, s.Plantas(0));
-            Assert.AreEqual(0, s.Plantas(0) % Economy.Surco, "surcos enteros");
+            Assert.AreEqual(0, s.Plantas(0) % Economy.Compra, "compras enteras");
             for (int i = 1; i < Razas.Count; i++) Assert.AreEqual(0, s.Plantas(i), $"corral {i + 1}");
         }
 
@@ -21,7 +21,7 @@ namespace Cosecha.Tests
             Assert.IsTrue(Economy.CanBuy(s, Economy.KeyPlanta(0), out float c1, out _));
             Assert.AreEqual(Economy.PlantaBase[0], c1);
             Economy.TryBuy(s, Economy.KeyPlanta(0));
-            Assert.AreEqual(Economy.PlantasInicio + Economy.Surco, s.Plantas(0), "entra un surco entero");
+            Assert.AreEqual(Economy.PlantasInicio + Economy.Compra, s.Plantas(0), "entran dos surcos enteros");
             Assert.AreEqual(1e6f - c1, s.money);
             Economy.CanBuy(s, Economy.KeyPlanta(0), out float c2, out _);
             Assert.AreEqual(UnityEngine.Mathf.Round(Economy.PlantaBase[0] * Economy.PlantaMult), c2);
@@ -32,9 +32,9 @@ namespace Cosecha.Tests
         public void El_ultimo_surco_llena_el_corral()
         {
             var s = new GameState { money = 1e9f };
-            s.plantas[0] = Economy.PlantasMax - Economy.Surco;
+            s.plantas[0] = Economy.PlantasMax - Economy.Compra;
             Economy.CanBuy(s, Economy.KeyPlanta(0), out float ultimo, out _);
-            int comprados = Economy.Surcos(Economy.PlantasMax - Economy.Surco) - Economy.Surcos(Economy.PlantasInicio);
+            int comprados = Economy.Compras(Economy.PlantasMax - Economy.Compra) - Economy.Compras(Economy.PlantasInicio);
             Assert.AreEqual(UnityEngine.Mathf.Round(Economy.PlantaBase[0] * UnityEngine.Mathf.Pow(Economy.PlantaMult, comprados)), ultimo);
             Assert.IsTrue(Economy.TryBuy(s, Economy.KeyPlanta(0)));
             Assert.IsFalse(Economy.CanBuy(s, Economy.KeyPlanta(0), out _, out string blocked));
@@ -56,19 +56,39 @@ namespace Cosecha.Tests
         public void El_corral_tiene_surcos_enteros_y_las_proporciones_de_antes()
         {
             Assert.AreEqual(Corrales.Plantas, Economy.PlantasMax);
-            Assert.AreEqual(Corrales.PorFila, Economy.Surco);
-            Assert.GreaterOrEqual(Economy.PlantasMax, 64, "por lo menos 8 × 8");
-            Assert.AreEqual(0, Economy.PlantasInicio % Economy.Surco);
-            Assert.AreEqual(0, Economy.PlantasNuevo % Economy.Surco);
+            Assert.AreEqual(2 * Corrales.PorFila, Economy.Compra, "se compran de a dos surcos");
+            Assert.AreEqual(256, Economy.PlantasMax, "16 × 16");
+            Assert.AreEqual(0, Economy.PlantasInicio % Economy.Compra);
+            Assert.AreEqual(0, Economy.PlantasNuevo % Economy.Compra);
+            Assert.AreEqual(6, (Economy.PlantasMax - Economy.PlantasNuevo) / Economy.Compra, "seis compras para llenar un corral nuevo, como con 64");
+            Assert.AreEqual(Corrales.Filas, Economy.Surcos(Economy.PlantasMax));
             Assert.AreEqual(Economy.PlantasMax / 2, Economy.PlantasInicio, "antes 8 de 16");
             Assert.AreEqual(Economy.PlantasMax / 4, Economy.PlantasNuevo, "antes 4 de 16");
         }
 
-        // Las partidas de antes del 25/12 tenían corrales de 16: pasan en proporción, a surcos enteros.
+        // Las partidas de antes del 25/12 tenían corrales de 16: pasan en proporción, a compras enteras.
         [TestCase(0, 0), TestCase(4, 16), TestCase(8, 32), TestCase(12, 48), TestCase(16, 64), TestCase(5, 24), TestCase(1, 8), TestCase(15, 64), TestCase(40, 64)]
         public void Las_plantas_de_una_partida_vieja_pasan_en_proporcion(int viejas, int nuevas)
         {
-            Assert.AreEqual(nuevas * Economy.PlantasMax / 64, Economy.MigrarPlantas(viejas));
+            Assert.AreEqual(nuevas * Economy.PlantasMax / 64, Economy.MigrarPlantas(viejas, 0));
+        }
+
+        // Las del 25 y 26/12 (v0.4) tenían corrales de 64.
+        [TestCase(0, 0), TestCase(8, 32), TestCase(16, 64), TestCase(32, 128), TestCase(40, 160), TestCase(64, 256), TestCase(3, 32), TestCase(90, 256)]
+        public void Las_plantas_de_una_partida_de_la_v04_pasan_en_proporcion(int viejas, int nuevas)
+        {
+            Assert.AreEqual(nuevas, Economy.MigrarPlantas(viejas, 1));
+        }
+
+        [Test]
+        public void Una_partida_de_la_v04_agranda_los_corrales_una_sola_vez_y_no_toca_la_cuota()
+        {
+            var s = GameState.FromJson("{\"money\":900,\"corralV\":1,\"cuotas\":2,\"cuotaT\":120,\"plantas\":[64,32,16,0,0,0],\"tools\":[\"tijeras\"]}");
+            CollectionAssert.AreEqual(new[] { 256, 128, 64, 0, 0, 0 }, s.plantas);
+            Assert.AreEqual(900, s.money); Assert.AreEqual(120, s.cuotaT, "el reloj de la cuota sigue donde estaba");
+            Assert.AreEqual(Economy.CorralV, s.corralV);
+            var otra = GameState.FromJson(UnityEngine.JsonUtility.ToJson(s));
+            CollectionAssert.AreEqual(s.plantas, otra.plantas);
         }
 
         [Test]
@@ -144,7 +164,7 @@ namespace Cosecha.Tests
             Assert.AreEqual("Abierto", blocked);
         }
 
-        [TestCase(1, 100), TestCase(2, 4500), TestCase(3, 20000), TestCase(4, 90000), TestCase(5, 300000)]
+        [TestCase(1, 100), TestCase(2, 6000), TestCase(3, 60000), TestCase(4, 400000), TestCase(5, 1500000)]
         public void Precio_de_desbloqueo_de_cada_corral(int corral, float precio)
         {
             var s = new GameState();
@@ -265,9 +285,9 @@ namespace Cosecha.Tests
         public void Guardar_y_cargar_conserva_corrales_y_venta()
         {
             var s = new GameState { mayor = 2 };
-            s.plantas[0] = Economy.PlantasInicio + Economy.Surco; s.plantas[1] = Economy.PlantasNuevo;
+            s.plantas[0] = Economy.PlantasInicio + Economy.Compra; s.plantas[1] = Economy.PlantasNuevo;
             var t = GameState.FromJson(UnityEngine.JsonUtility.ToJson(s));
-            Assert.AreEqual(Economy.PlantasInicio + Economy.Surco, t.Plantas(0));
+            Assert.AreEqual(Economy.PlantasInicio + Economy.Compra, t.Plantas(0));
             Assert.AreEqual(Economy.PlantasNuevo, t.Plantas(1));
             Assert.AreEqual(2, t.mayor);
         }
@@ -287,7 +307,7 @@ namespace Cosecha.Tests
         public void El_texto_de_cada_compra_del_cartel()
         {
             var s = new GameState();
-            Assert.AreEqual("Surco nuevo", Economy.NombreCompra(Economy.KeyPlanta(0)));
+            Assert.AreEqual("Dos surcos nuevos", Economy.NombreCompra(Economy.KeyPlanta(0)));
             Assert.AreEqual("Abrir el corral de Dame Más Gasolina", Economy.NombreCompra(Economy.KeyCorral(1)));
             Assert.AreEqual("Venta por Bolsita", Economy.NombreCompra(Economy.KeyMayor, s));
         }

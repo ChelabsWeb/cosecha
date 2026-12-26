@@ -72,10 +72,10 @@ namespace Cosecha.Tests
         [Test]
         public void La_tierra_curtida_se_guarda_y_las_partidas_viejas_arrancan_sin_curtir()
         {
-            var vieja = GameState.FromJson("{\"money\":900,\"corralV\":" + Economy.CorralV + ",\"plantas\":[64,32,16,0,0,0],\"tools\":[\"tijeras\"]}");
+            var vieja = GameState.FromJson("{\"money\":900,\"corralV\":" + Economy.CorralV + ",\"plantas\":[256,128,64,0,0,0],\"tools\":[\"tijeras\"]}");
             Assert.AreEqual(Razas.Count, vieja.barridos.Length);
             foreach (int b in vieja.barridos) Assert.AreEqual(0, b);
-            Assert.AreEqual(900, vieja.money); Assert.AreEqual(32, vieja.plantas[1], "lo demás queda como estaba");
+            Assert.AreEqual(900, vieja.money); Assert.AreEqual(128, vieja.plantas[1], "lo demás queda como estaba");
             // se guarda y vuelve
             for (int i = 0; i < 12; i++) Barrido.SumarBarrido(vieja, 1);
             var otra = GameState.FromJson(JsonUtility.ToJson(vieja));
