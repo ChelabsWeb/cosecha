@@ -26,6 +26,7 @@ namespace Cosecha.EditorTools
         {
             Directory.CreateDirectory(Gen); Directory.CreateDirectory(Prefabs); Directory.CreateDirectory("Assets/Cosecha/Scenes");
             EnsureLayer(ViewModelLayer, "ViewModel");
+            PrepararChacra();   // SceneBuilder.Chacra.cs: niveles de detalle de las plantas y los árboles
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var sun = BuildLighting();
@@ -140,7 +141,7 @@ namespace Cosecha.EditorTools
         static GameObject BuildGround()
         {
             var xs = Axis(-110, 110, 1.6f, -16, 16, 0.25f);
-            var zs = Axis(-110, 110, 1.6f, -18, 20, 0.2f);
+            var zs = Axis(-110, 126, 1.6f, -18, Corrales.ZFondo + 4.6f, 0.2f);   // la malla fina llega hasta pasar la tolva del fondo
             // refinamiento intermedio
             int nx = xs.Count, nz = zs.Count;
             var verts = new Vector3[nx * nz]; var cols = new Color[nx * nz]; var nrm = new Vector3[nx * nz]; var uvs = new Vector2[nx * nz];
@@ -196,9 +197,9 @@ namespace Cosecha.EditorTools
                 {
                     var v = new List<Vector3>(); var c = new List<Color>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
                     Vector3 center = new Vector3(tx + tile / 2, 0, tz + tile / 2);
-                    float rc = Mathf.Sqrt(center.x * center.x + (center.z - 2) * (center.z - 2));
+                    float rc = GroundShape.Radio(center.x, center.z);
                     if (rc > reach + 4) continue;
-                    float density = rc < 18 ? 40 : Mathf.Lerp(40, 12, Mathf.InverseLerp(18, reach, rc));
+                    float density = PastoDensidad(rc, reach);   // SceneBuilder.Chacra.cs
                     int count = Mathf.RoundToInt(density * tile * tile);
                     for (int b = 0; b < count; b++)
                     {
@@ -317,7 +318,8 @@ namespace Cosecha.EditorTools
             string Pick(float r) => r > PR + 14 && R() < 0.5f ? pines[(int)(R() * 5)] : (R() < 0.3f ? twisted[(int)(R() * 5)] : trees[(int)(R() * 5)]);
 
             // 1) borde: manchas de monte que cierran la zona de juego, con claros entre ellas para ver las sierras
-            int clumps = 13;
+            float K = PR / 26f;   // los radios de adentro se pensaron para una zona de 26 m: crecen con ella
+            int clumps = 17;
             for (int c = 0; c < clumps; c++)
             {
                 float a0 = (c + 0.2f + R() * 0.5f) / clumps * Mathf.PI * 2;
@@ -331,17 +333,17 @@ namespace Cosecha.EditorTools
                 }
             }
             // 2) adentro: pocos árboles sueltos que dan sombra y referencia
-            for (int i = 0, done = 0; i < 300 && done < 6; i++)
+            for (int i = 0, done = 0; i < 400 && done < 8; i++)
             {
-                float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(15, PR - 4, R());
+                float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(15 * K, PR - 4, R());
                 var p = AtPolar(ang, r);
                 if (Blocked(p.x, p.z, 4) || !Free(p, 8f)) continue;
                 Tree(p, trees[(int)(R() * 5)], Mathf.Lerp(0.95f, 1.2f, R())); done++;
             }
             // 3) lejos: árboles sueltos en las sierras
-            for (int i = 0, done = 0; i < 400 && done < 26; i++)
+            for (int i = 0, done = 0; i < 500 && done < 32; i++)
             {
-                float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(PR + 9, 70, Mathf.Pow(R(), 0.8f));
+                float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(PR + 9, PR + 44, Mathf.Pow(R(), 0.8f));
                 var p = AtPolar(ang, r);
                 if (!Free(p, 7f)) continue;
                 Tree(p, Pick(r), Mathf.Lerp(0.85f, 1.3f, R())); done++;
@@ -369,13 +371,13 @@ namespace Cosecha.EditorTools
                     }
                 }
             }
-            Clumps(new[] { "Bush_Common", "Bush_Common_Flowers" }, 7, new Vector2(2, 3), 12, PR + 2, 1.2f, new Vector2(0.8f, 1.3f), 2.5f, 1.8f);
-            Clumps(new[] { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3" }, 5, new Vector2(1, 3), 14, PR + 1, 2f, new Vector2(0.7f, 1.6f), 2.2f, 2.2f, rock: true);
-            Clumps(new[] { "Fern_1", "Plant_1", "Plant_7" }, 6, new Vector2(2, 3), 10, PR, 0.8f, new Vector2(0.7f, 1.0f), 1.6f, 1.1f);
-            Clumps(new[] { "Flower_3_Group", "Flower_4_Group", "Flower_3_Single", "Flower_4_Single", "Clover_1", "Clover_2" }, 8, new Vector2(3, 5), 7, PR - 2, 0.6f, new Vector2(0.8f, 1.2f), 1.8f, 0.6f);
-            Clumps(new[] { "Grass_Common_Short", "Grass_Wispy_Short", "Grass_Common_Tall" }, 12, new Vector2(3, 5), 8, PR, 0.5f, new Vector2(0.8f, 1.2f), 1.5f, 0.45f);
-            Clumps(new[] { "Mushroom_Common" }, 2, new Vector2(2, 3), 16, PR, 2, new Vector2(0.8f, 1.1f), 0.8f, 0.5f);
-            Clumps(new[] { "Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3" }, 6, new Vector2(2, 3), 6, PR - 2, 0.3f, new Vector2(0.7f, 1.2f), 1.2f, 0.6f);
+            Clumps(new[] { "Bush_Common", "Bush_Common_Flowers" }, 10, new Vector2(2, 3), 12 * K, PR + 2, 1.2f, new Vector2(0.8f, 1.3f), 2.5f, 1.8f);
+            Clumps(new[] { "Rock_Medium_1", "Rock_Medium_2", "Rock_Medium_3" }, 7, new Vector2(1, 3), 14 * K, PR + 1, 2f, new Vector2(0.7f, 1.6f), 2.2f, 2.2f, rock: true);
+            Clumps(new[] { "Fern_1", "Plant_1", "Plant_7" }, 9, new Vector2(2, 3), 10 * K, PR, 0.8f, new Vector2(0.7f, 1.0f), 1.6f, 1.1f);
+            Clumps(new[] { "Flower_3_Group", "Flower_4_Group", "Flower_3_Single", "Flower_4_Single", "Clover_1", "Clover_2" }, 12, new Vector2(3, 5), 7 * K, PR - 2, 0.6f, new Vector2(0.8f, 1.2f), 1.8f, 0.6f);
+            Clumps(new[] { "Grass_Common_Short", "Grass_Wispy_Short", "Grass_Common_Tall" }, 18, new Vector2(3, 5), 8 * K, PR, 0.5f, new Vector2(0.8f, 1.2f), 1.5f, 0.45f);
+            Clumps(new[] { "Mushroom_Common" }, 3, new Vector2(2, 3), 16 * K, PR, 2, new Vector2(0.8f, 1.1f), 0.8f, 0.5f);
+            Clumps(new[] { "Pebble_Round_1", "Pebble_Round_2", "Pebble_Round_3" }, 9, new Vector2(2, 3), 6 * K, PR - 2, 0.3f, new Vector2(0.7f, 1.2f), 1.2f, 0.6f);
         }
 
         // Piedra: cápsula vertical del tamaño de su caja en el mundo (los FBX traen escala 100; así no se depende de la malla)
@@ -810,7 +812,7 @@ namespace Cosecha.EditorTools
         // Una torreta al borde del camino, en el hueco entre los corrales de adelante y los del medio (AutoGomera.fbx,
         // auto_gomera.py): un poste con pie en cruz, el cajón de piedras y un cartel que mira al camino; arriba, sobre
         // una rótula, la viga con la horqueta, que gira entera para apuntar. Apagada hasta que la comprás.
-        static readonly Vector3 AutoGomeraPos = new Vector3(1.15f, 0, 7.15f);
+        static readonly Vector3 AutoGomeraPos = new Vector3(Corrales.MedioCamino - 0.35f, 0, Corrales.ZHueco(0));
         // Una goma de gomera: una línea de dos puntos que la vista estira cada cuadro (la de mano y la automática).
         static LineRenderer Goma(string n, Transform padre, float ancho)
         {

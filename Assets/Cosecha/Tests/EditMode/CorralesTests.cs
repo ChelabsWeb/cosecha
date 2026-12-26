@@ -15,7 +15,7 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Las_16_plantas_de_un_corral_quedan_adentro_de_la_valla_y_separadas()
+        public void Las_plantas_de_un_corral_quedan_adentro_de_la_valla_y_separadas()
         {
             for (int c = 0; c < Razas.Count; c++)
             {
@@ -28,6 +28,63 @@ namespace Cosecha.Tests
                     for (int j = 0; j < k; j++) Assert.Greater(Vector2.Distance(p, Corrales.Planta(c, j)), 1.2f);
                 }
             }
+        }
+
+        // 25/12: corrales grandes. Por lo menos 8 × 8, surcos enteros a lo ancho y unas 400 plantas con los seis abiertos.
+        [Test]
+        public void Cada_corral_tiene_por_lo_menos_64_plantas_en_surcos_enteros()
+        {
+            Assert.GreaterOrEqual(Corrales.PorFila, 8);
+            Assert.GreaterOrEqual(Corrales.Filas, 8);
+            Assert.AreEqual(Corrales.PorFila * Corrales.Filas, Corrales.Plantas);
+            Assert.GreaterOrEqual(Corrales.Plantas * Razas.Count, 380);
+            for (int c = 0; c < Razas.Count; c++)
+                for (int f = 0; f < Corrales.Filas; f++)
+                {
+                    // un surco: la misma z, de valla a valla en x
+                    float z = Corrales.Planta(c, f * Corrales.PorFila).y;
+                    for (int i = 1; i < Corrales.PorFila; i++)
+                    {
+                        var p = Corrales.Planta(c, f * Corrales.PorFila + i);
+                        Assert.AreEqual(z, p.y, 1e-4f, $"corral {c + 1}, surco {f + 1}");
+                        Assert.AreEqual(Corrales.Paso, p.x - Corrales.Planta(c, f * Corrales.PorFila + i - 1).x, 1e-4f);
+                    }
+                    if (f > 0) Assert.Greater(z, Corrales.Planta(c, (f - 1) * Corrales.PorFila).y, "cada surco más lejos del club");
+                }
+        }
+
+        [Test]
+        public void Los_pares_van_a_los_lados_del_camino_y_dejan_calle_para_pasar()
+        {
+            for (int c = 0; c < Razas.Count; c++)
+            {
+                var r = Corrales.Valla(c);
+                Assert.AreEqual(c % 2 == 0, r.center.x < 0, $"corral {c + 1}: los pares de cada fila, uno de cada lado");
+                Assert.GreaterOrEqual(Mathf.Min(Mathf.Abs(r.xMin), Mathf.Abs(r.xMax)), Corrales.MedioCamino - 1e-4f, "el camino queda libre");
+                if (c % 2 == 1) Assert.AreEqual(Corrales.Valla(c - 1).center.y, r.center.y, 1e-4f, "enfrentados");
+            }
+            Assert.GreaterOrEqual(Corrales.MedioCamino * 2, 3.5f, "entra un cuatriciclo");
+            for (int p = 0; p < Corrales.Pares - 1; p++)
+            {
+                float z = Corrales.ZHueco(p);
+                Assert.AreEqual(-1, Corrales.En(new Vector2(6, z), 0.9f), "el paso entre pares queda libre");
+                Assert.Greater(z, Corrales.Valla(p * 2).yMax);
+                Assert.Less(z, Corrales.Valla(p * 2 + 2).yMin);
+            }
+            Assert.AreEqual(Corrales.Todo.yMax, Corrales.ZFondo, 1e-3f);
+        }
+
+        // El club, la casa del Gordo y la trampilla de la cueva son de otras líneas: el terreno de ahí no cambia de altura
+        // por haber agrandado la chacra (valores medidos con el terreno de la v0.3.1).
+        [TestCase(0f, -12.4f), TestCase(-7.4f, -13.5f), TestCase(4.4f, -7.8f), TestCase(6.4f, -8.6f), TestCase(-9f, -15f), TestCase(7f, -16f)]
+        public void El_terreno_del_club_y_de_la_trampilla_queda_como_antes(float x, float z)
+        {
+            // la fórmula de antes: llano de 16 m alrededor de (0, 2), sin sierras ni corrales por ahí
+            float rc = Mathf.Sqrt(x * x + (z - 2) * (z - 2));
+            float h = (GroundShape.Fbm(x * 0.045f + 3, z * 0.045f + 7) - 0.5f) * 1.4f;
+            h *= Mathf.Lerp(1, 0.15f, Mathf.Clamp01(1 - (rc - 16) / 10f));
+            h -= GroundShape.PathMask(x, z) * 0.03f;
+            Assert.AreEqual(h, GroundShape.Height(x, z), 1e-4f);
         }
 
         [Test]
@@ -86,8 +143,12 @@ namespace Cosecha.Tests
             var a = Corrales.Cartel(0); var b = Corrales.Cartel(1);
             var pos = new Vector2(b.x - 0.4f, a.y - 0.6f);
             Assert.Less(Vector2.Distance(pos, b), Vector2.Distance(pos, a), "el de enfrente está más cerca");
-            Assert.AreEqual(0, Corrales.CartelMirado(pos, (a - pos).normalized, 2.2f));
-            Assert.AreEqual(1, Corrales.CartelMirado(pos, (b - pos).normalized, 2.2f));
+            Assert.AreEqual(0, Corrales.CartelMirado(pos, (a - pos).normalized, 2.9f));
+            Assert.AreEqual(1, Corrales.CartelMirado(pos, (b - pos).normalized, 2.9f));
+            // desde el medio del camino los dos quedan al alcance de siempre (2,2 m)
+            var medio = new Vector2(0, a.y - 0.6f);
+            Assert.AreEqual(0, Corrales.CartelMirado(medio, (a - medio).normalized, 2.2f));
+            Assert.AreEqual(1, Corrales.CartelMirado(medio, (b - medio).normalized, 2.2f));
         }
 
         [Test]

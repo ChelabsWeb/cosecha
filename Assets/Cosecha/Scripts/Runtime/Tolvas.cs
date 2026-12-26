@@ -8,7 +8,7 @@ namespace Cosecha
     {
         public const string Item = "tolva2";                         // en GameState.tools cuando está arreglada
         public const float Costo = 2500;               // economía 14/12: se compra apenas abre Abuelo Sigma (sim/economia.py)
-        public static readonly Vector2 Fondo = new Vector2(0, 24f);  // al final del camino, entre los dos corrales del fondo
+        public static readonly Vector2 Fondo = new Vector2(0, Corrales.ZFondo + 2.2f);  // al final del camino, pasando los dos corrales del fondo (z = 40,1)
         public const float Alcance = 2.6f;                           // a cuántos metros de la tolva rota aparece el arreglo
 
         public static bool Arreglada(GameState s) => s != null && s.Has(Item);

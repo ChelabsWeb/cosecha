@@ -1,6 +1,6 @@
 // Forma del terreno: función pura compartida por el editor (malla, pasto, dispersión) y el juego (piso de los cogollos).
-// Coordenadas Unity: los 6 corrales van en z = +0,2..+22 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
-// las sierras suben desde r ≈ 34 m.
+// Coordenadas Unity: los 6 corrales van en z = +0,4..+37,9 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
+// las sierras suben desde unos 32 m del centro de la zona de juego.
 using UnityEngine;
 
 namespace Cosecha
@@ -9,8 +9,13 @@ namespace Cosecha
     {
         public static readonly Rect Field = Corrales.Todo;                         // abarca todos los corrales
         // Zona de juego: un círculo alrededor del campo y el club. Afuera la cierran el monte y las sierras.
-        public const float PlayR = 26f;
-        public static readonly Vector2 PlayC = new Vector2(0, 2);
+        // 25/12: con los corrales grandes el campo llega a z = 38 y la tolva del fondo a z = 40: el círculo se corre al
+        // medio y crece (antes r = 26 con centro en z = 2).
+        public const float PlayR = 34f;
+        public static readonly Vector2 PlayC = new Vector2(0, 11.5f);
+        // El llano de adelante (el club, la trampilla de la cueva) queda como antes de agrandar: mismo centro y mismo radio.
+        static readonly Vector2 LlanoClubC = new Vector2(0, 2); const float LlanoClubR = 16f;
+        public const float Sierras = PlayR + 42f;    // a esta distancia del centro las sierras llegan a su altura
         public const float PlayLim = PlayR - 1.5f;   // hasta dónde camina el jugador (PlayerController)
         public const float BudLim = PlayLim - 0.4f;  // donde rebotan los cogollos sueltos (Bloqueos.Cerco): siempre a mano
 
@@ -49,8 +54,14 @@ namespace Cosecha
             // del club a los corrales con una curva suave, y derecho entre los corrales
             if (z > -8.2f && z < Tolvas.Fondo.y)
             {
-                float cx = 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f), half = z > 0 ? 0.7f : 1.1f;
+                float cx = 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f), half = z > 0 ? 0.95f : 1.1f;
                 w = Mathf.Max(w, 1 - Mathf.Clamp01((Mathf.Abs(x - cx) - half) / 0.7f));
+            }
+            // una senda angosta en cada paso entre un par de corrales y el siguiente
+            for (int p = 0; p < Corrales.Pares - 1; p++)
+            {
+                float dz = Mathf.Abs(z - Corrales.ZHueco(p)), dx = Mathf.Max(Mathf.Abs(x) - (Corrales.MedioCamino + Corrales.Ancho + 0.6f), 0);
+                w = Mathf.Max(w, (1 - Mathf.Clamp01((dz - 0.35f) / 0.6f)) * (1 - Mathf.Clamp01(dx / 1.2f)));
             }
             // claro de tierra alrededor de la tolva del fondo
             { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 1.5f) / 0.9f)); }
@@ -70,13 +81,16 @@ namespace Cosecha
             return Mathf.Pow(f, 1.6f);
         }
 
+        // Distancia en planta al centro de la zona de juego.
+        public static float Radio(float x, float z) => Mathf.Sqrt((x - PlayC.x) * (x - PlayC.x) + (z - PlayC.y) * (z - PlayC.y));
+
         public static float Height(float x, float z)
         {
-            float r = Mathf.Sqrt(x * x + (z - 2) * (z - 2));
+            float r = Radio(x, z), rc = Mathf.Sqrt((x - LlanoClubC.x) * (x - LlanoClubC.x) + (z - LlanoClubC.y) * (z - LlanoClubC.y));
             float h = (Fbm(x * 0.045f + 3, z * 0.045f + 7) - 0.5f) * 1.4f;                 // ondulación suave
-            float flat = Mathf.Clamp01(1 - (r - 16) / 10f);                                    // zona de juego casi plana
+            float flat = Mathf.Max(Mathf.Clamp01(1 - (r - (PlayR - 10)) / 10f), Mathf.Clamp01(1 - (rc - LlanoClubR) / 10f));   // zona de juego casi plana
             h *= Mathf.Lerp(1, 0.15f, flat);
-            float hills = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(PlayR - 2, PlayR + 42, r));
+            float hills = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(PlayR - 2, Sierras, r));
             h += hills * (9 + Fbm(x * 0.02f, z * 0.02f, 3) * 22) * hills;                      // sierras
             float fm = FieldMask(x, z);
             h = Mathf.Lerp(h, 0, fm * 0.9f);
@@ -113,8 +127,8 @@ namespace Cosecha
             Color c = Color.Lerp(GrassB, GrassA, Mathf.SmoothStep(0.3f, 0.7f, n));
             c = Color.Lerp(c, GrassSun, Mathf.SmoothStep(0.62f, 0.8f, Fbm(x * 0.07f + 9, z * 0.07f)) * 0.7f);
             c *= 0.94f + n2 * 0.12f;
-            float r = Mathf.Sqrt(x * x + (z - 2) * (z - 2));
-            float hillK = Mathf.SmoothStep(PlayR, 65, r);
+            float r = Radio(x, z);
+            float hillK = Mathf.SmoothStep(PlayR, PlayR + 39, r);
             float hn = Fbm(x * 0.035f + 21, z * 0.035f - 4, 3);
             Color hill = Color.Lerp(HillDark, HillC, Mathf.SmoothStep(0.3f, 0.55f, hn));
             hill = Color.Lerp(hill, HillDry, Mathf.SmoothStep(0.58f, 0.78f, hn) * 0.8f);

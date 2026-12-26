@@ -52,6 +52,7 @@ namespace Cosecha
             var g = Game.I; Gordo gordo = null;
             foreach (var x in FindObjectsByType<Gordo>(FindObjectsSortMode.None)) if (x.puesto == Puesto.Mostrador) gordo = x;   // el del mostrador, no los de la casa
             g.ResetGame();
+            if (chacra != null) { yield return RecorrerChacraModo(g); yield break; }   // AutoShot.Chacra.cs
             if (ui) { yield return RecorrerInterfaz(g, gordo); yield break; }
             if (corrales) { yield return RecorrerCorrales(g, gordo); yield break; }
             if (fumar) { yield return RecorrerFumar(g, gordo); yield break; }

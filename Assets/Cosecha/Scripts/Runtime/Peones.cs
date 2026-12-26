@@ -24,7 +24,11 @@ namespace Cosecha
 
     public static class Peones
     {
-        public const int Carga = 3;                     // plantas por viaje a la tolva
+        // 25/12 (corrales grandes): con 64 plantas por corral, cada empleado corta un manojo por parada (su planta y las
+        // maduras de al lado) y el canasto lleva tres paradas, como antes: así cada uno sigue cubriendo la misma parte del corral.
+        public const int Manojo = Corrales.Plantas / Economy.PlantasViejas;   // plantas por parada (4)
+        public const float RadioManojo = 2.1f;          // hasta dónde llega desde donde está parado (las ocho de alrededor)
+        public const int Carga = 3 * Manojo;            // plantas por viaje a la tolva
         public const float Paso = 2.4f, PasoCurri = 3.2f;
         public const float Gravedad = 12f;              // la misma que usan los cogollos sueltos en Game
         public const float Ladrillo = 0.08f;            // chance de que Curri la tire afuera
@@ -170,6 +174,26 @@ namespace Cosecha
                 if (best < 0 || s > bs) { best = i; bs = s; }
             }
             return best;
+        }
+
+        // Las otras plantas del manojo: las maduras y libres del mismo corral a menos de 'radio' de la planta i, de la más
+        // cercana a la más lejana, hasta 'max'. Los índices quedan en 'salida'.
+        public static void Vecinas(IReadOnlyList<Cand> c, int i, int max, float radio, List<int> salida)
+        {
+            salida.Clear();
+            if (i < 0 || i >= c.Count || max <= 0) return;
+            var dist = new List<float>();
+            for (int j = 0; j < c.Count; j++)
+            {
+                if (j == i || !c[j].lista || !c[j].libre || c[j].corral != c[i].corral) continue;
+                float dx = c[j].x - c[i].x, dz = c[j].z - c[i].z, d = dx * dx + dz * dz;
+                if (d > radio * radio) continue;
+                int k = dist.Count;
+                while (k > 0 && dist[k - 1] > d) k--;
+                if (k >= max) continue;
+                dist.Insert(k, d); salida.Insert(k, j);
+                if (dist.Count > max) { dist.RemoveAt(max); salida.RemoveAt(max); }
+            }
         }
 
         // ---------- el tiro de Curri ----------

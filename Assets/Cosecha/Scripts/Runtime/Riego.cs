@@ -23,7 +23,7 @@ namespace Cosecha
         public const float RebroteAspersor = 0.75f;  // con aspersor, el rebrote del corral pasa a ×0,75
 
         // Dónde está la canilla: en un poste al lado del corral 1, del lado del camino y del club.
-        public static readonly Vector2 Canilla = new Vector2(-2.3f, -1.0f);
+        public static readonly Vector2 Canilla = new Vector2(-(Corrales.MedioCamino + 0.6f), Corrales.Arranque - 1.3f);
 
         public static bool Tiene(GameState s) => s != null && s.Has(Item);
 
