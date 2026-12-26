@@ -147,6 +147,7 @@ namespace Cosecha
         void MovilTick(float dt)
         {
             TerceraTick(dt);
+            PistaccioTick(dt);   // línea mascota (Game.Pistaccio.cs)
             avisoMovilCd -= dt; bocinaCd -= dt;
             var v = EnVehiculo;
             if (v == Vehiculo.Ninguno) return;
@@ -170,6 +171,7 @@ namespace Cosecha
             if (bocinaCd > 0) return;
             bocinaCd = 0.45f;
             sfx?.Bocina(v);
+            PistaccioBocina();   // al lado de Pistaccio, lo asusta (Game.Pistaccio.cs)
             // con las zapatillas con resorte, Espacio saltaba la valla: arriba no, y se avisa si la tenés enfrente
             var p = player.transform.position; var f = Vehiculos.Rumbo(player.marcha.rumbo);
             var p2 = new Vector2(p.x, p.z);

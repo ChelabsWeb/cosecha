@@ -1147,6 +1147,7 @@ namespace Cosecha
                     b.trago = 0; b.tp0 = b.p; b.tboca = hop; b.grab = false;
                     if (bocaC >= 0) { cano.Chupar(bocaC, b.n); S.canos++; sfx?.Chupon(Tiro.Fuerza(b.n)); }
                     else GolpeTolva(hop, b.n);
+                    if (bocaC < 0 && !b.curri && b.peon < 0) PistaccioCarga(hop, b.n);   // línea mascota (Game.Pistaccio.cs)
                     if (bocaC < 0 && hop == hopFondo && dosTolvas) ventasFondo++;
                     float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
                     if (b.curri)
