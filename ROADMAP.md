@@ -955,7 +955,7 @@ Pedido del usuario (25/12 a la tarde): a la cueva «le falta bastante cosas y ba
 - Se compran en el mostrador y estacionan al costado del club, con bicicletero. E sube y baja; Espacio toca el timbre o la bocina.
 - Precios: salieron en $700 y $25.000 (la escala vieja); al integrar pasaron a **$2.000 y $100.000**, que es lo que recomienda el simulador con la economía nueva.
 - Panel de admin: «Bici acá» y «Cuatri acá». Modo de captura: `-autoshot-movil`.
-- **Sin integrar todavía**: la tanda 2 (personaje rastafari y vista en tercera persona), en verificación en su worktree.
+- La tanda 2 (personaje rastafari y vista en tercera persona) entró después de la v0.4: ver §8.42.
 
 ### 8.40 Integración y publicación de la v0.4 (25/12, 22 h; publicado a pedido)
 Pedido del usuario (25/12, 22 h): «Seguí y subí la última versión para que la pruebe, pásame el link».
@@ -972,3 +972,13 @@ Pedido del usuario (25/12, 22 h): «Seguí y subí la última versión para que 
 - **Corral barrido** (idea tomada de Quadrillion Carrots: limpiar el campo entero tiene premio): si en lo que dura un rebrote dejás un corral sin una planta madura y cortaste vos al menos la mitad, sale el cartel «Corral barrido» y una planta cada 32 rebrota dorada seguro (2 en un corral lleno). Los corrales de menos de 32 plantas no cuentan. Lógica pura en `Barrido.cs` (`SigueRacha`, `Limpio`, `Doradas`, `Suerte`) con 4 tests; la racha la lleva `Game.Chacra.cs`. Provisorio: el simulador de economía no lo cuenta.
 - Integración: `git merge --no-ff swarm/chacra` en `main`; los conflictos fueron solo de archivos generados (`Chacra.unity`, `Posproceso.asset`) y la cadena los regeneró. **780 tests** en verde, `Build/Integra4`, capturas en `Capturas/integra4_{chacra,barrido,galeria,vagoneta,hongos}` con 0 excepciones. Revisadas: el alambrado y el cartel se ven, y en la cueva y en la galería de hongos no falta nada con «profundidad primero».
 - Quedó anotado por la línea, sin hacer: contador de maduras por corral en el HUD, llamar a la cuadrilla, bonus permanente por corral y el paisaje.
+
+### 8.42 Tercera persona con el rastafari (25/12, 23 h; integrado en `main`, sin publicar)
+- **Cambio de vista** con V; queda guardado en Opciones (interruptor «Tercera persona» y la tecla en la lista de controles). Admin: fila «Vista».
+- **Cámara** detrás del hombro, orbita con el mouse y choca contra paredes, piso y techo. Arriba de un vehículo se aleja a 4,36 m. Los números están juntos en `Tercera.cs` y son provisorios.
+- **Cuerpo**: `Rasta.fbx` (gorro tricolor, rastas, remera con franja, bermuda y ojotas), con `Peon.fbx` teñido de respaldo. Se lo ve parado, caminando, saltando y en la bici y el cuatri, con las manos en los puños y los pies en pedales o estribos. La aspiradora va en la mano; arriba de un vehículo viaja parada en el cajón.
+- **Apuntar**: cosechar, aspirar, tirar y la gomera usan la cruz de la cámara. Las manos de primera persona se apagan.
+- **Primera persona forzada** dentro de la casa del Gordo y en sus mesas, en el montacargas, fumando y durmiendo: la V avisa por qué y al salir vuelve la tercera sola. En la cueva sí hay tercera.
+- Lógica en `Tercera.cs` (34 tests), vista en `CuerpoVista.cs`, modo de captura `-autoshot-tercera`.
+- Integración: `git merge --no-ff swarm/movil`; el único conflicto fue la escena generada. **814 tests** en verde, `Build/Integra5`, capturas en `Capturas/integra5_{movil,tercera,chacra,galeria,hongos}` con 0 excepciones. Revisadas: el rastafari se ve bien de frente, cosechando, en el cuatri y en la cueva.
+- Flojo: el Gordo no tiene frases para los vehículos (las escribe el usuario); en tercera, la gomera y la manguera no tienen modelo en la mano; recién salido de la casa la cámara queda pegada a la pared (0,78 m) y el cuerpo se oculta hasta alejarse; el braceo con la aspiradora se ve duro; no se probó cargar una partida vieja.
