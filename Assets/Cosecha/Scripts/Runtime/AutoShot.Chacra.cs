@@ -22,7 +22,8 @@ namespace Cosecha
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
             {
-                string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido" : null;
+                string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido"
+                    : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : null;
                 if (modo == null) continue;
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                 var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -36,6 +37,8 @@ namespace Cosecha
             System.IO.Directory.CreateDirectory(dir);
             if (chacra == "tour") return ChacraTour(g);
             if (chacra == "barrido") return ChacraBarrido(g);
+            if (chacra == "paisaje") return ChacraPaisaje(g);
+            if (chacra == "arboles") return ChacraArboles(g);
             return ChacraPerf(g);
         }
 
@@ -269,7 +272,30 @@ namespace Cosecha
                 yield return SinLos("árboles de adentro", h => Arbol(h) && Lejos(h) < GroundShape.PlayR + 2);
                 yield return SinLos("árboles de afuera", h => Arbol(h) && Lejos(h) >= GroundShape.PlayR + 2);
                 yield return SinLos("lo que no es árbol", h => !Arbol(h));
+                yield return SinLos("árboles de las sierras", h => Arbol(h) && Lejos(h) >= GroundShape.PlayR + 9);
+                // vuelta 2: de qué está hecho el costo de los árboles (sombra, triángulos, viento)
+                var arboles = new List<MeshRenderer>();
+                foreach (Transform hijo in veg.transform) if (Arbol(hijo)) arboles.AddRange(hijo.GetComponentsInChildren<MeshRenderer>());
+                var sombraDe = new UnityEngine.Rendering.ShadowCastingMode[arboles.Count];
+                for (int i = 0; i < arboles.Count; i++) sombraDe[i] = arboles[i].shadowCastingMode;
+                yield return Probar("árboles sin sombra", () => { foreach (var r in arboles) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; },
+                    () => { for (int i = 0; i < arboles.Count; i++) arboles[i].shadowCastingMode = sombraDe[i]; });
+                yield return Probar("árboles con la malla más simple", () => { foreach (var r in arboles) { var mf = r.GetComponent<MeshFilter>(); r.forceMeshLod = (short)Mathf.Max(0, (mf && mf.sharedMesh ? mf.sharedMesh.lodCount : 1) - 1); } },
+                    () => { foreach (var r in arboles) r.forceMeshLod = -1; });
+                yield return Probar("árboles un nivel más simple", () => { foreach (var r in arboles) r.meshLodSelectionBias = 1f; }, () => { foreach (var r in arboles) r.meshLodSelectionBias = 0f; });
+                yield return Probar("árboles dos niveles más simple", () => { foreach (var r in arboles) r.meshLodSelectionBias = 2f; }, () => { foreach (var r in arboles) r.meshLodSelectionBias = 0f; });
+                var conViento = new List<Material>();
+                foreach (var r in arboles) foreach (var m in r.sharedMaterials) if (m && m.IsKeywordEnabled("_WIND") && !conViento.Contains(m)) conViento.Add(m);
+                yield return Probar("árboles sin viento", () => { foreach (var m in conViento) m.DisableKeyword("_WIND"); }, () => { foreach (var m in conViento) m.EnableKeyword("_WIND"); });
+                { int lods = 0, tris0 = 0; foreach (var r in arboles) { var mf = r.GetComponent<MeshFilter>(); if (mf && mf.sharedMesh) { lods = Mathf.Max(lods, mf.sharedMesh.lodCount); tris0 += Triangulos(mf.sharedMesh); } } L($"  árboles: {arboles.Count} mallas, {tris0 / 1000} k triángulos en el nivel entero, hasta {lods} niveles"); }
             }
+            var terreno = GameObject.Find("Terreno");
+            if (terreno)
+            {
+                var tr = terreno.GetComponent<MeshRenderer>(); var modoT = tr.shadowCastingMode;
+                yield return Probar("terreno sin sombra propia", () => tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off, () => tr.shadowCastingMode = modoT);
+            }
+            yield return Probar("todo prendido (otra vez)", () => { }, () => { });
 
             System.IO.File.WriteAllText(P("rendimiento.txt"), sb.ToString());
             Application.Quit();
@@ -399,6 +425,122 @@ namespace Cosecha
         }
 
         // El recorrido de la chacra agrandada: la vista general, cada par de corrales, el fondo y el borde.
+        // Vuelta 2: el paisaje de cerca y de lejos. Con -autoshot-paisaje C:/carpeta: el suelo del corral, el camino con sus
+        // huellas, el pasto y sus manchas, los charcos después de regar, cada hito y las capas del fondo, en primera y en
+        // tercera persona.
+        IEnumerator ChacraPaisaje(Game g)
+        {
+            g.SetPaused(false);
+            ChacraLlena(g);
+            yield return new WaitForSeconds(1.5f);
+            var todo = Corrales.Todo;
+            IEnumerator Foto(string nombre, Vector2 desde, Vector2 hacia, float alto)
+            {
+                ChacraMirar(g, desde, hacia, alto);
+                yield return new WaitForSeconds(0.7f); yield return Shot(nombre);
+            }
+            // el suelo del corral: surcos, pasillos y el pie de cada planta
+            yield return Foto("paisaje_01_surcos", Corrales.Planta(0, 18) + new Vector2(0.65f, 0.65f), Corrales.Planta(0, 36), 0.1f);
+            yield return Foto("paisaje_02_surcos_a_lo_largo", Corrales.Planta(2, 4) + new Vector2(0.65f, -1.4f), Corrales.Planta(2, 60) + new Vector2(0.65f, 0), 0.2f);
+            // un corral a medio comprar: los surcos sin plantas
+            g.S.plantas[5] = Economy.PlantasNuevo; g.field.Sync(g.S, false); g.corrales?.Sync(g.S, false);
+            yield return Foto("paisaje_03_surcos_vacios", Corrales.Tranquera(5) + new Vector2(-1.5f, -1f), Corrales.CentroDe(5) + new Vector2(0, 2f), 0.2f);
+            // el camino: huellas, lomo con pasto y borde comido
+            yield return Foto("paisaje_04_camino", new Vector2(0.15f, 4f), new Vector2(0, 16f), 0f);
+            yield return Foto("paisaje_05_camino_de_cerca", new Vector2(1.5f, 14f), new Vector2(-0.3f, 17f), 0f);
+            yield return Foto("paisaje_06_camino_y_club", new Vector2(0.4f, -1.5f), new Vector2(0.8f, -6.5f), 0.4f);
+            // charcos: recién regado
+            var charcos = FindAnyObjectByType<Charcos>();
+            foreach (var p in g.field.plants) if (p.raza < 2) p.moja = Riego.Mojada;
+            if (charcos) charcos.Poner(1f);
+            yield return new WaitForSeconds(1.2f);
+            yield return Foto("paisaje_07_charcos", new Vector2(0.2f, 1.2f), new Vector2(-0.5f, 6.5f), 0f);
+            yield return Foto("paisaje_08_charco_de_cerca", Paisaje.Charco(0, 1) + new Vector2(1.6f, -1.8f), Paisaje.Charco(0, 1), 0f);
+            Debug.Log($"[Cosecha] Paisaje: charcos {(charcos ? charcos.Nivel(0) : -1):0.00} en el corral 1, {(charcos ? charcos.Nivel(4) : -1):0.00} en el 5");
+            foreach (var p in g.field.plants) p.moja = 0;
+            if (charcos) charcos.Poner(0f);
+            // el pasto: de cerca, sus manchas y el borde de una valla
+            yield return Foto("paisaje_09_pasto_de_cerca", new Vector2(-17f, 6f), new Vector2(-21f, 10f), 0.1f);
+            yield return Foto("paisaje_10_pasto_manchas", new Vector2(15f, -3f), new Vector2(26f, 6f), 0.3f);
+            yield return Foto("paisaje_11_pasto_y_valla", new Vector2(todo.xMin - 2.2f, 9f), new Vector2(todo.xMin - 0.2f, 15f), 0.3f);
+            yield return Foto("paisaje_12_detras_de_la_tolva", Tolvas.Fondo + new Vector2(-1f, 0.4f), Tolvas.Fondo + new Vector2(1f, 4.5f), 0.2f);
+            // los hitos
+            yield return Foto("paisaje_13_molino", new Vector2(todo.xMax + 9f, 17f), Paisaje.Molino, 4.5f);
+            yield return Foto("paisaje_14_molino_desde_el_camino", new Vector2(0, 19f), Paisaje.Molino, 4f);
+            yield return Foto("paisaje_15_tajamar", new Vector2(todo.xMin - 12f, 17f), Paisaje.Tajamar, 0.6f);
+            yield return Foto("paisaje_16_tajamar_desde_el_camino", new Vector2(0, 19f), Paisaje.Tajamar, 1.5f);
+            yield return Foto("paisaje_17_cerro", new Vector2(0, todo.center.y), Paisaje.Cerro, 22f);
+            yield return Foto("paisaje_18_cerro_desde_el_club", new Vector2(0, -5f), Paisaje.Cerro, 14f);
+            yield return Foto("paisaje_19_monte", new Vector2(-8f, 28f), Paisaje.Monte, 8f);
+            // las capas del fondo: las cuatro puntas
+            yield return Foto("paisaje_20_fondo_sur", new Vector2(0, 8f), new Vector2(-30f, -60f), 10f);
+            yield return Foto("paisaje_21_fondo_este", new Vector2(-6f, 24f), new Vector2(80f, 40f), 10f);
+            yield return Foto("paisaje_22_fondo_oeste", new Vector2(6f, 8f), new Vector2(-80f, 20f), 10f);
+            // en tercera persona: el camino, el pasto y un hito
+            g.CambiarVista();
+            yield return new WaitForSeconds(0.8f);
+            yield return Foto("paisaje_23_tercera_camino", new Vector2(0.3f, 7f), new Vector2(0, 18f), 0.6f);
+            yield return Foto("paisaje_24_tercera_pasto", new Vector2(-18f, 4f), new Vector2(-24f, 12f), 0.6f);
+            yield return Foto("paisaje_25_tercera_molino", new Vector2(todo.xMax + 3f, 20f), Paisaje.Molino, 4f);
+            yield return Foto("paisaje_26_tercera_corral", Corrales.Planta(1, 19) + new Vector2(0.65f, 0.65f), Corrales.Planta(1, 43), 0.6f);
+            if (g.EnTercera) g.CambiarVista();
+            yield return new WaitForSeconds(1.5f);   // que termine de volver a la primera persona antes de soltar la cámara
+            // de arriba: se ven el tajamar, el molino y el monte alrededor de la chacra
+            {
+                var cam = g.player.cam.transform; var padre = cam.parent;
+                cam.SetParent(null, true);
+                if (g.viewModel) g.viewModel.gameObject.SetActive(false);
+                cam.position = new Vector3(0, 74f, GroundShape.PlayC.y + 6f); cam.rotation = Quaternion.Euler(90, 0, 0);
+                yield return new WaitForSeconds(0.5f); yield return Shot("paisaje_27_de_arriba");
+                cam.position = new Vector3(34f, 30f, -30f); cam.rotation = Quaternion.LookRotation(new Vector3(-12f, 0, 34f) - cam.position);
+                yield return new WaitForSeconds(0.5f); yield return Shot("paisaje_28_vuelo");
+                cam.SetParent(padre, false); cam.localPosition = Vector3.zero; cam.localRotation = Quaternion.identity;
+                if (g.viewModel) g.viewModel.gameObject.SetActive(true);
+            }
+            Application.Quit();
+        }
+
+        // Vuelta 2: los árboles con el nivel de detalle de siempre y con uno y dos niveles más simples, desde tres lugares,
+        // para elegir cuánto se pueden alivianar sin que se note. Con -autoshot-chacra-arboles C:/carpeta.
+        IEnumerator ChacraArboles(Game g)
+        {
+            g.SetPaused(false);
+            ChacraLlena(g);
+            yield return new WaitForSeconds(1.5f);
+            var veg = GameObject.Find("Vegetacion");
+            var arboles = new List<MeshRenderer>(); var guardado = new List<float>();
+            Transform cerca = null; float mejor = float.MaxValue;
+            if (veg)
+                foreach (Transform h in veg.transform)
+                {
+                    if (!(h.name.Contains("Tree") || h.name.Contains("Pine"))) continue;
+                    foreach (var r in h.GetComponentsInChildren<MeshRenderer>()) { arboles.Add(r); guardado.Add(r.meshLodSelectionBias); }
+                    float d = Vector2.Distance(new Vector2(h.position.x, h.position.z), new Vector2(-18f, 10f));
+                    if (d < mejor) { mejor = d; cerca = h; }
+                }
+            Vector2 arbol = cerca ? new Vector2(cerca.position.x, cerca.position.z) : new Vector2(-20, 10);
+            var vistas = new (string, Vector2, Vector2, float)[]
+            {
+                ("club", new Vector2(0, -5f), new Vector2(0, Corrales.ZFondo), 2.5f),
+                ("a_9_m", arbol + (GroundShape.PlayC - arbol).normalized * 9f, arbol, 3.5f),
+                ("a_20_m", arbol + (GroundShape.PlayC - arbol).normalized * 20f, arbol, 3.5f),
+                ("borde", new Vector2(Corrales.Todo.xMax + 2.5f, Corrales.Todo.center.y), new Vector2(Corrales.Todo.xMax + 30f, Corrales.Todo.center.y + 6f), 4f),
+            };
+            foreach (var (nombre, desde, hacia, alto) in vistas)
+            {
+                ChacraMirar(g, desde, hacia, alto);
+                yield return new WaitForSeconds(0.5f);
+                for (int nivel = -1; nivel <= 3; nivel++)
+                {
+                    // -1 = como quedó en la escena; 0..3 = ese nivel de más para todos
+                    for (int i = 0; i < arboles.Count; i++) arboles[i].meshLodSelectionBias = nivel < 0 ? guardado[i] : nivel;
+                    yield return new WaitForSeconds(0.3f);
+                    yield return Shot($"arboles_{nombre}_{(nivel < 0 ? "escena" : "mas_" + nivel)}");
+                }
+            }
+            Application.Quit();
+        }
+
         IEnumerator ChacraTour(Game g)
         {
             g.SetPaused(false);
