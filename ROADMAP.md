@@ -1078,6 +1078,10 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 
 **Tamaño aprobado (26/12):** el mapa de 230 m queda («me cierra el tamaño»), con corrales más grandes: 16 × 16 plantas, 21,3 m de lado (números en `ECONOMIA.md`, al final). Medido a 1920×1080 con las 1.536 plantas: 41,0 cuadros por segundo de promedio y 37,3 en el peor lugar (el fondo); con los corrales de 8 × 8 daba 51,5 y 46,7. Lo más caro: sombras 7,0 ms, campo 4,7, vegetación 4,3, vallas 3,2.
 
+**Entradas y carteles de los corrales (26/12, a pedido: «los carteles, las entradas y eso se podrían mejorar»; hecho, sin publicar, falta opinión):** cada raza tiene su entrada, con el nombre en relieve de los dos lados, portón de dos hojas y una bandera redonda que asoma sobre el camino. Al lado, un pizarrón dice el precio, cuál corral va antes o cuántas plantas hay; los cerrados llevan cadena y candado. El hueco pasó de 1,7 a 3,2 m. El portón espera a que se cierre la tarjeta de raza nueva: antes se abría detrás y no se veía. Los nombres claros tienen algo de luz propia (`M_Ent_Letra`) para leerse a contraluz. Rendimiento: 40,6 cuadros por segundo de promedio y 37,0 en el fondo (sin las entradas, 41,0 y 37,3). Código: `Entradas.cs`, `CorralesVista.cs`, `SceneBuilder.Entradas.cs`; modelos: `cosecha-assets/blender/entradas.py`; capturas: `-autoshot-entradas`.
+
+**Arranque sin interfaz (26/12):** una corrida en unas cien arrancó sin HUD, por una carrera interna de UI Toolkit al cargar la escena. `ArranqueUi.cs` inicializa esas clases antes. Es tan raro que no se pudo comprobar que lo resuelva: si vuelve, buscar «type initializer for 'UnityEngine.UIElements.UIDocument'» en el log.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

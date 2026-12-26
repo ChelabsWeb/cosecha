@@ -62,7 +62,7 @@ namespace Cosecha.Tests
                 Assert.AreEqual(-1, Corrales.En(l), $"boca {c} adentro de un corral");
                 Assert.Less(Mathf.Abs(l.x), Corrales.MedioCamino, $"boca {c} fuera del camino");
                 Assert.Greater(Mathf.Abs(l.x), Corrales.MedioCamino - 0.6f, $"boca {c} en el medio del camino");
-                Assert.Less(Vector2.Distance(l, Corrales.Tranquera(c)), 2.2f);
+                Assert.Less(Vector2.Distance(l, Corrales.Tranquera(c)), Corrales.Pilar + 1.1f);
                 // del otro lado del cartel: no se pisan
                 Assert.Greater(Vector2.Distance(l, Corrales.Cartel(c)), 3f);
             }

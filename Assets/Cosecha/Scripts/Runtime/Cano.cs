@@ -26,8 +26,8 @@ namespace Cosecha
         // El corral c tiene boca andando: tenés el caño y el corral está abierto.
         public static bool Abierta(GameState s, int c) => Tiene(s) && s.Plantas(c) > 0;
 
-        // Dónde va la boca: afuera de la valla, al costado de la tranquera que no tiene el cartel (el cartel queda del lado del club).
-        public static Vector2 Lugar(int c) => Corrales.Tranquera(c) + new Vector2(0.38f * Corrales.HaciaCamino(c), 1.9f);
+        // Dónde va la boca: afuera de la valla, al costado del pórtico que no tiene el pizarrón (el cartel queda del lado del club).
+        public static Vector2 Lugar(int c) => Corrales.Tranquera(c) + new Vector2(0.38f * Corrales.HaciaCamino(c), Corrales.Pilar + 0.9f);
         // La boca mira al club; el caño sube por detrás (del lado del fondo), sin meterse en el corral.
         public static Vector2 Frente(int c) => new Vector2(0, -1);
 

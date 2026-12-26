@@ -786,6 +786,7 @@ namespace Cosecha
             hud?.ShowShop(ShopOpen);
             hud?.ShowAdmin(AdminOpen);
             hud?.ShowNuevaRaza(NuevaRazaOpen ? nuevaRaza : -1);
+            if (corrales) corrales.espera = NuevaRazaOpen;   // el portón se abre cuando ya se lo puede ver
             hud?.ShowBrujo(BrujoOpen);
             hud?.ShowBlackjack(BjOpen);
             player.eyeHeight = Sentado ? Casa.OjoSentado : ojoParado;

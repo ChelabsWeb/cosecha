@@ -121,7 +121,7 @@ namespace Cosecha.Tests
                 Assert.IsTrue(enBorde, $"corral {c + 1}: la tranquera va sobre la valla");
                 Assert.Less(Mathf.Abs(t.x), Mathf.Abs(r.center.x), "del lado del camino central");
                 Assert.IsFalse(r.Contains(s), "el cartel queda afuera");
-                Assert.Less(Vector2.Distance(s, t), 3f, "el cartel queda al lado de la tranquera");
+                Assert.Less(Vector2.Distance(s, t), Corrales.Pilar + 1.5f, "el pizarrón queda al lado de la entrada");
             }
         }
 

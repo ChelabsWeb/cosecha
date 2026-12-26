@@ -20,6 +20,8 @@ namespace Cosecha
         public const float MedioCamino = 2.0f;                          // del eje del camino a la valla de cada lado
         public const float Cada = 36f;                                  // de una parcela a la siguiente, a lo largo del camino
         public const float Arranque = 0.4f;                             // z de la primera valla, la que mira al club
+        public const float Hueco = 3.2f;                                // ancho libre de la entrada (el portón de dos hojas)
+        public const float Pilar = Hueco / 2 + 0.25f;                   // del medio de la entrada al eje de cada pilar del pórtico
         public const int Cuantos = 6, Huecos = Cuantos - 1;
         public const float ZFondo = Arranque + Huecos * Cada + Largo;   // z de la última valla (201,7)
         static readonly Vector2[] Centro = Centros();
@@ -55,8 +57,8 @@ namespace Cosecha
             return new Vector2(Centro[c].x < 0 ? r.xMax : r.xMin, Centro[c].y);
         }
 
-        // El cartel: afuera, al costado de la tranquera, del lado de la tolva.
-        public static Vector2 Cartel(int c) => Tranquera(c) + new Vector2(0.55f * HaciaCamino(c), -1.7f);
+        // El pizarrón: afuera, al costado del pórtico, del lado de la tolva.
+        public static Vector2 Cartel(int c) => Tranquera(c) + new Vector2(0.55f * HaciaCamino(c), -(Pilar + 1.2f));
 
         // Hacia dónde mira la cara del cartel: al camino. Así la tabla queda paralela a la valla.
         public static Vector2 CartelFrente(int c) => new Vector2(HaciaCamino(c), 0);

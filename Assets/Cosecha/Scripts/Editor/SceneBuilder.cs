@@ -454,24 +454,17 @@ namespace Cosecha.EditorTools
             return new Kit { poste = P("Poste"), riel = P("Riel"), relleno = P("Relleno"), deco = P("Deco") };
         }
 
-        // Vallas con onda (una por raza), tranquera de madera sobre el camino y cartel pintado con el color de la raza.
+        // Vallas con onda (una por raza) y, sobre el camino, la entrada: pórtico, portón, bandera y pizarrón (SceneBuilder.Entradas.cs).
         static CorralesVista BuildCorrales(System.Random rnd)
         {
             var parent = new GameObject("Corrales").transform;
             var vista = parent.gameObject.AddComponent<CorralesVista>();
-            vista.hojas = new Transform[Razas.Count];
-            var textos = new List<TextMesh>();
+            vista.hojas = new Transform[Razas.Count * Entradas.Hojas];
+            vista.candados = new GameObject[Razas.Count];
+            vista.arriba = new TextMesh[Razas.Count]; vista.datos = new TextMesh[Razas.Count];
             float R() => (float)rnd.NextDouble();
-            var wood = MaterialLibrary.Get("M_Tranquera");
-            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Baloo2-800.ttf");
-            const float hueco = 1.7f;   // ancho de la tranquera
 
             Vector3 G(Vector2 q) => new Vector3(q.x, GroundShape.Height(q.x, q.y), q.y);
-            GameObject Prim(PrimitiveType t, string name, Transform par, Material m)
-            {
-                var go = GameObject.CreatePrimitive(t); Object.DestroyImmediate(go.GetComponent<Collider>());
-                go.name = name; go.transform.SetParent(par, false); go.GetComponent<Renderer>().sharedMaterial = m; return go;
-            }
             // Valla con onda por raza (cosecha-assets/blender/vallas.py): poste, riel estirable, relleno que se repite y,
             // a veces, un adorno por tramo. Todo lo de un corral se combina en una malla por material.
             var porMat = new Dictionary<Material, List<CombineInstance>>();
@@ -486,10 +479,11 @@ namespace Cosecha.EditorTools
                     l.Add(new CombineInstance { mesh = p.mesh, subMeshIndex = s, transform = m * p.local });
                 }
             }
+            Vector2Int ClavePoste(Vector2 q) => Vector2Int.RoundToInt(q * 20);
             Vector3 Poste(Vector2 q)
             {
                 var p = G(q);
-                if (postes.Add(Vector2Int.RoundToInt(q * 20)))
+                if (postes.Add(ClavePoste(q)))
                     Poner(piezas.poste, Matrix4x4.TRS(p, Quaternion.Euler(R() * 3 - 1.5f, kit.giraPoste ? R() * 360 : (R() * 6 - 3), R() * 3 - 1.5f), Vector3.one));
                 return p;
             }
@@ -502,8 +496,9 @@ namespace Cosecha.EditorTools
                 col.size = new Vector3(0.2f, 1.4f, d.magnitude);
             }
             // un tramo de valla de a hasta b: postes cada ~2 m, rieles y relleno entre ellos, adorno y un collider
-            void Tramo(Transform par, Vector2 a, Vector2 b, Vector2 centro)
+            void Tramo(Transform par, Vector2 a, Vector2 b, int c)
             {
+                var centro = Corrales.CentroDe(c);
                 int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / kit.espacio));
                 for (int i = 0; i < n; i++)
                 {
@@ -529,7 +524,8 @@ namespace Cosecha.EditorTools
                         var mid = Vector2.Lerp(qa, qb, 0.35f + 0.3f * R());
                         var afuera = (mid - centro).normalized;
                         var q = mid + afuera * 0.38f;
-                        Poner(piezas.deco, Matrix4x4.TRS(G(q), Quaternion.Euler(0, R() * 360, 0), Vector3.one));
+                        if (Vector2.Distance(q, Corrales.Cartel(c)) > 1.1f && Vector2.Distance(q, Cano.Lugar(c)) > 0.8f)   // que no tape el pizarrón ni la boca del caño
+                            Poner(piezas.deco, Matrix4x4.TRS(G(q), Quaternion.Euler(0, R() * 360, 0), Vector3.one));
                     }
                 }
                 Pared(par, a, b);
@@ -541,13 +537,14 @@ namespace Cosecha.EditorTools
                 var r = Corrales.Valla(c); var t = Corrales.Tranquera(c); float d = Corrales.HaciaCamino(c);
                 float xCamino = d > 0 ? r.xMax : r.xMin, xAfuera = d > 0 ? r.xMin : r.xMax;
                 kit = VallaKit.De(Razas.Keys[c]); piezas = CargarKit(Razas.Keys[c]); porMat.Clear(); postes.Clear();
-                var centro = Corrales.CentroDe(c);
-                // tres lados enteros y el del camino partido por la tranquera
-                Tramo(cg, new Vector2(xAfuera, r.yMin), new Vector2(xCamino, r.yMin), centro);
-                Tramo(cg, new Vector2(xAfuera, r.yMax), new Vector2(xCamino, r.yMax), centro);
-                Tramo(cg, new Vector2(xAfuera, r.yMin), new Vector2(xAfuera, r.yMax), centro);
-                Tramo(cg, new Vector2(xCamino, r.yMin), new Vector2(xCamino, t.y - hueco / 2), centro);
-                Tramo(cg, new Vector2(xCamino, t.y + hueco / 2), new Vector2(xCamino, r.yMax), centro);
+                // tres lados enteros y el del camino partido por la entrada: la valla llega hasta el eje de cada pilar, sin poste ahí
+                var pilarClub = new Vector2(xCamino, t.y - Corrales.Pilar); var pilarFondo = new Vector2(xCamino, t.y + Corrales.Pilar);
+                postes.Add(ClavePoste(pilarClub)); postes.Add(ClavePoste(pilarFondo));
+                Tramo(cg, new Vector2(xAfuera, r.yMin), new Vector2(xCamino, r.yMin), c);
+                Tramo(cg, new Vector2(xAfuera, r.yMax), new Vector2(xCamino, r.yMax), c);
+                Tramo(cg, new Vector2(xAfuera, r.yMin), new Vector2(xAfuera, r.yMax), c);
+                Tramo(cg, new Vector2(xCamino, r.yMin), pilarClub, c);
+                Tramo(cg, pilarFondo, new Vector2(xCamino, r.yMax), c);
                 foreach (var kv in porMat)
                 {
                     var mesh = new Mesh { name = "Valla_" + Razas.Keys[c] + "_" + kv.Key.name, indexFormat = IndexFormat.UInt32 };
@@ -558,55 +555,8 @@ namespace Cosecha.EditorTools
                     var mr = vg.AddComponent<MeshRenderer>(); mr.sharedMaterial = kv.Key; mr.lightProbeUsage = LightProbeUsage.Off;
                 }
 
-                // tranquera: bisagra en el poste norte, la hoja cuelga hacia -z
-                var bis = G(new Vector2(xCamino, t.y + hueco / 2));
-                var hoja = new GameObject("Tranquera").transform; hoja.SetParent(cg, false); hoja.position = bis;
-                float L = hueco - 0.08f;
-                foreach (var y in new[] { 0.35f, 0.7f, 1.02f })
-                {
-                    var tabla = Prim(PrimitiveType.Cube, "Tabla", hoja, wood);
-                    tabla.transform.localPosition = new Vector3(0, y, -L / 2); tabla.transform.localScale = new Vector3(0.05f, 0.11f, L);
-                }
-                foreach (var z in new[] { -0.04f, -L + 0.04f })
-                {
-                    var p = Prim(PrimitiveType.Cube, "Larguero", hoja, wood);
-                    p.transform.localPosition = new Vector3(0, 0.6f, z); p.transform.localScale = new Vector3(0.06f, 1.0f, 0.08f);
-                }
-                var diag = Prim(PrimitiveType.Cube, "Diagonal", hoja, wood);
-                diag.transform.localPosition = new Vector3(0, 0.68f, -L / 2); diag.transform.localScale = new Vector3(0.045f, 0.09f, Mathf.Sqrt(L * L + 0.45f));
-                diag.transform.localRotation = Quaternion.Euler(Mathf.Atan2(0.67f, L) * Mathf.Rad2Deg, 0, 0);
-                var hc = hoja.gameObject.AddComponent<BoxCollider>(); hc.center = new Vector3(0, 0.7f, -L / 2); hc.size = new Vector3(0.15f, 1.4f, L);
-                vista.hojas[c] = hoja;
-
-                // cartel: poste y tabla pintada con el color de la raza, paralela a la valla y mirando al camino.
-                // La cara de frente es la -z local: se gira para que -z apunte a CartelFrente.
-                var cq = Corrales.Cartel(c); var cp = G(cq); var fr = Corrales.CartelFrente(c);
-                var cartel = new GameObject("Cartel").transform; cartel.SetParent(cg, false); cartel.position = cp;
-                var pata = Prim(PrimitiveType.Cube, "Pata", cartel, wood);
-                pata.transform.localPosition = new Vector3(0, 0.6f, 0.03f); pata.transform.localScale = new Vector3(0.09f, 1.2f, 0.09f);
-                var tabla2 = Prim(PrimitiveType.Cube, "Tabla", cartel, MaterialLibrary.Get("M_Cartel_" + Razas.Keys[c]));
-                tabla2.transform.localPosition = new Vector3(0, 1.25f, -0.03f); tabla2.transform.localScale = new Vector3(1.25f, 0.5f, 0.05f);
-                var cc = cartel.gameObject.AddComponent<BoxCollider>(); cc.center = new Vector3(0, 0.8f, 0); cc.size = new Vector3(0.3f, 1.6f, 0.3f);
-                if (font)
-                {
-                    // un texto por cara: de frente (mira al camino) y de espaldas (mira al corral)
-                    foreach (var (z, giro) in new[] { (-0.062f, 0f), (0.062f, 180f) })
-                    {
-                        var tx = new GameObject("Nombre"); tx.transform.SetParent(cartel, false);
-                        tx.transform.localPosition = new Vector3(0, 1.25f, z); tx.transform.localRotation = Quaternion.Euler(0, giro, 0);
-                        var tm = tx.AddComponent<TextMesh>();
-                        tm.font = font; tm.text = Razas.Nombres[c]; tm.fontSize = 64; tm.characterSize = 0.022f;
-                        tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
-                        tm.color = new Color(0.045f, 0.025f, 0.01f);   // los colores de vértice no pasan a lineal: un marrón casi negro se ve tinta
-                        tx.GetComponent<MeshRenderer>().sharedMaterial = vista.textoMat = TextoMaterial(font);
-                        textos.Add(tm);
-                        tx.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-                        var b = tx.GetComponent<MeshRenderer>().bounds; if (b.size.x > 1.1f) tm.characterSize *= 1.1f / b.size.x;
-                    }
-                }
-                cartel.rotation = Quaternion.LookRotation(new Vector3(-fr.x, 0, -fr.y));   // después de medir el texto en ejes del mundo
+                ArmarEntrada(vista, cg, c);
             }
-            vista.textos = textos.ToArray();
             return vista;
         }
 

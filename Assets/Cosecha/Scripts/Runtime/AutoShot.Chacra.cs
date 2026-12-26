@@ -23,7 +23,8 @@ namespace Cosecha
             for (int i = 0; i < args.Length; i++)
             {
                 string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido"
-                    : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : args[i] == "-autoshot-herramientas" ? "herramientas" : null;
+                    : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : args[i] == "-autoshot-herramientas" ? "herramientas"
+                    : args[i] == "-autoshot-entradas" ? "entradas" : null;
                 if (modo == null) continue;
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                 var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -43,6 +44,7 @@ namespace Cosecha
             if (chacra == "paisaje") return ChacraPaisaje(g);
             if (chacra == "arboles") return ChacraArboles(g);
             if (chacra == "herramientas") return ChacraHerramientas(g);
+            if (chacra == "entradas") return ChacraEntradas(g);
             return ChacraPerf(g);
         }
 
@@ -542,6 +544,63 @@ namespace Cosecha
                     yield return Shot($"arboles_{nombre}_{(nivel < 0 ? "escena" : "mas_" + nivel)}");
                 }
             }
+            Application.Quit();
+        }
+
+        // Las entradas de los corrales (Entradas.cs). Con -autoshot-entradas C:/carpeta: cada una abierta y con el corral lleno,
+        // los pizarrones, el camino con las banderas, desde adentro, y el corral 2 cerrado, abriéndose y abierto.
+        IEnumerator ChacraEntradas(Game g)
+        {
+            g.SetPaused(false); ChacraLlena(g);
+            yield return new WaitForSeconds(1.5f);
+            IEnumerator Foto(string nombre, Vector2 desde, Vector2 hacia, float alto, float espera = 0.7f)
+            {
+                ChacraMirar(g, desde, hacia, alto);
+                yield return new WaitForSeconds(espera); yield return Shot(nombre);
+            }
+            if (g.viewModel) g.viewModel.gameObject.SetActive(false);
+            for (int c = 0; c < Razas.Count; c++)
+            {
+                var t = Corrales.Tranquera(c); float d = Corrales.HaciaCamino(c);
+                yield return Foto($"ent_{c + 1}a_{Razas.Keys[c]}", t + new Vector2(d * 6.2f, -2.4f), t + new Vector2(0, -0.5f), 1.9f);
+            }
+            yield return Foto("ent_7_camino", new Vector2(0.3f, -3f), new Vector2(0.4f, 30f), 1.6f);
+            yield return Foto("ent_7b_camino_medio", new Vector2(-0.4f, 72f), new Vector2(-1.4f, 84f), 2.2f);
+            for (int c = 0; c < Razas.Count; c += 3)
+            {
+                var t = Corrales.Tranquera(c); float d = Corrales.HaciaCamino(c);
+                yield return Foto($"ent_8_adentro_{c + 1}", t + new Vector2(-d * 5.5f, 0.65f), t, 1.9f);
+            }
+            // el corral 2 de cerrado a abierto, y el 3 todavía sin poder comprarse
+            for (int c = 1; c < Razas.Count; c++) g.S.plantas[c] = 0;
+            g.field.Sync(g.S, false); g.corrales?.Sync(g.S, false);
+            var t1 = Corrales.Tranquera(1); float d1 = Corrales.HaciaCamino(1);
+            yield return Foto("ent_9a_cerrada", t1 + new Vector2(d1 * 5.2f, -2.2f), t1 + new Vector2(0, -0.5f), 1.5f);
+            yield return Foto("ent_9b_candado", t1 + new Vector2(d1 * 1.9f, -0.5f), t1, 0.7f);
+            yield return Foto("ent_9c_pizarron", Corrales.Cartel(1) + Corrales.CartelFrente(1) * 1.7f, Corrales.Cartel(1), 1.15f);
+            yield return Foto("ent_9d_sin_vender", Corrales.Cartel(2) + Corrales.CartelFrente(2) * 1.7f, Corrales.Cartel(2), 1.15f);
+            ChacraMirar(g, t1 + new Vector2(d1 * 5.2f, -2.2f), t1 + new Vector2(0, -0.5f), 1.5f);
+            yield return new WaitForSeconds(0.5f);
+            g.Buy(Economy.KeyCorral(1));
+            yield return new WaitForSeconds(0.8f);   // con la tarjeta de raza nueva abierta, el portón espera
+            g.CloseNuevaRaza();
+            yield return new WaitForSeconds(0.3f); yield return Shot("ent_9e_abriendo");
+            yield return new WaitForSeconds(2.5f); yield return Shot("ent_9f_abierta");
+            yield return Foto("ent_9g_pizarron_abierto", Corrales.Cartel(1) + Corrales.CartelFrente(1) * 1.7f, Corrales.Cartel(1), 1.15f);
+            // caminando derecho por la entrada: no se traba con las hojas ni con los pilares
+            ChacraMirar(g, t1 + new Vector2(d1 * 1.5f, 0.65f), t1 + new Vector2(-d1 * 6f, 0.65f), 1.2f);
+            g.player.forzarPaso = new Vector2(0, 1);
+            yield return new WaitForSeconds(1.4f);
+            g.player.forzarPaso = Vector2.zero;
+            var pp = g.player.transform.position;
+            Debug.Log($"[Cosecha] Entradas: caminando derecho quedó en el corral {Corrales.En(new Vector2(pp.x, pp.z)) + 1} (tiene que dar 2)");
+            // con el caño, la boca del otro lado del pórtico
+            ChacraLlena(g); g.S.Give(Cano.Item); g.cano?.Sync(g.S, false, g.HopperPos);
+            yield return new WaitForSeconds(1.5f);
+            var t3 = Corrales.Tranquera(3); float d3 = Corrales.HaciaCamino(3);
+            yield return Foto("ent_10_con_cano", t3 + new Vector2(d3 * 6.2f, 2.5f), t3 + new Vector2(0, 0.6f), 1.8f, 1.5f);
+            if (g.viewModel) g.viewModel.gameObject.SetActive(true);
+            yield return Foto("ent_11_jugando", Corrales.Tranquera(0) + new Vector2(2.4f, -5.2f), Corrales.Tranquera(0) + new Vector2(0, 0.5f), 1.6f);
             Application.Quit();
         }
 
