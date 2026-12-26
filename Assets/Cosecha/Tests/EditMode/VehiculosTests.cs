@@ -78,7 +78,7 @@ namespace Cosecha.Tests
             var s = GameState.FromJson("{\"money\":50,\"tools\":[\"tijeras\",\"aspi\"]}");
             Assert.IsNotNull(s);
             Assert.IsFalse(Vehiculos.Alguno(s));
-            Assert.AreEqual(40, Economy.Capacity(s));
+            Assert.AreEqual(Economy.TanqueBase, Economy.Capacity(s));
         }
 
         // ---------- el efecto ----------
@@ -100,8 +100,8 @@ namespace Cosecha.Tests
             s.Give(Vehiculos.Cuatri);
             Assert.AreEqual(Mathf.RoundToInt(antes * 1.5f), Economy.Capacity(s));
             s.Give("carre"); s.SetLv("moch", 3);
-            Assert.AreEqual(Mathf.RoundToInt((40 + 30) * 3 * 1.5f), Economy.Capacity(s));
-            Assert.AreEqual(Mathf.RoundToInt((40 + 40) * 3 * 1.5f), Economy.Capacity(s, 4), "y el nivel siguiente, para la tienda");
+            Assert.AreEqual(Mathf.RoundToInt((Economy.TanqueBase + Economy.TanquePaso * 3) * 3 * 1.5f), Economy.Capacity(s));
+            Assert.AreEqual(Mathf.RoundToInt((Economy.TanqueBase + Economy.TanquePaso * 4) * 3 * 1.5f), Economy.Capacity(s, 4), "y el nivel siguiente, para la tienda");
         }
 
         // ---------- las reglas ----------
