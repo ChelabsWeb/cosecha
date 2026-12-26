@@ -1121,6 +1121,7 @@ namespace Cosecha
                 else if (g.NearSillaBJ) SetPrompt("E", "Sentarse a la mesa de blackjack");
                 else SetPrompt("", "");
             }
+            else if (HongosPrompt()) { }   // línea hongos: el montacargas con paradas y la galería (HudHongos.cs)
             else if (g.Montado) SetPrompt("", "");
             else if (g.EnCueva)
             {

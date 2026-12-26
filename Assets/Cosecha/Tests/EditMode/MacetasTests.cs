@@ -131,13 +131,26 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Los_niveles_2_y_3_se_ven_pero_no_se_venden_todavia()
+        public void El_nivel_2_se_vende_y_el_3_se_ve_pero_todavia_no()
         {
+            // 25/12: el nivel 2 es la galería de hongos (Hongos.cs) y ya se construyó; el 3 sigue en el cartel.
             var s = Rico();
+            s.money = Macetas.CostoNivel[0] - 1;
             Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyNivel, out float c, out string b));
             Assert.AreEqual(Macetas.CostoNivel[0], c);
+            Assert.IsNull(b, "falta plata, nada más");
+            s.money = Macetas.CostoNivel[0];
+            Assert.IsTrue(Macetas.TryBuy(s, Macetas.KeyNivel));
+            Assert.AreEqual(0f, s.money);
+            Assert.AreEqual(2, Macetas.Niveles(s));
+            s.money = 1e12f;
+            Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyNivel, out c, out b));
+            Assert.AreEqual(Macetas.CostoNivel[1], c);
             StringAssert.Contains("próxima tanda", b);
-            Assert.AreEqual(1, Macetas.Niveles(s));
+            Assert.IsFalse(Macetas.TryBuy(s, Macetas.KeyNivel));
+            Assert.AreEqual(2, Macetas.Niveles(s));
+            StringAssert.Contains("hongos", Macetas.Nombre(new GameState(), Macetas.KeyNivel));
+            StringAssert.Contains("nivel 3", Macetas.Nombre(s, Macetas.KeyNivel));
         }
 
         // ───────── el montacargas como tolva ─────────

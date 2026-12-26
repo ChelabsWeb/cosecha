@@ -1,6 +1,9 @@
 // La cueva, tanda 1 (CAPITULO2.md, ROADMAP §8.17): el pozo con el montacargas y el nivel 1, en la misma escena,
 // 60 m abajo del costado del club. Se baja por la trampilla cuando la deuda está saldada. La roca, el piso y los
 // detalles los arma SceneBuilder.BuildCueva con Cueva.fbx (cueva.py); CuevaVista los mueve. Acá, solo cuentas puras.
+// 25/12: el montacargas tiene paradas. Arriba, las macetas a 60 m y, cuando se abre con la compra del tablero
+// (Macetas.KeyNivel), la galería de hongos a 95 m (Hongos.cs). En el piso de las macetas hay una reja que tapa el
+// agujero del pozo y se abre solo mientras la jaula lo cruza.
 using UnityEngine;
 
 namespace Cosecha
@@ -25,6 +28,24 @@ namespace Cosecha
         public const float SolHasta = 14f;         // a esta profundidad ya no llega nada de afuera
         public const float Espera = 3f;            // sin usar, la plataforma queda guardada acá, con las tapas cerradas arriba
         public const float Guardar = 3.5f;         // alejándote más que esto de la boca, se vuelve a guardar
+
+        // ---------- las paradas ----------
+        public const float HondoHongos = 95f;      // del suelo del campo al piso de la galería de hongos
+        public const int ParadaCampo = 0, ParadaMacetas = 1, ParadaHongos = 2;
+        public const float RejaAntes = 7f;         // la reja de las macetas se abre con la jaula a esto de llegarle…
+        public const float RejaDespues = 8f;       // …y se cierra cuando ya pasó esto más abajo
+        public const float RejaTarda = 0.35f;      // segundos para abrir o cerrar del todo (a 15 m/s, RejaAntes da 0,47 s)
+
+        // La galería de hongos se abre con la compra del tablero («Abrir el nivel 2»).
+        public static bool HongosAbiertos(GameState s) => Macetas.Niveles(s) >= 2;
+        // Cuántas paradas tiene el montacargas: campo y macetas; con los hongos abiertos, tres.
+        public static int Paradas(GameState s) => HongosAbiertos(s) ? 3 : 2;
+        // En qué nivel está parado alguien a esa profundidad: 0 el campo, 1 las macetas, 2 los hongos.
+        public static int Nivel(float prof) => prof < Umbral ? ParadaCampo : prof < (Hondo + HondoHongos) / 2 ? ParadaMacetas : ParadaHongos;
+        // Qué tanto manda la galería de hongos sobre la luz de la cueva: 0 en las macetas, 1 llegando abajo.
+        public static float HundidoHongos(float prof) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Hondo + 4f, HondoHongos - 8f, prof));
+        // Ángulo de cada hoja de la reja (0 cerrada, 88° colgando hacia el pozo) para un avance 0..1.
+        public static float AnguloReja(float abre) => 88f * Mathf.SmoothStep(0, 1, Mathf.Clamp01(abre));
 
         public static bool Abierta(GameState s) => Deuda.Saldada(s);
 
@@ -78,23 +99,68 @@ namespace Cosecha
         public static bool Cerca(Vector3 a, Vector2 b, float r) { float dx = a.x - b.x, dz = a.z - b.y; return dx * dx + dz * dz < r * r; }
     }
 
-    // El montacargas: dónde está (profundidad desde la boca: 0 arriba, Espera guardado, Hondo en el nivel 1) y el viaje.
+    // El montacargas: dónde está (profundidad desde la boca: 0 arriba, Espera guardado, y la de cada parada) y el viaje.
+    // Paradas: 0 el campo, 1 las macetas y, si se le pasa una tercera profundidad, 2 los hongos. La tercera arranca
+    // cerrada: se abre con Abrir(3) cuando se compra el nivel.
     public sealed class Montacargas
     {
-        public readonly float Hondo;
+        readonly float[] paradas;
+        public int Paradas => paradas.Length;
+        public int Abiertas { get; private set; } = 2;                 // hasta cuál se puede ir (2: campo y macetas)
+        public float Hondo => paradas[Abiertas - 1];                   // la parada más honda que está abierta
+        public float ProfDe(int parada) => paradas[Mathf.Clamp(parada, 0, paradas.Length - 1)];
         public float Prof { get; private set; }
         public bool Viajando => t >= 0;
         public bool Bajando { get; private set; }
-        public bool Arriba => !Viajando && Prof <= 0.01f;
-        public bool Abajo => !Viajando && Prof >= Hondo - 0.01f;
+        // En qué parada está quieto (-1 viajando, guardado o a mitad de camino).
+        public int En
+        {
+            get
+            {
+                if (Viajando) return -1;
+                for (int i = 0; i < paradas.Length; i++) if (Mathf.Abs(Prof - paradas[i]) < 0.01f) return i;
+                return -1;
+            }
+        }
+        public bool EnParada(int parada) => parada >= 0 && En == parada;
+        public bool Arriba => En == 0;
+        public bool Abajo => En >= 1;                                  // quieto en una parada de la cueva
         public bool Guardado => !Viajando && Mathf.Abs(Prof - Cueva.Espera) < 0.01f;
         public float Destino => Viajando ? hasta : Prof;
         float t = -1, desde, hasta;
 
-        public Montacargas(float hondo = Cueva.Hondo) { Hondo = hondo; Prof = Cueva.Espera; }
+        public Montacargas(float hondo = Cueva.Hondo, float hondoHongos = 0)
+        {
+            paradas = hondoHongos > hondo ? new[] { 0f, hondo, hondoHongos } : new[] { 0f, hondo };
+            Prof = Cueva.Espera;
+        }
+
+        // Cuántas paradas están abiertas (2 o 3). Con la jaula más abajo de lo que queda abierto, no se cierra.
+        public void Abrir(int cuantas)
+        {
+            cuantas = Mathf.Clamp(cuantas, 2, paradas.Length);
+            if (cuantas < Abiertas && (Prof > paradas[cuantas - 1] + 0.01f || (Viajando && hasta > paradas[cuantas - 1] + 0.01f))) return;
+            Abiertas = cuantas;
+        }
 
         // Arriba, o yendo a la boca, o saliendo de ella y todavía cerca: las tapas tienen que estar abiertas.
         public bool PorLaBoca => Arriba || (Viajando && (hasta <= 0.01f || desde <= 0.01f) && Prof < Cueva.TapaHasta);
+
+        // El viaje en curso pasa por esa profundidad (las puntas cuentan).
+        public bool Cruza(float prof) => Viajando && prof >= Mathf.Min(desde, hasta) - 0.01f && prof <= Mathf.Max(desde, hasta) + 0.01f;
+
+        // La reja del piso de las macetas: abierta solo mientras la jaula cruza ese piso, yendo a los hongos o viniendo
+        // de ellos. Un viaje entre el campo y las macetas no la toca: la jaula apoya encima.
+        public bool PorLaReja
+        {
+            get
+            {
+                if (!Viajando || paradas.Length < 3) return false;
+                float p1 = paradas[1];
+                if (Mathf.Max(desde, hasta) <= p1 + 0.01f || Mathf.Min(desde, hasta) > p1 + 0.01f) return false;
+                return Prof > p1 - Cueva.RejaAntes && Prof < p1 + Cueva.RejaDespues;
+            }
+        }
 
         // Arranca hacia una profundidad (después de Cueva.Subida). Falso si ya viaja o ya está ahí.
         public bool Ir(float destino)
@@ -105,7 +171,10 @@ namespace Cosecha
             desde = Prof; hasta = destino; Bajando = destino > Prof; t = 0;
             return true;
         }
-        public bool Viajar(bool bajar) => Ir(bajar ? Hondo : 0);
+        // A una parada: falso si no existe, está cerrada, ya viaja o ya está ahí.
+        public bool IrA(int parada) => parada >= 0 && parada < Abiertas && Ir(paradas[parada]);
+        // El viaje de siempre: a las macetas o a la boca.
+        public bool Viajar(bool bajar) => IrA(bajar ? Cueva.ParadaMacetas : Cueva.ParadaCampo);
 
         // Avanza; verdadero el cuadro en que llega.
         public bool Tick(float dt)
@@ -122,6 +191,6 @@ namespace Cosecha
         public float Acomodo => t < 0 ? 1 : Mathf.Clamp01(t / Cueva.Subida);
         public float Velocidad => t < 0 ? 0 : Cueva.Velocidad(Mathf.Abs(hasta - desde), t - Cueva.Subida);
 
-        public void Reset() { Prof = Cueva.Espera; t = -1; Bajando = false; }
+        public void Reset() { Prof = Cueva.Espera; t = -1; Bajando = false; Abiertas = 2; }
     }
 }
