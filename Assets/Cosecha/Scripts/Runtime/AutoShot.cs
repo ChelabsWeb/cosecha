@@ -1965,6 +1965,7 @@ namespace Cosecha
             yield return null; yield return null;
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            System.IO.Directory.CreateDirectory(dir);   // sin la carpeta la captura tira y el juego queda colgado sin salir
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
             Destroy(tex);
         }
