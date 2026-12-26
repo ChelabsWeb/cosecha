@@ -54,6 +54,7 @@ namespace Cosecha
             g.ResetGame();
             if (chacra != null) { yield return RecorrerChacraModo(g); yield break; }   // AutoShot.Chacra.cs
             if (movil != null) { yield return RecorrerMovil(g); yield break; }
+            if (radio) { yield return RecorrerRadio(g); yield break; }   // AutoShot.Radio.cs
             if (ui) { yield return RecorrerInterfaz(g, gordo); yield break; }
             if (corrales) { yield return RecorrerCorrales(g, gordo); yield break; }
             if (fumar) { yield return RecorrerFumar(g, gordo); yield break; }

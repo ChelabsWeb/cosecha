@@ -60,7 +60,92 @@ namespace Cosecha.Tests
         [Test]
         public void El_rotulo_cuenta_desde_uno()
         {
-            Assert.AreEqual("Música: Etirwer · Kistol (2 de 7)", MusicaLogic.Rotulo("Etirwer · Kistol", 1, 7));
+            Assert.AreEqual("Radio: Etirwer · Kistol (2 de 7)", MusicaLogic.Rotulo("Etirwer · Kistol", 1, 7));
+        }
+
+        [Test]
+        public void Con_la_radio_apagada_o_todo_callado_no_suena()
+        {
+            Assert.AreEqual(MusicaLogic.Volumen, MusicaLogic.Objetivo(false, false), 1e-6f);
+            Assert.AreEqual(0f, MusicaLogic.Objetivo(true, false));
+            Assert.AreEqual(0f, MusicaLogic.Objetivo(false, true));
+        }
+
+        [Test]
+        public void Un_tema_largo_da_paso_cuando_le_queda_el_cruce()
+        {
+            float largo = 206f;
+            Assert.IsFalse(MusicaLogic.TocaCambiar(100f, largo, 100f, 11));
+            Assert.IsFalse(MusicaLogic.TocaCambiar(largo - MusicaLogic.Cruce - 0.1f, largo, largo - MusicaLogic.Cruce - 0.1f, 11));
+            Assert.IsTrue(MusicaLogic.TocaCambiar(largo - MusicaLogic.Cruce, largo, largo - MusicaLogic.Cruce, 11));
+        }
+
+        [Test]
+        public void Un_loop_corto_se_repite_hasta_cumplir_su_rato_al_aire()
+        {
+            // 28,7 s de loop: en la primera vuelta no cambia aunque esté por terminar; recién en la que pasa el mínimo.
+            float largo = 28.7f, alAire = 0f, dt = 0.05f; int vueltas = 0; float t = 0f;
+            Assert.IsFalse(MusicaLogic.TocaCambiar(largo - 0.1f, largo, largo - 0.1f, 11));
+            while (!MusicaLogic.TocaCambiar(t, largo, alAire, 11) && alAire < 1000f)
+            {
+                t += dt; alAire += dt;
+                if (t >= largo) { t -= largo; vueltas++; }
+            }
+            Assert.GreaterOrEqual(alAire + MusicaLogic.Cruce, MusicaLogic.MinimoAlAire);
+            Assert.Less(alAire, MusicaLogic.MinimoAlAire + largo);
+            Assert.AreEqual(5, vueltas);
+        }
+
+        [Test]
+        public void Con_un_solo_tema_no_hay_a_quien_darle_paso()
+        {
+            Assert.IsFalse(MusicaLogic.TocaCambiar(205f, 206f, 500f, 1));
+            Assert.IsFalse(MusicaLogic.TocaCambiar(205f, 206f, 500f, 0));
+            Assert.IsFalse(MusicaLogic.TocaCambiar(0f, 0f, 500f, 11));
+        }
+
+        [Test]
+        public void El_tema_guardado_se_busca_por_su_clave()
+        {
+            var claves = new[] { "01_milonga", "08_montego", "09_maccary_bay" };
+            Assert.AreEqual(2, MusicaLogic.IndiceDe(claves, "09_maccary_bay", 1));
+            Assert.AreEqual(1, MusicaLogic.IndiceDe(claves, "un_tema_que_se_saco", 1));
+            Assert.AreEqual(1, MusicaLogic.IndiceDe(claves, "", 1));
+            Assert.AreEqual(1, MusicaLogic.IndiceDe(claves, null, 1));
+            Assert.AreEqual(2, MusicaLogic.IndiceDe(claves, null, 99));
+            Assert.AreEqual(-1, MusicaLogic.IndiceDe(new string[0], "08_montego", 0));
+            Assert.AreEqual(-1, MusicaLogic.IndiceDe(null, "08_montego", 0));
+        }
+
+        [Test]
+        public void El_parlante_se_mueve_igual_con_la_musica_fuerte_o_bajita()
+        {
+            float picoA = 0f, picoB = 0f;
+            float fuerte = MusicaLogic.Pulso(0.30f, ref picoA, 0.016f);
+            float bajita = MusicaLogic.Pulso(0.03f, ref picoB, 0.016f);
+            Assert.AreEqual(1f, fuerte, 1e-5f);
+            Assert.AreEqual(1f, bajita, 1e-5f);
+            Assert.AreEqual(0.5f, MusicaLogic.Pulso(0.15f, ref picoA, 0f), 1e-5f);
+        }
+
+        [Test]
+        public void En_silencio_el_parlante_queda_quieto()
+        {
+            float pico = 0f;
+            Assert.AreEqual(0f, MusicaLogic.Pulso(0f, ref pico, 0.016f));
+            pico = 0.3f;
+            Assert.AreEqual(0f, MusicaLogic.Pulso(0f, ref pico, 0.016f));
+        }
+
+        [Test]
+        public void El_pico_se_olvida_y_un_pasaje_suave_vuelve_a_mover_el_parlante()
+        {
+            float pico = 0.3f;
+            float antes = MusicaLogic.Pulso(0.03f, ref pico, 0.016f);
+            for (int i = 0; i < 60 * 20; i++) MusicaLogic.Pulso(0.03f, ref pico, 1f / 60f);
+            float despues = MusicaLogic.Pulso(0.03f, ref pico, 1f / 60f);
+            Assert.Less(antes, 0.2f);
+            Assert.AreEqual(1f, despues, 1e-3f);
         }
     }
 }

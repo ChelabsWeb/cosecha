@@ -52,6 +52,7 @@ namespace Cosecha.EditorTools
             game.dron = BuildDron();
             game.deuda = BuildDeuda();
             game.casa = BuildCasa(club.transform);
+            BuildRadio(club.transform, game, hopper);   // la radio del mostrador (SceneBuilder.Radio.cs)
             game.cueva = BuildCueva();
             BuildGaleria(game, field);   // línea cueva: faroles, razas de cueva, vía y geodas (SceneBuilder.Galeria.cs)
             game.rancho = BuildRancho(game.cueva);
@@ -1604,6 +1605,7 @@ namespace Cosecha.EditorTools
         static void SetLayer(GameObject g, int layer) { g.layer = layer; foreach (Transform t in g.transform) SetLayer(t.gameObject, layer); }
 
         // ------------------------------------------------------------------ música provisoria (Audio/Musica/LICENCIAS.md)
+        const string TemaInicial = "08_montego";   // con cuál arranca la radio en una instalación nueva: reggae, a pedido (25/12)
         static readonly Dictionary<string, string> TemasNombre = new Dictionary<string, string>
         {
             { "01_milonga_cosecha", "Milonga de Cosecha" },
@@ -1613,6 +1615,10 @@ namespace Cosecha.EditorTools
             { "05_sunset_plains", "Sunset Plains · Yoiyami" },
             { "06_balance", "Balance · Komiku" },
             { "07_wooden_inn", "Wooden Inn · Indieteur" },
+            { "08_montego", "Montego · Kevin MacLeod" },
+            { "09_maccary_bay", "Maccary Bay · Kevin MacLeod" },
+            { "10_gonna_start", "Gonna Start · Kevin MacLeod" },
+            { "11_easy_jam", "Easy Jam · Kevin MacLeod" },
         };
 
         static Musica BuildMusica(GameObject go)
@@ -1628,6 +1634,7 @@ namespace Cosecha.EditorTools
                 clips.Add(c); nombres.Add(TemasNombre.TryGetValue(c.name, out var n) ? n : c.name);
             }
             m.temas = clips.ToArray(); m.nombres = nombres.ToArray();
+            m.inicial = Mathf.Max(0, clips.FindIndex(c => c.name == TemaInicial));
             Debug.Log($"[Cosecha] Música: {clips.Count} temas");
             return m;
         }

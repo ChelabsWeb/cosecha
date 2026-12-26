@@ -875,6 +875,7 @@ namespace Cosecha
                     else if (NearTrampilla) Trampilla();
                     else if (NearPuertaCasa) EntrarCasa();
                     else if (NearHallazgo) ComerHallazgo();
+                    else if (NearRadio) RadioE();   // la radio del mostrador (Game.Radio.cs): gana solo si la mirás
                     else if (NearAspiRota) Buy(AspiRota.Item);
                     else if (NearCanilla) Buy(Riego.Item);
                     else if (NearShop) OpenShop(true);
@@ -887,7 +888,7 @@ namespace Cosecha
                     if (sfx) sfx.muted = callar;
                     if (musica) musica.muted = callar;
                 }
-                if (kb.nKey.wasPressedThisFrame && musica) { var r = musica.Siguiente(); if (r != null) hud?.Toast(r, 3.5f); }
+                if (kb.nKey.wasPressedThisFrame && musica) RadioE();
                 if (kb.tabKey.wasPressedThisFrame && ui.Top == UiPanel.Mostrador) hud?.NextTab(kb.shiftKey.isPressed);
                 else if (kb.tabKey.wasPressedThisFrame && (ui.Top == UiPanel.Cuadrilla || (!ui.Any && cuadrilla && cuadrilla.Contratados > 0))) ToggleCuadrilla();
                 if (BrujoOpen && ui.Top == UiPanel.Brujo)
@@ -907,6 +908,7 @@ namespace Cosecha
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && !Abajo && !Paused)
                 {
                     if (NearHallazgo) VenderHallazgo();
+                    else if (NearRadio) RadioR();
                     else if (NearCartel >= 0) { var k = Riego.OfertaCartel(S, NearCartel); if (k != null && !Buy(k) && CanBuy(k, out float c, out _)) hud?.Toast($"Te faltan {Economy.Money(c - S.money)} para el aspersor.", 2.5f); }
                 }
                 if (!ui.Any && !Abajo && !Paused && fumada == null && Extras.Alguna(S))

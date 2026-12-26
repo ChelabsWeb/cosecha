@@ -31,6 +31,9 @@ namespace Cosecha.EditorTools
             };
             var r = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"[Cosecha] Build {r.summary.result} · {r.summary.totalSize / (1024 * 1024)} MB · {r.summary.totalErrors} errores");
+            // los créditos de la música viajan al lado del ejecutable (hay temas con licencia CC BY: Audio/Musica/LICENCIAS.md)
+            if (r.summary.result == BuildResult.Succeeded && System.IO.File.Exists("CREDITOS.txt"))
+                System.IO.File.Copy("CREDITOS.txt", System.IO.Path.Combine(System.IO.Path.GetDirectoryName(opts.locationPathName), "CREDITOS.txt"), true);
             if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 

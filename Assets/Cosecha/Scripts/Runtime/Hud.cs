@@ -1142,6 +1142,7 @@ namespace Cosecha
             else if (g.NearTrampilla) { if (Cueva.Abierta(S)) { if (g.Mc.Viajando) SetPrompt("", ""); else SetPrompt("E", "Bajar a la cueva"); } else SetPrompt("", "La trampilla · tiene candado"); }
             else if (g.NearPuertaCasa) { if (Casa.Abierta(S)) SetPrompt("E", "Entrar a la casa"); else SetPrompt("", "La casa del Gordo · todavía no te invitó"); }
             else if (g.NearHallazgo) HallazgoPrompt();
+            else if (PromptRadio()) { }   // HudRadio.cs: mismo orden que la E en Game.Update
             else if (g.NearAspiRota) AspiRotaPrompt();
             else if (g.NearCanilla) CanillaPrompt();
             else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt("E", "Mostrador");

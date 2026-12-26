@@ -104,6 +104,11 @@ namespace Cosecha.EditorTools
             ["M_Glow_Blanco"] = new Spec { color = "#fff8e6", rim = 0.5f, noise = 0, vc = 0.35f, emission = "#8c877a", shadow = "#fff8e6" },
             ["M_DronCasco"] = new Spec { color = "#ffffff", spec = 0.8f, smooth = 0.78f, rim = 0.5f, noise = 0 },
             ["M_DronLuz"] = new Spec { color = "#ffffff", rim = 0.2f, noise = 0, emission = "#6a6a6a" },
+            // la radio del mostrador (radio.py): el color del plástico va pintado en los vértices
+            ["M_Radio_Plastico"] = new Spec { color = "#ffffff", spec = 0.35f, smooth = 0.55f, rim = 0.4f, noise = 0 },
+            ["M_Radio_Metal"] = new Spec { color = "#c3ccd4", spec = 1.0f, smooth = 0.75f, rim = 0.5f, noise = 0, shadow = "#7f88b0" },
+            ["M_Radio_Luz"] = new Spec { color = "#ffb347", rim = 0, noise = 0, shadow = "#ffb347" },   // el color y la emisión los pone RadioVista
+            ["M_Radio_Nota"] = new Spec { color = "#e8456a", rim = 0.3f, noise = 0, shadow = "#e8456a", emission = "#5a1424" },
             ["M_DronCable"] = new Spec { color = "#2a2a2e", rim = 0f, noise = 0 },
             ["M_Glass"] = new Spec { color = "#d9f2ff", transparent = true, opacity = 0.28f, spec = 1.5f, smooth = 0.9f, rim = 1.2f, noise = 0, twoSided = false },
             ["M_TankFill"] = new Spec { color = "#9fd05a", rim = 0.4f, noise = 0.12f, noiseScale = 40 },

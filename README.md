@@ -32,7 +32,8 @@ La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLo
 | Vender por la jaula del montacargas | R |
 | Fumar | G |
 | Sonido (música y efectos) | M |
-| Otro tema (mientras se elige la música) | N |
+| Radio del mostrador: otro tema · apagarla o prenderla (parado enfrente, mirándola) | E · R |
+| Otro tema desde cualquier lado | N |
 | Herramienta, manguera, gomera (cuando las tenés) | 1 2 3 |
 | Saltear el tutorial | T |
 | Panel de pruebas (desbloquear cosas para testear) | F1, o «admin» en la pausa |
@@ -44,3 +45,4 @@ La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLo
 - Código en `Assets/Cosecha/Scripts` y tests en `Assets/Cosecha/Tests`.
 - Documentos de diseño: `ROADMAP.md`, `ECONOMIA.md`, `PROGRESION.md`, `UI_DESIGN.md`, `CAPITULO2.md`.
 - Licencias de la música en `Assets/Cosecha/Audio/Musica/LICENCIAS.md`.
+- Música provisoria. El reggae de la radio es de Kevin MacLeod (incompetech.com): "Montego", "Maccary Bay", "Gonna Start" y "Easy Jam", con licencia [Creative Commons Atribución 4.0](https://creativecommons.org/licenses/by/4.0/). El resto es de dominio público (CC0) o propio. La lista entera está en `CREDITOS.txt`.
