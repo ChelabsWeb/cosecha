@@ -1,6 +1,7 @@
 // El tablero eléctrico de la cueva (Macetas.cs): el mismo mostrador crema, sin el Gordo ni las pestañas.
 // Una tarjeta por grupo de macetas con su lámpara y la raza que crece ahí; abajo, la jaula y los niveles.
 // Con seis grupos (25/12) las tarjetas van de a dos por renglón y la ventilación solo muestra los grupos prendidos.
+// Las razas de cueva tienen su sección: se abren acá, en orden, y cada grupo elige entre las abiertas.
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -21,11 +22,21 @@ namespace Cosecha
             if (shopPie != null && shopPie.childCount > 0) shopPie[0].style.display = on ? no : si;   // sin pestañas, sin «Tab»
         }
 
+        // Las capturas automáticas: deja una sección del tablero arriba de todo.
+        public void ShopA(string seccion)
+        {
+            if (shopScroll == null) return;
+            foreach (var el in shopList.Children())
+                if (el is Label l && l.text == seccion) { shopScroll.scrollOffset = new Vector2(0, Mathf.Max(0, l.layout.y - 6)); return; }
+        }
+
         void TableroRefresh()
         {
             var S = g.S;
             shopList.Add(L("section", "Lámparas"));
             for (int gr = 0; gr < Macetas.Grupos; gr++) GrupoRow(gr);
+            shopList.Add(L("section", "Razas de cueva"));
+            for (int i = 0; i < Razas.Cueva; i++) SemillaRow(i);
             if (Macetas.Luz(S, 0) > 0)
             {
                 shopList.Add(L("section", "Ventilación"));
@@ -58,11 +69,11 @@ namespace Cosecha
             for (int i = 0; i < Macetas.LuzMax; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < luz); pips.Add(pip); }
             if (luz > 0)
             {
-                // la raza que crece en el grupo: las fotos de las seis, las cerradas apagadas
+                // la raza que crece en el grupo: las fotos de las seis de cueva, las cerradas apagadas
                 var chips = new VisualElement(); chips.AddToClassList("chips-raza"); tx.Add(chips);
-                for (int c = 0; c < Razas.Count; c++)
+                for (int c = Razas.PrimeraCueva; c < Razas.Total; c++)
                 {
-                    int cc = c; bool abierta = S.Plantas(c) > 0;
+                    int cc = c; bool abierta = Macetas.Abierta(S, c);
                     var b = new Button(() => g.ElegirRazaCueva(gr, cc)) { text = "" };
                     b.AddToClassList("chip-raza"); b.focusable = false;
                     b.EnableInClassList("is-on", c == raza);
@@ -74,6 +85,19 @@ namespace Cosecha
                 if (raza >= 0) chips.Add(L("chip-nombre", Razas.Nombres[raza]));
             }
             AddBuy(row, tx, k, Macetas.Nombre(S, k), max ? "Completo" : locked ? "Bloqueado" : null);
+        }
+
+        // Una raza de cueva: la foto, lo que vale y lo que tarda, y el botón para abrirla (van en orden).
+        void SemillaRow(int i)
+        {
+            var S = g.S; string k = Macetas.KeySemilla(i); int raza = Razas.PrimeraCueva + i;
+            g.CanBuy(k, out _, out string blocked);
+            bool abierta = Macetas.Abierta(S, raza), locked = blocked != null && !abierta;
+            var row = Row(Razas.Nombres[raza], locked ? blocked : i == 0 ? "Viene con la cueva · " + Macetas.Efecto(S, k) : Macetas.Efecto(S, k), out var tx);
+            row.AddToClassList("item--tablero");
+            row.EnableInClassList("is-max", abierta); row.EnableInClassList("is-locked", locked);
+            row.Insert(0, RazaPic(raza, 60, 4, 0, locked));
+            AddBuy(row, tx, k, Razas.Nombres[raza], abierta ? "Abierta" : locked ? "Bloqueada" : null);
         }
 
         string TableroDice()

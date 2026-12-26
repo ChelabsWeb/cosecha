@@ -571,3 +571,9 @@
 /* ───────── Línea cueva (enjambre 25/12): el tablero con seis grupos, las razas de cueva, la vagoneta y las geodas ───────── */
 .item--tablero { min-height: 132px; }
 .item--tablero .chips-raza { margin-top: 8px; }
+.raza-pic--murcielago { background-image: url("Raza_murcielago.png"); }
+.raza-pic--chicle { background-image: url("Raza_chicle.png"); }
+.raza-pic--menta { background-image: url("Raza_menta.png"); }
+.raza-pic--lava { background-image: url("Raza_lava.png"); }
+.raza-pic--neon { background-image: url("Raza_neon.png"); }
+.raza-pic--petroleo { background-image: url("Raza_petroleo.png"); }

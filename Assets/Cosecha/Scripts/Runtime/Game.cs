@@ -669,7 +669,7 @@ namespace Cosecha
             }
             if (exhala > 0) { exhala -= dt; fx?.Exhalar(boca, fwd, dt, exhalaK * Mathf.Clamp01(exhala / 0.35f)); }
             pegueT = Mathf.Max(0, pegueT - dt); pegueEdad += dt;
-            int r = PegueRaza;
+            int r = Razas.Efecto(PegueRaza);   // las de cueva pegan como la de arriba que les toca
             float k = PegueIntensidad;
             // Cof Cof Frutilla: la tos vuelve sola mientras dura
             if (r == 3 && fumada == null && k > 0.5f && Random.value < dt * 0.22f) Toser(0.5f, boca, fwd);
@@ -1842,6 +1842,7 @@ namespace Cosecha
                 if (Humedad.Equilibrio(S, g) > Humedad.Umbral)
                     hud?.Toast($"Con esta luz la humedad del grupo {g + 1} va a pasar el {Humedad.Pct(Humedad.Umbral)} y aparece el moho. Ventilá.", 6);
             }
+            else if (Macetas.SemillaDe(key) >= 0) hud?.Toast($"{Macetas.Nombre(S, key)} abierta. Elegila en la tarjeta de cada grupo.", 5);
             else if (key == Macetas.KeyCarga) hud?.Toast($"La jaula ahora lleva {Macetas.Cap(S)} cogollos por viaje.", 4);
         }
 

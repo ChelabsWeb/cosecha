@@ -105,6 +105,9 @@ namespace Cosecha
                 s.corralDe[i] = -1;
             }
             if (s.hecho == null || s.hecho.Length != CuadrillaMax) { var h = new float[CuadrillaMax]; if (s.hecho != null) Array.Copy(s.hecho, h, Mathf.Min(h.Length, s.hecho.Length)); s.hecho = h; }
+            // Línea cueva (25/12): abajo ahora crecen las razas de cueva. Los grupos y el pedido del pizarrón que traían
+            // una raza de la chacra pasan a la primera de cueva.
+            Macetas.Migrar(s); Rancho.Migrar(s);
             return s;
         }
 
