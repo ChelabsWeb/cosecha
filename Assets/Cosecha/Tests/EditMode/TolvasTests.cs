@@ -28,9 +28,10 @@ namespace Cosecha.Tests
         public void Arreglada_cada_uno_va_a_la_que_tiene_mas_cerca()
         {
             var s = new GameState(); s.Give(Tolvas.Item);
-            Assert.AreEqual(1, Tolvas.Cercana(s, new Vector3(-4.5f, 0, 19f), Club, Fondo));   // corral del fondo
-            Assert.AreEqual(1, Tolvas.Cercana(s, new Vector3(4.5f, 0, 11.1f), Club, Fondo));  // corral del medio: 13 m contra 19
-            Assert.AreEqual(0, Tolvas.Cercana(s, new Vector3(-4.5f, 0, 3.2f), Club, Fondo));  // corral 1
+            Vector3 En(int c) => new Vector3(Corrales.CentroDe(c).x, 0, Corrales.CentroDe(c).y);
+            Assert.AreEqual(1, Tolvas.Cercana(s, En(4), Club, Fondo));   // corral del fondo
+            Assert.AreEqual(1, Tolvas.Cercana(s, En(3), Club, Fondo));   // corral del medio: 22 m contra 27
+            Assert.AreEqual(0, Tolvas.Cercana(s, En(0), Club, Fondo));   // corral 1
             Assert.AreEqual(0, Tolvas.Cercana(s, new Vector3(0, 0, -6f), Club, Fondo));       // frente al club
         }
 

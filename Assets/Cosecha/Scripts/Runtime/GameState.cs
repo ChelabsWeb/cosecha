@@ -49,6 +49,9 @@ namespace Cosecha
         public float ranPremio;
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
+        // --- línea chacra (25/12): corrales grandes ---
+        public int corralV = Economy.CorralV;                                   // con qué tamaño de corral se guardó (las de antes no lo traen: FromJson las pasa)
+        // --- fin línea chacra ---
         // Por empleado, en el orden del plantel (Peones.Plantel): nivel de ritmo, zona (un bit por corral marcado; 0 = libre)
         // y plata hecha. corralDe es de las partidas de antes del 23/12 (un solo corral, -1 = libre): se lee y pasa a zonaDe.
         public int[] ritmo = new int[CuadrillaMax];
@@ -84,6 +87,11 @@ namespace Cosecha
             if (s.humedad == null || s.humedad.Length != Macetas.Grupos) { var h = new float[Macetas.Grupos]; if (s.humedad != null) Array.Copy(s.humedad, h, Mathf.Min(h.Length, s.humedad.Length)); s.humedad = h; }
             Humedad.Acotar(s);
             if (s.plantas == null || s.plantas.Length != Razas.Count) { var p = new int[Razas.Count]; if (s.plantas != null) System.Array.Copy(s.plantas, p, Mathf.Min(p.Length, s.plantas.Length)); s.plantas = p; }
+            // línea chacra: las partidas de antes del 25/12 (corrales de 16) no traen corralV: sus plantas pasan en proporción
+            // (una todavía más vieja, sin corrales, tampoco trae "plantas": esa ya arranca con el corral 1 de ahora)
+            if (!json.Contains("\"corralV\"") && json.Contains("\"plantas\"")) for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Economy.MigrarPlantas(s.plantas[c]);
+            s.corralV = Economy.CorralV;
+            for (int c = 0; c < s.plantas.Length; c++) s.plantas[c] = Mathf.Clamp(s.plantas[c], 0, Economy.PlantasMax);
             if (s.plantas[0] < Economy.PlantasInicio) s.plantas[0] = Economy.PlantasInicio;
             s.mayor = Mathf.Clamp(s.mayor, 0, Economy.Mayor.Length - 1);
             // Hasta el 12/12 el Chef Churri se compraba aparte; ahora es el primero del plantel: suma un empleado.

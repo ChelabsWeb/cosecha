@@ -7,25 +7,40 @@ namespace Cosecha
     public static class Corrales
     {
         public static readonly Vector2 Tolva = new Vector2(0, -8.45f);
-        public const float Paso = 1.4f, Margen = 0.9f;                 // entre plantas · de la última planta a la valla
-        public const int PorFila = 4;
-        public const float Lado = (PorFila - 1) * Paso + 2 * Margen;    // 6 m
-        static readonly Vector2[] Centro =
+        // 25/12, pedido del usuario: «corrales mucho más grandes, muchísimas más plantas». Cada corral pasa de 4×4 (16 plantas,
+        // 6 m de lado) a PorFila × Filas. Las plantas se compran de a un surco entero (una fila de PorFila, Economy.Surco).
+        public const float Paso = 1.3f, Margen = 0.9f;                 // entre plantas · de la última planta a la valla
+        public const int PorFila = 8;                                   // plantas por surco (a lo ancho, en x)
+        public const int Filas = 8;                                     // surcos por corral (a lo largo, en z)
+        public const int Plantas = PorFila * Filas;                     // 64
+        public const float Ancho = (PorFila - 1) * Paso + 2 * Margen;   // 10,9 m en x
+        public const float Largo = (Filas - 1) * Paso + 2 * Margen;     // 10,9 m en z
+        public const float MedioCamino = 2.0f;                          // del eje del camino a la valla de cada lado
+        public const float Hueco = 2.4f;                                // paso entre un par de corrales y el siguiente
+        public const float Arranque = 0.4f;                             // z de la primera valla, la que mira al club
+        public const int Pares = 3;
+        public const float ZFondo = Arranque + Pares * Largo + (Pares - 1) * Hueco;   // z de la última valla (37,9)
+        static readonly Vector2[] Centro = Centros();
+
+        static Vector2[] Centros()
         {
-            new Vector2(-4.5f, 3.2f), new Vector2(4.5f, 3.2f),
-            new Vector2(-4.5f, 11.1f), new Vector2(4.5f, 11.1f),
-            new Vector2(-4.5f, 19.0f), new Vector2(4.5f, 19.0f),
-        };
+            var c = new Vector2[Pares * 2];
+            for (int i = 0; i < c.Length; i++)
+                c[i] = new Vector2((i % 2 == 0 ? -1 : 1) * (MedioCamino + Ancho / 2), Arranque + Largo / 2 + (i / 2) * (Largo + Hueco));
+            return c;
+        }
 
         public static Vector2 CentroDe(int c) => Centro[c];
-        public static Rect Valla(int c) => new Rect(Centro[c] - Vector2.one * (Lado / 2), Vector2.one * Lado);
+        public static Rect Valla(int c) => new Rect(Centro[c] - new Vector2(Ancho, Largo) / 2, new Vector2(Ancho, Largo));
         public static float DistanciaTolva(int c) => Vector2.Distance(Centro[c], Tolva);
+        // El medio del paso que queda detrás del par p (0 = entre los corrales de adelante y los del medio).
+        public static float ZHueco(int par) => Arranque + (par + 1) * Largo + (par + 0.5f) * Hueco;
 
-        // La planta k (0..15): fila por fila, empezando por la más cercana a la tolva.
+        // La planta k (0..Plantas-1): surco por surco, empezando por el más cercano a la tolva.
         public static Vector2 Planta(int c, int k)
         {
             int fila = k / PorFila, col = k % PorFila;
-            return Centro[c] + new Vector2((col - (PorFila - 1) * 0.5f) * Paso, (fila - (PorFila - 1) * 0.5f) * Paso);
+            return Centro[c] + new Vector2((col - (PorFila - 1) * 0.5f) * Paso, (fila - (Filas - 1) * 0.5f) * Paso);
         }
 
         // 1 hacia el camino central, -1 hacia afuera
@@ -44,7 +59,7 @@ namespace Cosecha
         // Hacia dónde mira la cara del cartel: al camino. Así la tabla queda paralela a la valla.
         public static Vector2 CartelFrente(int c) => new Vector2(HaciaCamino(c), 0);
 
-        // El cartel al alcance que el jugador está mirando (los de cada par quedan enfrentados a 1,9 m),
+        // El cartel al alcance que el jugador está mirando (los de cada par quedan enfrentados a 2,9 m),
         // o -1. Manda la dirección; la distancia solo desempata.
         public static int CartelMirado(Vector2 pos, Vector2 mira, float alcance)
         {

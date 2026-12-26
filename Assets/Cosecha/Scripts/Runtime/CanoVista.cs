@@ -125,7 +125,7 @@ namespace Cosecha
                 go.name = "Arco";
                 go.transform.position = new Vector3(a.x, GroundShape.Height(a.x, a.y), a.y);
                 go.transform.rotation = Quaternion.Euler(0, a.z, 0);
-                go.transform.localScale = Vector3.one * escala;
+                go.transform.localScale = new Vector3(escala * Cano.EstiraArco, escala, escala);
                 foreach (var r in go.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
                 // los postes no se atraviesan
                 foreach (float sx in new[] { -1.65f, 1.65f })

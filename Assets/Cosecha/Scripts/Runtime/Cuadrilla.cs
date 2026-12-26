@@ -114,6 +114,24 @@ namespace Cosecha
 
         public void Soltar(Plant p) { if (p != null) tomadas.Remove(p); }
 
+        // Las plantas que el empleado corta de paso con la suya: las maduras y libres de al lado (Peones.Manojo).
+        readonly List<int> vecinas = new List<int>();
+        public void Manojo(Plant centro, List<Plant> salida)
+        {
+            salida.Clear();
+            if (Peones.Manojo <= 1) return;
+            cands.Clear(); candPlants.Clear(); int yo = -1;
+            foreach (var p in g.field.plants)
+            {
+                if (p.raza != centro.raza) continue;
+                if (p == centro) yo = cands.Count;
+                cands.Add(new Peones.Cand { x = p.x, z = p.z, lista = p.g >= 1, libre = p.res == null && !tomadas.Contains(p), corral = p.raza });
+                candPlants.Add(p);
+            }
+            Peones.Vecinas(cands, yo, Peones.Manojo - 1, Peones.RadioManojo, vecinas);
+            foreach (int i in vecinas) salida.Add(candPlants[i]);
+        }
+
         // Separación: que no caminen uno adentro del otro.
         public Vector3 Empuje(Peon yo)
         {
@@ -394,6 +412,7 @@ namespace Cosecha
         }
 
         void Liberar() { if (meta != null) { if (meta.res == (object)this) meta.res = null; cq.Soltar(meta); } meta = null; }
+        readonly List<Plant> manojo = new List<Plant>();
 
         void Cosechar(Game g)
         {
@@ -402,6 +421,9 @@ namespace Cosecha
             g.CosechaPeon(p);
             Liberar();
             valorCarga += val; carga++;
+            // el manojo: de paso corta las maduras de al lado
+            cq.Manojo(p, manojo);
+            foreach (var v in manojo) { valorCarga += Peones.ValorPlanta(g.S, v.raza, v.gold, v.arco); carga++; g.CosechaPeon(v); }
             if (EsCurri) { boca = cq.TolvaPara(transform.position); Cambiar(Fase.Tira); hacia = boca; return; }
             if (canasto) canasto.gameObject.SetActive(true);
             if (carga >= Peones.CargaDe(Indice)) IrATolva();

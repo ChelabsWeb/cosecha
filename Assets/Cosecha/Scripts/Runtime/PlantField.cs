@@ -1,5 +1,6 @@
-// Campo de plantas: 6 corrales de 16 plantas (ver Corrales). Solo se ven y se cosechan las compradas.
+// Campo de plantas: 6 corrales de 64 plantas (ver Corrales). Solo se ven y se cosechan las compradas.
 // Cada planta: modelo sin cogollos + cogollos instanciados en sus BudSlot_N.
+// Las de los corrales se dibujan por tandas con instancing de GPU (CampoGpu.cs); las de la cueva, con sus MeshRenderer.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,7 +21,8 @@ namespace Cosecha
         public float moja;                // segundos que le quedan mojada (Riego): rebrota al doble
         public Transform charco;          // la tierra mojada al pie (se arma en tiempo de juego)
         public int raza;                  // índice en Razas (= su corral)
-        public int k;                     // orden dentro del corral (0..15): se compran en ese orden
+        public int k;                     // orden dentro del corral (0..63): se compran de a un surco, en ese orden
+        public int gpu = -1;              // su lugar en CampoGpu (-1 = la dibujan sus MeshRenderer)
         public int maceta = -1;           // en la cueva: su maceta (0..14, Macetas.cs); -1 = en un corral de arriba
         public Vector3 Top => slots.Length > 0 ? slots[0].position : root.position + Vector3.up;
         public Vector3 SlotPos(int i) => slots[Mathf.Min(i, slots.Length - 1)].position + (i >= slots.Length ? Vector3.up * 0.08f : Vector3.zero);
@@ -38,7 +40,7 @@ namespace Cosecha
         public Material[] budMaterialsRaza;
         public int seed = 5;
 
-        public readonly List<Plant> all = new List<Plant>();      // las 96
+        public readonly List<Plant> all = new List<Plant>();      // las 384
         public readonly List<Plant> plants = new List<Plant>();   // las compradas: las únicas que crecen y se cosechan
         public readonly List<Plant> cueva = new List<Plant>();    // las 15 de las macetas de abajo
         public readonly List<Plant> cuevaActivas = new List<Plant>();   // las que tienen lámpara y raza
@@ -109,6 +111,25 @@ namespace Cosecha
                     Brotar(p, null, R());
                     all.Add(p); plants.Add(p);
                 }
+            ArmarGpu();
+        }
+
+        // ---------- dibujo por tandas (CampoGpu.cs) ----------
+        CampoGpu gpu;
+        Camera camGpu;
+        public CampoGpu Gpu => gpu;
+        void ArmarGpu()
+        {
+            if (!Application.isPlaying) return;      // en el editor la escena se arma con los MeshRenderer de siempre
+            gpu = new CampoGpu();
+            foreach (var p in all) gpu.Registrar(p);
+        }
+        // Se dibuja todos los cuadros, también en pausa y con un menú abierto (Tick no corre ahí).
+        void LateUpdate()
+        {
+            if (gpu == null) return;
+            if (!camGpu || !camGpu.isActiveAndEnabled) camGpu = Camera.main;
+            gpu.Dibujar(plants, camGpu);
         }
 
         // Muestra solo las plantas compradas. Con nuevas = true, las que aparecen arrancan chicas y crecen.
@@ -199,7 +220,7 @@ namespace Cosecha
             return null;
         }
 
-        void Awake() { mpb = new MaterialPropertyBlock(); if (plants.Count == 0) CollectExisting(); }
+        void Awake() { mpb = new MaterialPropertyBlock(); if (plants.Count == 0) { CollectExisting(); ArmarGpu(); } }
 
         // Al entrar en Play, reconstruir la lista desde los hijos ya puestos por el SceneBuilder
         void CollectExisting()
@@ -264,13 +285,20 @@ namespace Cosecha
                     if (b.gameObject.activeSelf != show) b.gameObject.SetActive(show);
                     if (!show) continue;
                     float jig = isT ? 1 + Mathf.Sin(t * 40 + s) * 0.04f * p.tug : 1;
-                    b.localScale = Vector3.one * gs * jig;
+                    if (b.localScale.x != gs * jig) b.localScale = Vector3.one * gs * jig;
                     var rr = p.budRenderers[s];
                     if (rr)
                     {
                         bool g0 = p.gold && s == 0 && p.g >= 1, mh = !g0 && p.g >= 1 && (p.moho & (1 << s)) != 0;
                         var bm = BudMaterial(p.raza);
                         if (goldMaterial && bm) { var want = g0 ? (p.arco && ArcoMaterial ? ArcoMaterial : goldMaterial) : mh && mohoMaterial ? mohoMaterial : bm; if (rr.sharedMaterial != want) rr.sharedMaterial = want; }
+                        // el cogollo común de un corral se dibuja por tandas; el que brilla o lleva otro material, con su MeshRenderer
+                        if (gpu != null && p.gpu >= 0)
+                        {
+                            bool propio = isT || isC || g0 || mh;
+                            gpu.Cogollo(p, s, propio);
+                            if (!propio && !gpu.Propio(p, s)) continue;
+                        }
                         Color e = isT ? new Color(0.55f, 0.5f, 0.2f) * (0.4f + p.tug) : isC ? new Color(0.25f, 0.24f, 0.12f) : Color.black;
                         if (g0) e += (p.arco ? ArcoColor(Time.time) * 0.45f : new Color(0.6f, 0.5f, 0.04f)) * (0.6f + 0.4f * Mathf.Sin(t * 5));
                         rr.GetPropertyBlock(mpb); mpb.SetColor(EmissionId, e); rr.SetPropertyBlock(mpb);

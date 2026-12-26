@@ -60,8 +60,8 @@ namespace Cosecha.Tests
             {
                 var l = Cano.Lugar(c);
                 Assert.AreEqual(-1, Corrales.En(l), $"boca {c} adentro de un corral");
-                Assert.Less(Mathf.Abs(l.x), 1.5f, $"boca {c} fuera del camino");
-                Assert.Greater(Mathf.Abs(l.x), 0.9f, $"boca {c} en el medio del camino");
+                Assert.Less(Mathf.Abs(l.x), Corrales.MedioCamino, $"boca {c} fuera del camino");
+                Assert.Greater(Mathf.Abs(l.x), Corrales.MedioCamino - 0.6f, $"boca {c} en el medio del camino");
                 Assert.Less(Vector2.Distance(l, Corrales.Tranquera(c)), 2.2f);
                 // del otro lado del cartel: no se pisan
                 Assert.Greater(Vector2.Distance(l, Corrales.Cartel(c)), 3f);
@@ -74,9 +74,9 @@ namespace Cosecha.Tests
             for (int c = 0; c < Razas.Count; c++)
             {
                 var l = Cano.Lugar(c); float peor = 0;
-                for (int k = 0; k < 16; k++) peor = Mathf.Max(peor, Vector2.Distance(l, Corrales.Planta(c, k)));
-                Assert.Less(peor, 7.2f, $"corral {c}");   // la planta más lejos del corral
-                Assert.Less(Vector2.Distance(l, Corrales.CentroDe(c)), 4.5f);
+                for (int k = 0; k < Economy.PlantasMax; k++) peor = Mathf.Max(peor, Vector2.Distance(l, Corrales.Planta(c, k)));
+                Assert.Less(peor, Corrales.Ancho + 2.5f, $"corral {c}");   // la planta más lejos del corral
+                Assert.Less(Vector2.Distance(l, Corrales.CentroDe(c)), Corrales.Ancho / 2 + 2f);
             }
         }
 
@@ -127,12 +127,18 @@ namespace Cosecha.Tests
         [Test]
         public void Los_arcos_van_en_los_pasillos_que_cruza_el_cano()
         {
-            var a = Cano.Arcos(13f, TolvaClub);
-            Assert.AreEqual(2, a.Count);                 // -1,25 y 7,15: el de 15,05 queda pasando la punta
-            Assert.AreEqual(-1.25f, a[0].y, 1e-4f);
-            Assert.AreEqual(7.15f, a[1].y, 1e-4f);
-            Assert.AreEqual(3, Cano.Arcos(22f, TolvaClub).Count);
-            foreach (var x in Cano.Arcos(22f, TolvaClub)) Assert.Greater(x.y, TolvaClub.z + 4f, "ningún arco delante del mostrador");
+            float punta = Corrales.ZHueco(0) + 5f;       // la punta en los corrales del medio
+            var a = Cano.Arcos(punta, TolvaClub);
+            Assert.AreEqual(2, a.Count);                 // antes de los corrales y en el primer paso: el segundo queda pasando la punta
+            Assert.Less(a[0].y, Corrales.Todo.yMin);
+            Assert.AreEqual(Corrales.ZHueco(0), a[1].y, 1e-4f);
+            Assert.AreEqual(3, Cano.Arcos(Corrales.ZFondo, TolvaClub).Count);
+            foreach (var x in Cano.Arcos(Corrales.ZFondo, TolvaClub))
+            {
+                Assert.Greater(x.y, TolvaClub.z + 4f, "ningún arco delante del mostrador");
+                Assert.AreEqual(-1, Corrales.En(new Vector2(Cano.AnchoArco * Cano.EstiraArco, x.y), 0.1f), "los postes no caen adentro de un corral");
+            }
+            Assert.Greater(Cano.AnchoArco * Cano.EstiraArco, Corrales.MedioCamino, "los postes dejan libre el camino");
         }
 
         [Test]

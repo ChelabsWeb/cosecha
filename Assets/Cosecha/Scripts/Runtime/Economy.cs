@@ -79,9 +79,27 @@ namespace Cosecha
         public static ToolItem Tool(string k) { if (_tools == null) { _tools = new Dictionary<string, ToolItem>(); foreach (var t in Tools) _tools[t.Key] = t; } return _tools.TryGetValue(k, out var v) ? v : null; }
 
         // ---------- corrales (ECONOMIA.md) ----------
-        public const int PlantasInicio = 8, PlantasNuevo = 4, PlantasMax = 16;
-        public const float PlantaMult = 1.17f;
-        public static readonly float[] PlantaBase = { 6, 25, 160, 650, 2400, 8000 };
+        // 25/12 (línea chacra): los corrales pasan de 16 plantas a Corrales.Plantas (64) y las plantas se compran de a un
+        // surco entero (Surco = 8). Las proporciones de antes se mantienen: el corral 1 arranca con la mitad, los nuevos
+        // con un cuarto. Un surco es un octavo del corral, como 2 plantas de las de antes: por eso sale lo que salían dos
+        // seguidas (base × 2,17) y cada surco sube lo que subían dos plantas (1,17² ≈ 1,37). PROVISORIO hasta pasar por el sim.
+        public const int Surco = Corrales.PorFila;
+        public const int PlantasMax = Corrales.Plantas;
+        public const int PlantasInicio = PlantasMax / 2, PlantasNuevo = PlantasMax / 4;
+        public const int PlantasViejas = 16;                 // el tope de las partidas de antes del 25/12 (CorralV 0)
+        public const int CorralV = 1;                        // versión del tamaño de los corrales que guarda la partida
+        public const float PlantaMult = 1.37f;               // de un surco al siguiente
+        public static readonly float[] PlantaBase = { 13, 54, 347, 1410, 5200, 17360 };   // el primer surco que se compra en cada corral
+
+        // Cuántas plantas le tocan a un corral de una partida vieja: la misma proporción del corral, redondeada para
+        // arriba a surcos enteros (quien tenía 8 de 16 queda con medio corral; nadie pierde plantas).
+        public static int MigrarPlantas(int viejas)
+        {
+            if (viejas <= 0) return 0;
+            int n = Mathf.CeilToInt(Mathf.Min(viejas, PlantasViejas) * (float)PlantasMax / PlantasViejas / Surco - 1e-4f) * Surco;
+            return Mathf.Clamp(n, Surco, PlantasMax);
+        }
+        public static int Surcos(int plantas) => Mathf.CeilToInt(plantas / (float)Surco);
         public static readonly float[] Desbloqueo = { 0, 100, 1200, 5000, 18000, 60000 };
         public static readonly float[] Valor = { 1, 3, 8, 20, 50, 120 };
         public static readonly float[] RebroteBase = { 15, 22, 28, 32, 36, 40 };
@@ -132,9 +150,9 @@ namespace Cosecha
         static int Corral(string key, string prefix) => key.StartsWith(prefix) && int.TryParse(key.Substring(prefix.Length), out int i) && i >= 0 && i < Razas.Count ? i : -1;
 
         public static float CostoPlanta(GameState s, int corral) =>
-            Mathf.Round(PlantaBase[corral] * Mathf.Pow(PlantaMult, s.Plantas(corral) - (corral == 0 ? PlantasInicio : PlantasNuevo)));
+            Mathf.Round(PlantaBase[corral] * Mathf.Pow(PlantaMult, Mathf.Max(0, Surcos(s.Plantas(corral)) - Surcos(corral == 0 ? PlantasInicio : PlantasNuevo))));
 
-        // Qué se compra en el cartel del corral: abrirlo (si el anterior está abierto), una planta más o nada.
+        // Qué se compra en el cartel del corral: abrirlo (si el anterior está abierto), un surco más o nada.
         public static string OfertaCartel(GameState s, int c)
         {
             if (s.Plantas(c) == 0) return c > 0 && s.Plantas(c - 1) > 0 ? KeyCorral(c) : null;
@@ -143,7 +161,7 @@ namespace Cosecha
 
         public static string NombreCompra(string key, GameState s = null)
         {
-            if (Corral(key, "planta") >= 0) return "Planta nueva";
+            if (Corral(key, "planta") >= 0) return "Surco nuevo";
             int c = Corral(key, "corral");
             if (c >= 0) return "Abrir el corral de " + Razas.Nombres[c];
             if (key == Deuda.Key) return s == null ? "Cuota de la deuda" : Deuda.Nombre(s);
@@ -218,7 +236,7 @@ namespace Cosecha
             if (Macetas.Es(key)) return Macetas.TryBuy(s, key);
             s.money -= cost;
             int c = Corral(key, "planta");
-            if (c >= 0) s.plantas[c]++;
+            if (c >= 0) s.plantas[c] = Mathf.Min(PlantasMax, s.plantas[c] + Surco);
             else if ((c = Corral(key, "corral")) >= 0) s.plantas[c] = PlantasNuevo;
             else if (key == KeyMayor) s.mayor++;
             else if (Up(key) != null) s.SetLv(key, s.Lv(key) + 1);

@@ -83,7 +83,10 @@ namespace Cosecha
 
         // Los arcos que cuelgan el tronco: en los pasillos entre corrales que el caño cruza (x, z, giro en grados: 0 = los
         // postes a los lados del camino). El tramo que va a la tolva no lleva: un poste ahí tapa el mostrador.
-        static readonly float[] Pasillos = { -1.25f, 7.15f, 15.05f };
+        static readonly float[] Pasillos = { Corrales.Arranque - 1.45f, Corrales.ZHueco(0), Corrales.ZHueco(1) };
+        public const float AnchoArco = 1.65f;      // a cuánto del eje quedan los postes del modelo (Arco del caño)
+        // El camino se ensanchó (25/12): el arco se estira a lo ancho para que los postes queden pasando las vallas.
+        public static float EstiraArco => (Corrales.MedioCamino + 0.15f) / AnchoArco;
         public static List<Vector3> Arcos(float zPunta, Vector3 tolva)
         {
             var a = new List<Vector3>();
