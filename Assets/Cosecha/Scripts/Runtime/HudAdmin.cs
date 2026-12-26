@@ -127,9 +127,14 @@ namespace Cosecha
             AdminFila("Papel de armar", "El Gordo lo tira a los 3 minutos de partida. Con G te armás uno.", S.papel > 0 ? "Lo tenés" : null, ("Dar", g.AdminPapel));
             if (Peones.Cuantos(S) > 0)
                 AdminFila("Ritmo de la cuadrilla", $"Cada empleado contratado pasa al nivel {Peones.RitmoMax} de ritmo.", Admin.RitmoFalta(S) ? null : "Hecho", ("Al máximo", g.AdminRitmo));
+            // línea chacra, vuelta 2: la tierra curtida (el premio que queda por barrer el mismo corral)
+            AdminFila("Tierra curtida", $"Barrer curte el corral: {Barrido.CurtidoPorciento(1)} más por nivel. Hoy, {Admin.CurtidoResumen(S)}.", null,
+                      ("Subir", () => g.AdminCurtir(true)), ("A cero", () => g.AdminCurtir(false)));
 
             adminList.Add(L("section", "En el momento"));
             AdminFila("Madurar las plantas", "Todas listas para cosechar, las de arriba y las de la cueva.", null, ("Madurar", g.AdminMadurar));
+            if (Peones.Cuantos(S) > 0)   // línea chacra, vuelta 2
+                AdminFila("Llamar a la cuadrilla", $"Todos al corral más cercano por {Llamado.Dura:0} segundos. Jugando, con C.", null, ("Llamarlos", g.AdminLlamar));
             if (Cotorras.Activas(S)) AdminFila("Cotorras", "Baja la bandada ya, a un corral con plantas maduras.", null, ("Llamarlas", g.AdminCotorras));
             AdminFila("Cogollos especiales", $"Todas las plantas maduran con el de arriba dorado (×{Economy.Num(Economy.GoldMult, 0)}) o multicolor (×{Economy.Num(Economy.ArcoMult, 0)}).", null,
                       ("Dorados", () => g.AdminEspecial(false)), ("Multicolores", () => g.AdminEspecial(true))).AddToClassList("item--grupo");

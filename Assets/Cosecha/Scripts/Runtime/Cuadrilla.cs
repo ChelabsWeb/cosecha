@@ -291,7 +291,7 @@ namespace Cosecha
                 case Fase.Quieto:
                     if ((esperaT -= dt) <= 0)
                     {
-                        meta = cq.Buscar(transform.position, Peones.Zona(g.S, Indice));
+                        meta = cq.Buscar(transform.position, g.ZonaPeon(Indice));   // la suya, o el corral al que lo llamaste (Game.Chacra.cs)
                         int corral = CorralDeEspera(g);
                         if (meta != null) Cambiar(Fase.Va);
                         else if (carga > 0) IrATolva();
@@ -544,7 +544,7 @@ namespace Cosecha
         }
 
         // El corral de su zona donde le toca esperar (el más cercano); -1 si está libre.
-        int CorralDeEspera(Game g) { var p = transform.position; return Peones.CorralDeEspera(Peones.Zona(g.S, Indice), new Vector2(p.x, p.z)); }
+        int CorralDeEspera(Game g) { var p = transform.position; return Peones.CorralDeEspera(g.ZonaPeon(Indice), new Vector2(p.x, p.z)); }
 
         bool Lejos(Vector2 a, float r) { var p = transform.position; float dx = a.x - p.x, dz = a.y - p.z; return dx * dx + dz * dz > r * r; }
 

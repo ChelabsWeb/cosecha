@@ -110,5 +110,153 @@ namespace Cosecha.EditorTools
             float cerca = GroundShape.PlayR - 10f;
             return r < cerca ? 40 : Mathf.Lerp(40, 10, Mathf.InverseLerp(cerca, alcance, r));
         }
+
+        // ------------------------------------------------------------------ guadaña y ciclón (vuelta 2)
+        // Los modelos propios de la guadaña y el ciclón (cosecha-assets/blender/herramientas_v2.py). No tocan ViewModel ni
+        // CuerpoVista: la guadaña cuelga de las tijeras de la primera persona y el ciclón es un kit sobre la aspiradora
+        // (Ciclon.fbx trae el mismo cuerpo: de ahí se usan solo la campana, la hélice, las turbinas y el escape).
+        // Herramientas.cs prende y apaga cada cosa según lo comprado.
+        static readonly string[] KitCiclon = { "Nozzle", "Helice", "Turbinas", "Escape" };
+        // La guadaña cuelga de las tijeras sin corrimiento (comparten el centro del agarre). Cómo se ve en la mano lo dan
+        // estos dos, en el espacio de la cámara de la mano (los del informe de arte, herramientas_v2_informe.md): dónde va
+        // el agarre y hacia dónde apunta el cabo. GuadanaMezcla: cuánto de esa pose se aplica (0 = parada como las tijeras).
+        static readonly Vector3 GuadanaGrip = new Vector3(0.30f, -0.33f, 0.36f), GuadanaEuler = new Vector3(-16f, 12f, -8f);
+        const float GuadanaMezcla = 1f;
+        const float MuestraX = -2.45f;   // dónde va la exhibición a lo largo del mostrador (x local del club)
+
+        static void BuildHerramientas(Game game, ViewModel vm, CuerpoVista cv, Transform club)
+        {
+            var gdPf = Prefab(Models + "Guadana.fbx", "M_GomeraMadera"); var ccPf = Prefab(Models + "Ciclon.fbx", "M_Casing");
+            if (!gdPf && !ccPf) { Debug.LogWarning("[Cosecha] Herramientas: faltan Guadana.fbx y Ciclon.fbx"); return; }
+            var h = new GameObject("Herramientas").AddComponent<Herramientas>();
+            h.game = game; h.mano = vm ? vm.transform : null;
+            int piezas = 0;
+
+            // --- primera persona: la guadaña, hija de las tijeras
+            if (gdPf && vm && vm.scissors)
+            {
+                h.tijerasMallas = vm.scissors.GetComponentsInChildren<Renderer>(true);
+                var g = (GameObject)PrefabUtility.InstantiatePrefab(gdPf, vm.scissors);
+                PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                g.name = "Guadana";
+                // Las tijeras van con las hojas a lo largo del puño (su z) y los dedos hacia su x. La guadaña se agarra como
+                // una pistola: la manija (su y) a lo largo del puño y el cabo (su z) hacia donde apuntan los dedos.
+                g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.forward); g.transform.localScale = Vector3.one;
+                h.guadana = g.transform;
+                // la pose: de cómo queda colgada (con la mano en la pose de las tijeras) a la del informe de arte
+                var sp = vm.scissorsPose; var rz = vm.transform; var re = Quaternion.Euler(sp.euler);
+                Quaternion cuelga = re * (Quaternion.Inverse(rz.rotation) * g.transform.rotation);
+                h.manoReposo = sp.position;
+                h.agarreReposo = sp.position + re * rz.InverseTransformPoint(g.transform.position);
+                h.agarreQuiero = GuadanaGrip;
+                h.giro = Quaternion.Euler(GuadanaEuler) * Quaternion.Inverse(cuelga);
+                h.mezcla = GuadanaMezcla;
+                Debug.Log($"[Cosecha] Herramientas: la guadaña cuelga en {h.agarreReposo.ToString("F3")} girada {cuelga.eulerAngles.ToString("F0")} · va a {GuadanaGrip.ToString("F2")} girada {GuadanaEuler.ToString("F0")} · giro de la mano {Quaternion.Angle(Quaternion.identity, h.giro):0}°");
+                h.guadanaPivot = PlantField.FindDeep(g.transform, "Pivot");
+                h.guadanaHoja = PlantField.FindDeep(g.transform, "Hoja"); h.guadanaTrapo = PlantField.FindDeep(g.transform, "Trapo");
+                Prefijo(g.transform, "Guadana");
+                DeLaMano(g);
+                g.SetActive(false);
+                piezas++;
+            }
+            // --- primera persona: el kit del ciclón sobre la aspiradora
+            if (ccPf && vm && vm.vacuum)
+            {
+                var boq = PlantField.FindDeep(vm.vacuum, "Nozzle");
+                h.boquilla = boq ? boq.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+                var k = ArmarKit(ccPf, vm.vacuum);
+                h.kit = new[] { k }; h.helice = PlantField.FindDeep(k.transform, "Helice");
+                Prefijo(k.transform, "Ciclon");
+                DeLaMano(k);
+                k.SetActive(false);
+                piezas++;
+            }
+            // --- tercera persona: el mismo kit sobre la aspiradora que lleva el cuerpo
+            if (ccPf && cv && cv.aspiradora)
+            {
+                var boq = PlantField.FindDeep(cv.aspiradora, "Nozzle");
+                h.boquilla3 = boq ? boq.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+                var k = ArmarKit(ccPf, cv.aspiradora);
+                h.kit3 = new[] { k }; h.helice3 = PlantField.FindDeep(k.transform, "Helice");
+                Prefijo(k.transform, "Ciclon");
+                foreach (var r in k.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
+                k.SetActive(false);
+                piezas++;
+            }
+            // --- tercera persona: la guadaña en la mano derecha del cuerpo (el agarre viene suelto en la raíz del FBX)
+            if (gdPf && cv && cv.modelo)
+            {
+                Transform aL = PlantField.FindDeep(cv.modelo, "AgarreL"), aR = PlantField.FindDeep(cv.modelo, "AgarreR");
+                var ag = !aL ? aR : !aR ? aL : aL.position.x > aR.position.x ? aL : aR;
+                if (ag)
+                {
+                    var g = (GameObject)PrefabUtility.InstantiatePrefab(gdPf, ag);
+                    g.name = "GuadanaEnMano";
+                    // apuntando adelante y un poco abajo, con la hoja cruzada por delante
+                    g.transform.SetPositionAndRotation(ag.position, Quaternion.LookRotation(new Vector3(0, -0.35f, 0.94f), Vector3.up));
+                    foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
+                    g.SetActive(false);
+                    h.guadana3 = g; piezas++;
+                }
+            }
+            // --- el mostrador: una de cada una en exhibición hasta que las comprás
+            if (club)
+            {
+                float piso = GroundShape.Height(club.position.x + MuestraX, club.position.z + 1.9f);
+                if (ccPf)
+                {
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(ccPf, club);
+                    m.name = "MuestraCiclon";
+                    m.transform.localPosition = new Vector3(MuestraX + 0.45f, 0, 1.2f); m.transform.localRotation = Quaternion.Euler(0, 205f, 0);
+                    Apoyar(m, club.position.y + 1.085f, float.NaN);
+                    Exhibida(m); h.muestraCiclon = m; piezas++;
+                }
+                if (gdPf)
+                {
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(gdPf, club);
+                    m.name = "MuestraGuadana";
+                    // parada contra el frente del mostrador, con la hoja arriba
+                    m.transform.localPosition = new Vector3(MuestraX - 0.35f, 0, 1.9f); m.transform.localRotation = Quaternion.Euler(-104f, 0, 0) * Quaternion.Euler(0, 0, 180f);
+                    m.transform.localScale = Vector3.one * 1.25f;
+                    Apoyar(m, piso, club.position.z + 1.82f);
+                    Exhibida(m); h.muestraGuadana = m; piezas++;
+                }
+            }
+            Debug.Log($"[Cosecha] Herramientas: guadaña {(h.guadana ? "sí" : "no")}, kit del ciclón en la mano {(h.kit != null ? "sí" : "no")} y en el cuerpo {(h.kit3 != null ? "sí" : "no")}, hélice {(h.helice ? "sí" : "no")}, {piezas} piezas");
+        }
+
+        // De Ciclon.fbx, solo lo que la aspiradora no tiene: cuelga de ella sin corrimiento (mismos pivotes).
+        static GameObject ArmarKit(GameObject ciclon, Transform aspiradora)
+        {
+            var k = (GameObject)PrefabUtility.InstantiatePrefab(ciclon, aspiradora);
+            PrefabUtility.UnpackPrefabInstance(k, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            k.name = "KitCiclon";
+            k.transform.localPosition = Vector3.zero; k.transform.localRotation = Quaternion.identity; k.transform.localScale = Vector3.one;
+            var sobra = new List<GameObject>();
+            foreach (Transform t in k.transform) if (System.Array.IndexOf(KitCiclon, t.name) < 0) sobra.Add(t.gameObject);
+            foreach (var s in sobra) Object.DestroyImmediate(s);
+            return k;
+        }
+        // Las piezas nuevas no se llaman igual que las de las tijeras o la aspiradora: nadie las encuentra por error buscando por nombre.
+        static void Prefijo(Transform raiz, string prefijo) { foreach (Transform t in raiz) if (!t.name.StartsWith(prefijo)) t.name = prefijo + t.name; }
+        static void DeLaMano(GameObject g)
+        {
+            SetLayer(g, ViewModelLayer);
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; r.lightProbeUsage = LightProbeUsage.Off; }
+        }
+        static void Exhibida(GameObject g)
+        {
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
+        }
+        // Sube o baja el objeto hasta que su punto más bajo toca esa altura; con zAtras, lo corre hasta que su parte de
+        // atrás toca ese plano (para apoyarlo contra algo).
+        static void Apoyar(GameObject g, float y, float zAtras)
+        {
+            var rs = g.GetComponentsInChildren<Renderer>(true);
+            if (rs.Length == 0) return;
+            var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            Vector3 corre = new Vector3(0, y - b.min.y, float.IsNaN(zAtras) ? 0 : zAtras - b.min.z);
+            g.transform.position += corre;
+        }
     }
 }

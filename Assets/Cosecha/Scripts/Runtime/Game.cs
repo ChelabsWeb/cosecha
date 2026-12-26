@@ -904,6 +904,7 @@ namespace Cosecha
                 if (BjOpen && ui.Top == UiPanel.Blackjack) BjTeclas(kb);
                 if (kb.gKey.wasPressedThisFrame && !ui.Any) FumarTecla();
                 if (kb.tKey.wasPressedThisFrame && !ui.Any && !Paused) SaltearTutorial();
+                if (kb.cKey.wasPressedThisFrame && !ui.Any && !Paused && !EnCueva) LlamarCuadrilla();   // C: la cuadrilla viene a tu corral (Game.Chacra.cs)
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && EnCueva && !Paused && NearMontacargas) MandarCarga();
                 if (kb.hKey.wasPressedThisFrame && !ui.Any && !Paused) OtraParada();   // H: la otra parada del montacargas (Game.Hongos.cs)
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && !Abajo && !Paused)
@@ -1216,6 +1217,7 @@ namespace Cosecha
             if (p.gold) fx?.Burst(p.Top, 10, p.arco ? Fx.ArcoColors : Fx.GoldColors, 2.5f);
             fx?.Burst(p.Top, 5, Fx.LeafColors, 2f);
             p.g = 0; p.res = null; p.tug = 0; p.gold = false; p.arco = false; S.peon++;
+            if (p.maceta < 0) BarridoTrasPeon(p.raza);   // Game.Chacra.cs: el corral puede quedar barrido con el corte de un empleado
         }
 
         // Un peón volcó el canasto en la tolva.

@@ -175,6 +175,63 @@ namespace Cosecha.Tests
             Assert.LessOrEqual(Barrido.Doradas(Economy.PlantasMax) * 10, Economy.PlantasMax);
         }
 
+        // ───────── revisión del 25/12 a la noche (vuelta 2, tanda 0) ─────────
+        [Test]
+        public void La_ultima_madura_la_puede_cortar_un_empleado_y_el_barrido_sale_igual()
+        {
+            int todas = Economy.PlantasMax; float reb = 15;
+            var r = new Rachas(Razas.Count);
+            r.Corte(2, todas - 4, 10, reb);                                 // vos cortás 60 de 64: quedan 4 maduras
+            Assert.IsFalse(r.Cierra(2, todas, 4, 10, reb));
+            Assert.AreEqual(todas - 4, r.De(2));
+            Assert.IsTrue(r.Cierra(2, todas, 0, 12, reb), "las 4 que faltaban las sacó la cuadrilla");
+            Assert.AreEqual(0, r.De(2), "la racha se cierra con el premio");
+            Assert.IsFalse(r.Cierra(2, todas, 0, 12.5f, reb), "no se cobra dos veces");
+        }
+
+        [Test]
+        public void Sin_racha_tuya_la_cuadrilla_sola_no_barre_el_corral()
+        {
+            var r = new Rachas(Razas.Count);
+            Assert.IsFalse(r.Cierra(0, Economy.PlantasMax, 0, 5, 15));
+            r.Corte(0, Mathf.CeilToInt(Economy.PlantasMax * Barrido.ParteLimpio) - 1, 5, 15);
+            Assert.IsFalse(r.Cierra(0, Economy.PlantasMax, 0, 6, 15), "cortaste menos que tu parte");
+            Assert.IsFalse(r.Cierra(-1, Economy.PlantasMax, 0, 6, 15));
+            Assert.IsFalse(r.Cierra(99, Economy.PlantasMax, 0, 6, 15));
+            r.Corte(99, 5, 6, 15); r.Corte(0, 0, 6, 15);
+            Assert.AreEqual(0, r.De(99));
+        }
+
+        [Test]
+        public void La_racha_vencida_arranca_de_cero_y_no_cierra()
+        {
+            int todas = Economy.PlantasMax; float reb = 15;
+            var r = new Rachas(Razas.Count);
+            r.Corte(1, 30, 0, reb);
+            r.Corte(1, 10, 20, reb);                                        // pasó el rebrote: las 30 primeras ya crecieron
+            Assert.AreEqual(10, r.De(1));
+            r.Corte(1, todas, 21, reb);
+            Assert.IsFalse(r.Cierra(1, todas, 0, 60, reb), "el corte fue hace más que un rebrote");
+            Assert.AreEqual(0, r.De(1));
+        }
+
+        [Test]
+        public void Regada_o_con_aspersor_la_racha_dura_lo_que_tarda_la_planta_mas_rapida()
+        {
+            float reb = Economy.RebroteBase[0];
+            Assert.AreEqual(reb, Barrido.Ventana(reb, Riego.Velocidad(false, false)));
+            Assert.AreEqual(reb / Riego.MultMojada, Barrido.Ventana(reb, Riego.Velocidad(true, false)), 1e-4f);
+            Assert.AreEqual(reb * Riego.RebroteAspersor, Barrido.Ventana(reb, Riego.Velocidad(false, true)), 1e-4f);
+            Assert.AreEqual(reb, Barrido.Ventana(reb, 0), "nunca más larga que el rebrote");
+            // el caso que fallaba: con el corral regado, cortar dos veces las mismas 16 no suma 32
+            int todas = Economy.PlantasMax; float ventana = Barrido.Ventana(reb, Riego.Velocidad(true, true));
+            var r = new Rachas(Razas.Count);
+            r.Corte(0, 16, 0, ventana);
+            r.Corte(0, 16, ventana + 0.1f, ventana);                        // rebrotaron y las volviste a cortar
+            Assert.AreEqual(16, r.De(0), "son las mismas plantas: la racha vieja ya venció");
+            Assert.IsFalse(r.Cierra(0, todas, 0, ventana + 0.2f, ventana));
+        }
+
         [Test]
         public void La_planta_premiada_brota_dorada_y_no_multicolor()
         {

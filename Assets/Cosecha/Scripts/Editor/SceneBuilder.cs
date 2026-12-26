@@ -32,9 +32,11 @@ namespace Cosecha.EditorTools
             var sun = BuildLighting();
             BuildPost();
             var ground = BuildGround();
-            BuildGrass();
+            SueloPaisaje(ground);   // SceneBuilder.Paisaje.cs: el shader del suelo y sus datos
+            BuildPasto();           // SceneBuilder.Paisaje.cs: el pasto en matas (antes BuildGrass)
             var rnd = new System.Random(11);
             BuildScatter(rnd);
+            BuildPaisaje();     // SceneBuilder.Paisaje.cs: sierras del fondo, hitos y árboles más livianos
             BuildAlambrado();   // SceneBuilder.Chacra.cs
             var corrales = BuildCorrales(rnd);
             var club = BuildClub(out var hopper, out var shopSpot, out var cashierSpot);
@@ -43,6 +45,7 @@ namespace Cosecha.EditorTools
             var player = BuildPlayer(out var cam, out var vm);
             var game = BuildGame(player, cam, field, vm, hopper, shopSpot);
             game.corrales = corrales;
+            BuildCharcos(game);   // SceneBuilder.Paisaje.cs: charcos del camino después del riego
             game.tolvaFondo = BuildTolvaFondo();
             game.aspiRota = BuildAspiRota(hopper);
             game.riego = BuildRiego();
@@ -60,6 +63,7 @@ namespace Cosecha.EditorTools
             BuildDecorado(game);   // línea cueva: el kit, el piso, las goteras y los murciélagos (SceneBuilder.Decorado.cs)
             game.vehiculos = BuildVehiculos(hopper);
             game.cuerpo = BuildCuerpo();
+            BuildHerramientas(game, vm, game.cuerpo, club.transform);   // línea chacra: guadaña y ciclón con modelo propio (SceneBuilder.Chacra.cs)
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

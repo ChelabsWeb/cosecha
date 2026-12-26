@@ -88,6 +88,51 @@ namespace Cosecha.Tests
             Assert.AreEqual(Economy.PlantasMax / 4, otra.Plantas(2));
         }
 
+        // Vuelta 2, tanda 0: una partida de la v0.3.1 a mitad de camino conserva la plata y lo comprado, pero encuentra
+        // las cuotas de ahora. El plazo de la cuota en curso arranca de cero: si no, cargaba vencida o por vencer y el
+        // recargo del 10 % ya se calculaba sobre el monto nuevo.
+        [Test]
+        public void Una_partida_vieja_a_mitad_de_camino_arranca_la_cuota_en_curso_con_el_plazo_entero()
+        {
+            var vieja = GameState.FromJson("{\"money\":7900,\"cuotas\":5,\"cuotaT\":415,\"recargos\":0,\"multa\":0,\"plantas\":[16,16,12,8,0,0],\"tools\":[\"tijeras\",\"aspi\"]}");
+            Assert.AreEqual(5, Deuda.Pagadas(vieja));
+            Assert.AreEqual(Deuda.Monto[5], Deuda.Proxima(vieja), "la cuota que sigue es la de ahora");
+            Assert.AreEqual(0, vieja.cuotaT);
+            Assert.AreEqual(Deuda.Plazo[5], Deuda.Vence(vieja));
+            Assert.AreEqual(0, Deuda.Tick(vieja, 30), "en el primer medio minuto no hay recargo");
+            Assert.AreEqual(7900, vieja.money);
+
+            // una que ya estaba vencida: conserva la multa que traía (en la escala vieja) y no suma otra al cargar
+            var vencida = GameState.FromJson("{\"money\":50,\"cuotas\":6,\"cuotaT\":900,\"recargos\":3,\"multa\":9000,\"plantas\":[16,16,16,16,4,0]}");
+            Assert.AreEqual(0, vencida.recargos);
+            Assert.IsFalse(Deuda.Vencida(vencida));
+            Assert.AreEqual(Deuda.Monto[6] + 9000, Deuda.Proxima(vencida));
+            Assert.AreEqual(0, Deuda.Tick(vencida, 1));
+
+            // guardada con el juego de ahora, el reloj de la cuota sigue donde estaba
+            vieja.cuotaT = 200; vieja.recargos = 0;
+            var otra = GameState.FromJson(UnityEngine.JsonUtility.ToJson(vieja));
+            Assert.AreEqual(200, otra.cuotaT);
+        }
+
+        // ¿Queda jugable? Con cualquier cantidad de cuotas pagadas, la partida vieja tiene plantas que dan plata y una
+        // cuota con monto y plazo; la última no pide más que lo que queda de la deuda de ahora.
+        [Test]
+        public void Una_partida_vieja_no_queda_trabada_en_ninguna_cuota()
+        {
+            for (int pagadas = 0; pagadas <= Deuda.Cuotas; pagadas++)
+            {
+                var s = GameState.FromJson("{\"money\":0,\"cuotas\":" + pagadas + ",\"cuotaT\":5000,\"recargos\":5,\"plantas\":[8,0,0,0,0,0]}");
+                Assert.GreaterOrEqual(s.Plantas(0), Economy.PlantasInicio, "siempre hay un corral que rinde");
+                if (pagadas == Deuda.Cuotas) { Assert.IsTrue(Deuda.Saldada(s)); continue; }
+                Assert.Greater(Deuda.Proxima(s), 0);
+                Assert.Greater(Deuda.Vence(s), 0, $"cuota {pagadas + 1}: el plazo corre de nuevo");
+                Assert.LessOrEqual(Deuda.Resta(s), Deuda.Total);
+                s.money = Deuda.Proxima(s);
+                Assert.IsTrue(Economy.TryBuy(s, Deuda.Key), $"la cuota {pagadas + 1} se puede pagar con la plata justa");
+            }
+        }
+
         [Test]
         public void Desbloquear_el_corral_2_se_cobra_y_lo_abre_con_un_cuarto_de_las_plantas()
         {
@@ -99,7 +144,7 @@ namespace Cosecha.Tests
             Assert.AreEqual("Abierto", blocked);
         }
 
-        [TestCase(1, 150), TestCase(2, 4500), TestCase(3, 20000), TestCase(4, 90000), TestCase(5, 300000)]
+        [TestCase(1, 100), TestCase(2, 4500), TestCase(3, 20000), TestCase(4, 90000), TestCase(5, 300000)]
         public void Precio_de_desbloqueo_de_cada_corral(int corral, float precio)
         {
             var s = new GameState();

@@ -51,11 +51,18 @@ namespace Cosecha
         // Camino de tierra del club al campo (y una rama hacia el galpón)
         public static float PathMask(float x, float z)
         {
+            float n = Fbm(x * 0.9f, z * 0.9f, 3);
+            return Mathf.Clamp01(PathRaw(x, z) * 1.25f - (n - 0.5f) * 0.6f);
+        }
+
+        // El camino sin el borde comido por el ruido (0..1): lo usa el shader del suelo, que rompe el borde por píxel.
+        public static float PathRaw(float x, float z)
+        {
             float w = 0;
             // del club a los corrales con una curva suave, y derecho entre los corrales
             if (z > -8.2f && z < Tolvas.Fondo.y)
             {
-                float cx = 1.2f * Mathf.Sin(z * 0.35f) * Mathf.Clamp01(-z / 4f), half = z > 0 ? 0.95f : 1.1f;
+                float cx = Paisaje.EjeCamino(z), half = z > 0 ? 0.95f : 1.1f;
                 w = Mathf.Max(w, 1 - Mathf.Clamp01((Mathf.Abs(x - cx) - half) / 0.7f));
             }
             // una senda angosta en cada paso entre un par de corrales y el siguiente
@@ -68,8 +75,7 @@ namespace Cosecha
             { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 1.5f) / 0.9f)); }
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
-            float n = Fbm(x * 0.9f, z * 0.9f, 3);
-            return Mathf.Clamp01(w * 1.25f - (n - 0.5f) * 0.6f);
+            return w;
         }
 
         // Camellones: una loma por fila de plantas de cada corral.
@@ -85,7 +91,20 @@ namespace Cosecha
         // Distancia en planta al centro de la zona de juego.
         public static float Radio(float x, float z) => Mathf.Sqrt((x - PlayC.x) * (x - PlayC.x) + (z - PlayC.y) * (z - PlayC.y));
 
+        // El terreno con los hitos del paisaje (Paisaje.cs): el cerro chato del fondo y la hoya del tajamar. Los dos quedan
+        // afuera de la zona de juego.
         public static float Height(float x, float z)
+        {
+            float h = HeightBase(x, z);
+            if (!Paisaje.CercaDelTajamar(x, z)) return h;
+            if (float.IsNaN(nivelTajamar)) nivelTajamar = HeightBase(Paisaje.TajamarOrillaCerca.x, Paisaje.TajamarOrillaCerca.y);
+            return Paisaje.AlturaTajamar(x, z, h, nivelTajamar);
+        }
+        static float nivelTajamar = float.NaN;
+        // A qué altura queda el agua del tajamar.
+        public static float AguaTajamar { get { Height(Paisaje.Tajamar.x, Paisaje.Tajamar.y); return nivelTajamar - Paisaje.TajamarAgua; } }
+
+        static float HeightBase(float x, float z)
         {
             float r = Radio(x, z), rc = Mathf.Sqrt((x - LlanoClubC.x) * (x - LlanoClubC.x) + (z - LlanoClubC.y) * (z - LlanoClubC.y));
             float h = (Fbm(x * 0.045f + 3, z * 0.045f + 7) - 0.5f) * 1.4f;                 // ondulación suave
@@ -93,6 +112,7 @@ namespace Cosecha
             h *= Mathf.Lerp(1, 0.15f, flat);
             float hills = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(PlayR - 2, Sierras, r));
             h += hills * (9 + Fbm(x * 0.02f, z * 0.02f, 3) * 22) * hills;                      // sierras
+            h += Paisaje.AlturaCerro(x, z);                                                       // el cerro chato del fondo
             float fm = FieldMask(x, z);
             h = Mathf.Lerp(h, 0, fm * 0.9f);
             h += fm * 0.17f * Furrow(x, z);                                                       // camellones
@@ -124,6 +144,19 @@ namespace Cosecha
 
         public static Color GroundColor(float x, float z)
         {
+            float n2 = Fbm(x * 0.9f + 40, z * 0.9f);
+            Color c = GrassColor(x, z);
+            float fm = FieldMask(x, z, 0.9f);
+            Color dirt = Color.Lerp(DirtLow, DirtTop, Furrow(x, z)) * (0.92f + n2 * 0.16f);
+            c = Color.Lerp(c, dirt, fm);
+            c = Color.Lerp(c, PathC * (0.92f + n2 * 0.12f), PathMask(x, z) * (1 - fm));
+            c.a = 1;
+            return c;
+        }
+
+        // El pasto y las sierras, sin la tierra de los corrales ni el camino (eso lo pinta el shader del suelo).
+        public static Color GrassColor(float x, float z)
+        {
             float n = Fbm(x * 0.18f, z * 0.18f), n2 = Fbm(x * 0.9f + 40, z * 0.9f);
             Color c = Color.Lerp(GrassB, GrassA, Mathf.SmoothStep(0.3f, 0.7f, n));
             c = Color.Lerp(c, GrassSun, Mathf.SmoothStep(0.62f, 0.8f, Fbm(x * 0.07f + 9, z * 0.07f)) * 0.7f);
@@ -134,10 +167,6 @@ namespace Cosecha
             Color hill = Color.Lerp(HillDark, HillC, Mathf.SmoothStep(0.3f, 0.55f, hn));
             hill = Color.Lerp(hill, HillDry, Mathf.SmoothStep(0.58f, 0.78f, hn) * 0.8f);
             c = Color.Lerp(c, hill, hillK * 0.75f);
-            float fm = FieldMask(x, z, 0.9f);
-            Color dirt = Color.Lerp(DirtLow, DirtTop, Furrow(x, z)) * (0.92f + n2 * 0.16f);
-            c = Color.Lerp(c, dirt, fm);
-            c = Color.Lerp(c, PathC * (0.92f + n2 * 0.12f), PathMask(x, z) * (1 - fm));
             c.a = 1;
             return c;
         }
