@@ -866,6 +866,7 @@ namespace Cosecha
                     if (ShopOpen) { if (EnTablero) OpenTablero(false); else OpenShop(false); }
                     else if (BrujoOpen) Levantarse();
                     else if (BjOpen) LevantarseBJ();
+                    else if (TeclaECueva()) { }   // línea cueva: la vagoneta y las geodas (Game.Galeria.cs)
                     else if (Montado) { }
                     else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
                     else if (EnCasa) { if (NearSalida) SalirCasa(); else if (NearSilla) Sentarse(); else if (NearSillaBJ) SentarseBJ(); }
@@ -945,6 +946,7 @@ namespace Cosecha
             HallazgosTick(dt);
             ArribaTick(dt);
             CuevaTick(dt);
+            GaleriaTick(dt);   // línea cueva (Game.Galeria.cs)
             RanchoTick();
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);

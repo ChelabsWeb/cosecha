@@ -47,6 +47,10 @@ namespace Cosecha
         // y lleva, noches que le quedan, premio, cumplidos y vencidos; y las noches dormidas en la cama
         public int ranRaza, ranUltima, ranPide, ranLleva, ranNoches, ranHechos, ranFallados, noches;
         public float ranPremio;
+        // Línea cueva (enjambre, 25/12) · las geodas de la galería (Geodas.cs): huecos vacíos (un bit por hueco), el
+        // reloj para que vuelva una y cuántas partiste
+        public int geoRotas, geodas;
+        public float geoT;
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // Por empleado, en el orden del plantel (Peones.Plantel): nivel de ritmo, zona (un bit por corral marcado; 0 = libre)

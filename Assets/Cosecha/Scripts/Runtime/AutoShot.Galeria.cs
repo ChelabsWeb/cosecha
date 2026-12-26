@@ -3,6 +3,8 @@
 //                                              su ventilación, el tablero con los seis grupos, la humedad, el rancho.
 //   Cosecha.exe -autoshot-razascueva C:/carpeta  las seis razas de cueva: abrirlas en el tablero, una en cada grupo,
 //                                              cada cogollo de cerca, el tanque, la jaula, el pizarrón y el pegue.
+//   Cosecha.exe -autoshot-vagoneta C:/carpeta  la vagoneta (subirse, dar la vuelta cosechando, bajarse) y las geodas
+//                                              (entera, a los golpes, partida).
 // Tiene su propio instalador para no tocar la línea de banderas de AutoShot.cs.
 using System.Collections;
 using UnityEngine;
@@ -18,7 +20,7 @@ namespace Cosecha
         {
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
-                if (args[i] == "-autoshot-galeria" || args[i] == "-autoshot-razascueva")
+                if (args[i] == "-autoshot-galeria" || args[i] == "-autoshot-razascueva" || args[i] == "-autoshot-vagoneta")
                 {
                     GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                     var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -32,6 +34,7 @@ namespace Cosecha
             if (!g.cueva) { Debug.LogWarning("[Cosecha] autoshot-" + modoCueva + ": no hay cueva"); Application.Quit(); yield break; }
             System.IO.Directory.CreateDirectory(dir);
             if (modoCueva == "razascueva") yield return RecorrerRazasCueva(g);
+            else if (modoCueva == "vagoneta") yield return RecorrerVagoneta(g);
             else yield return RecorrerGaleria(g);
             yield return new WaitForSeconds(0.5f);
             Application.Quit();
@@ -311,6 +314,116 @@ namespace Cosecha
                 Debug.Log($"[Cosecha] AutoShot razascueva: pegue de {Razas.Nombres[raza]} = «{Fumar.Pegues[raza].Nombre}», con el efecto de {Razas.Nombres[Razas.Efecto(raza)]}");
             }
             g.PegueYa(-1, 0);
+        }
+
+        // ---------- tanda 3: la vagoneta y las geodas ----------
+        static void MirarDesdeLaBatea(Game g, Vector3 hacia)
+        {
+            var d = hacia - (g.player.transform.position + Vector3.up * g.player.eyeHeight);
+            g.player.yaw = Mathf.Atan2(d.x, d.z); g.player.pitch = Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude);
+        }
+
+        IEnumerator RecorrerVagoneta(Game g)
+        {
+            var cv = g.cueva; var S = g.S;
+            PartidaDeCueva(g, 2e9f);
+            yield return BajarALaCueva(g);
+            var c0 = cv.Centro; var salon = SalonC(g);
+            var vg = g.vagoneta; var gd = g.geodas;
+            Debug.Log($"[Cosecha] AutoShot vagoneta: vagoneta {(vg ? "sí" : "no")}, vía de {(vg ? vg.Via.Largo : 0):0.0} m; geodas {(gd ? gd.Huecos : 0)}");
+            for (int i = 1; i < Razas.Cueva; i++) g.Buy(Macetas.KeySemilla(i));
+            for (int gr = 0; gr < Macetas.Grupos; gr++)
+            {
+                while (Macetas.Luz(S, gr) < 2) if (!g.Buy(Macetas.KeyLuz(gr))) break;
+                for (int v = 0; v < 2; v++) g.Buy(Humedad.KeyVent(gr));
+                S.humedad[gr] = 0.1f;
+            }
+            g.AdminRazasCueva();
+            foreach (var p in g.field.cuevaActivas) p.g = 0.999f;
+            yield return new WaitForSeconds(0.8f);
+
+            if (vg && vg.Lista)
+            {
+                // 1. la vagoneta parada en la vía, de afuera y de cerca (con la indicación de subirse)
+                var pv = vg.transform.position; var lado = vg.Lado;
+                float haciaSalon = Vector3.Dot(salon - pv, lado) >= 0 ? 1 : -1;
+                MirarC(g, PieC(g, pv + lado * haciaSalon * 4.5f + vg.transform.forward * 2.5f), pv + Vector3.up * 0.6f);
+                yield return Foto("vagoneta_01_en_la_via.png");
+                MirarC(g, PieC(g, pv + lado * haciaSalon * 2.0f - vg.transform.forward * 0.8f), pv + Vector3.up * 0.7f);
+                yield return Foto("vagoneta_02_de_cerca.png");
+                Debug.Log($"[Cosecha] AutoShot vagoneta: parada en {pv - c0}, a {Vector3.Distance(g.player.transform.position, pv):0.0} m; a tiro {g.NearVagoneta}");
+
+                // 2. arriba: la vista desde la batea
+                bool usoE = g.UsarECueva();
+                yield return new WaitForSeconds(0.3f);
+                MirarDesdeLaBatea(g, vg.transform.position + vg.transform.forward * 8f + Vector3.up * 1.2f);
+                yield return Foto("vagoneta_03_arriba.png");
+                Debug.Log($"[Cosecha] AutoShot vagoneta: la E te subió {usoE}; arriba {g.EnVagoneta}; ojos a {g.player.transform.position.y + g.player.eyeHeight - vg.transform.position.y:0.00} m de la vía");
+
+                // 3. andando: una vuelta entera aspirando hacia las macetas
+                g.forzarVagoneta = 1;
+                float t0 = Time.time, s0 = vg.carro.s, recorrido = 0, sAntes = vg.carro.s, vmax = 0; int antes = S.bag; bool foto1 = false, foto2 = false;
+                g.forzarAspirar = true;
+                while (recorrido < vg.Via.Largo && Time.time - t0 < 30f)
+                {
+                    float ds = vg.carro.s - sAntes; if (ds < -vg.Via.Largo / 2) ds += vg.Via.Largo; recorrido += ds; sAntes = vg.carro.s;
+                    vmax = Mathf.Max(vmax, vg.carro.v);
+                    // mira a las plantas que vienen: un poco adelante y hacia el salón
+                    var mira = vg.transform.position + vg.transform.forward * 3.5f; mira += (salon - mira).normalized * 3.2f; mira.y = vg.transform.position.y + 0.9f;
+                    MirarDesdeLaBatea(g, mira);
+                    if (!foto1 && Time.time - t0 > 2.5f) { foto1 = true; ScreenCapture.CaptureScreenshot(Pc("vagoneta_04_andando.png")); }
+                    if (!foto2 && recorrido > vg.Via.Largo * 0.55f) { foto2 = true; ScreenCapture.CaptureScreenshot(Pc("vagoneta_05_media_vuelta.png")); }
+                    yield return null;
+                }
+                g.forzarAspirar = false; g.forzarVagoneta = 0;
+                Debug.Log($"[Cosecha] AutoShot vagoneta: una vuelta de {recorrido:0.0} m en {Time.time - t0:0.0} s (tope {vmax:0.0} m/s); aspiró {S.bag - antes} cogollos desde arriba; tanque {S.bag}");
+                yield return Medir("andando en la vagoneta", 1.5f);
+
+                // 4. frena sola al soltar y te bajás del lado del salón
+                g.forzarVagoneta = -1;
+                float tf = Time.time; while (vg.carro.v > 0.2f && Time.time - tf < 4f) yield return null;
+                g.forzarVagoneta = 0;
+                bool bajo = g.UsarECueva();
+                yield return new WaitForSeconds(0.4f);
+                var pj = g.player.transform.position;
+                Debug.Log($"[Cosecha] AutoShot vagoneta: la E te bajó {bajo}; quedaste a {vg.Via.Distancia(pj):0.00} m del eje de la vía, pies a {pj.y - cv.PisoEn(pj.x, pj.z):0.00} m del piso; arriba {g.EnVagoneta}");
+                MirarC(g, pj, vg.transform.position + Vector3.up * 0.6f);
+                yield return Foto("vagoneta_06_abajo.png");
+                // 5. la vía en curva, vista desde adentro del salón
+                var lejos = vg.Via.Pos(vg.carro.s + vg.Via.Largo * 0.12f);
+                MirarC(g, PieC(g, Vector3.Lerp(lejos, salon, 0.35f)), lejos + Vector3.up * 0.2f);
+                yield return Foto("vagoneta_07_via.png");
+            }
+
+            if (gd && gd.Huecos > 0)
+            {
+                // 6. una geoda entera en la pared, a los golpes y partida
+                int i = 0; float mejor = float.MaxValue;
+                for (int k = 0; k < gd.Huecos; k++) { float d = (gd.Pos(k) - salon).sqrMagnitude; if (d < mejor) { mejor = d; i = k; } }
+                var w = gd.Pos(i); var sale = new Vector3(salon.x - w.x, 0, salon.z - w.z).normalized;
+                MirarC(g, PieC(g, w + sale * 1.7f), w);
+                yield return Foto("geodas_01_entera.png");
+                Debug.Log($"[Cosecha] AutoShot vagoneta: geoda {i} en {w - c0} (a {w.y - cv.PisoEn(w.x, w.z):0.00} m del piso); a tiro {g.GeodaCerca}; faltan {g.GeodaFaltan}");
+                float plata = S.money;
+                g.UsarECueva();
+                yield return Foto("geodas_02_un_golpe.png", 0.15f);
+                Debug.Log($"[Cosecha] AutoShot vagoneta: después de un golpe faltan {g.GeodaFaltan}");
+                g.UsarECueva(); yield return new WaitForSeconds(0.3f);
+                g.UsarECueva();
+                MirarC(g, PieC(g, w + sale * 2.4f), gd.PosRota(i) + Vector3.up * 0.25f);
+                yield return Foto("geodas_03_partida.png", 0.5f);
+                Debug.Log($"[Cosecha] AutoShot vagoneta: partida {Geodas.Rota(S, i)}, pagó {S.money - plata:0}; partidas {S.geodas}; enteras {gd.Huecos - Geodas.Rotas(S, gd.Huecos)} de {gd.Huecos}");
+                // 7. varias geodas de un saque, para ver cómo quedan repartidas
+                MirarC(g, PieC(g, salon + sale * -2f), w + Vector3.up * 0.5f);
+                yield return Foto("geodas_04_pared.png");
+                string donde = ""; for (int k = 0; k < gd.Huecos; k++) { var q = gd.Pos(k) - c0; donde += $" ({q.x:0},{q.z:0})"; }
+                Debug.Log($"[Cosecha] AutoShot vagoneta: geodas en{donde}");
+            }
+
+            // 8. el panel de admin con lo de abajo
+            g.ToggleAdmin();
+            yield return Foto("admin_cueva.png", 0.8f);
+            g.ToggleAdmin();
         }
     }
 }
