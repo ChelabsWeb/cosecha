@@ -1128,7 +1128,8 @@ namespace Cosecha
             else if (MovilPrompt()) { }
             else if (g.EnCueva)
             {
-                if (g.NearMontacargas) SetPrompt("E", g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");
+                if (PromptLineaCueva()) { }   // línea cueva: la vagoneta y las geodas (HudAdminCueva.cs)
+                else if (g.NearMontacargas) SetPrompt("E", g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");
                 else if (g.NearTablero) SetPrompt("E", "Tablero");
                 else if (g.NearCama) SetPrompt("E", "Dormir hasta mañana");
                 else if (g.NearPizarron) SetPrompt("", Rancho.Hay(S) ? $"Pedido: {Rancho.Frase(S)} · {Rancho.Cuenta(S)} · {Rancho.Queda(S)}" : Rancho.Abierto(S) ? "Pedidos · mañana hay más" : "Pedidos · prendé un grupo de macetas");

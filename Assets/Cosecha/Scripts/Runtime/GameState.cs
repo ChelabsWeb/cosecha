@@ -52,6 +52,10 @@ namespace Cosecha
         public int[] canasta = new int[Hongos.Especies];
         public float canastaValor;
         public int canastaRaros, hongos, hongosVendidos, hongosGig, hongosOro;
+        // Línea cueva (enjambre, 25/12) · las geodas de la galería (Geodas.cs): huecos vacíos (un bit por hueco), el
+        // reloj para que vuelva una y cuántas partiste
+        public int geoRotas, geodas;
+        public float geoT;
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // --- línea chacra (25/12): corrales grandes ---
