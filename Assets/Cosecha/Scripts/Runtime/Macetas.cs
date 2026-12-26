@@ -57,6 +57,12 @@ namespace Cosecha
 
         public static int Grupo(int maceta) => Mathf.Clamp(maceta / PorGrupo, 0, Grupos - 1);
         public static int Luz(GameState s, int g) => Mathf.Clamp(s.Lv(KeyLuz(g)), 0, LuzMax);
+        // El aviso de la primera bajada de cada sesión: con alguna lámpara prendida ya no manda a prenderlas.
+        public static string AvisoLlegada(GameState s)
+        {
+            for (int g = 0; g < Grupos; g++) if (Luz(s, g) > 0) return "La cueva, nivel 1.";
+            return "La cueva, nivel 1. Las macetas esperan sus lámparas.";
+        }
         // La raza del grupo, siempre de cueva. Las partidas de antes guardaban una de la chacra: pasan a la primera.
         public static int Raza(GameState s, int g)
         {

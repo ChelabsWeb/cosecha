@@ -1764,7 +1764,7 @@ namespace Cosecha
                 if (Montado)
                 {
                     player.montura = null;
-                    if (Mc.En == Cueva.ParadaMacetas && !cuevaVista) { cuevaVista = true; hud?.Toast("La cueva, nivel 1. Las macetas esperan sus lámparas.", 6); }
+                    if (Mc.En == Cueva.ParadaMacetas && !cuevaVista) { cuevaVista = true; hud?.Toast(Macetas.AvisoLlegada(S), 6); }
                 }
                 else if (subirAlLlegar)
                 {

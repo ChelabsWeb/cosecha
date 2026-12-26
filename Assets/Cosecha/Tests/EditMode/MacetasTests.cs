@@ -14,6 +14,14 @@ namespace Cosecha.Tests
 
         // ───────── grupos y luz ─────────
 
+        [Test] public void El_aviso_de_llegada_no_pide_lamparas_si_ya_hay_una()
+        {
+            var s = new GameState();
+            StringAssert.Contains("esperan sus lámparas", Macetas.AvisoLlegada(s));
+            s.SetLv(Macetas.KeyLuz(0), 1);
+            StringAssert.DoesNotContain("lámparas", Macetas.AvisoLlegada(s));
+        }
+
         [Test]
         public void Noventa_y_seis_macetas_en_seis_grupos_de_dieciseis()
         {

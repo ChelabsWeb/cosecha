@@ -287,9 +287,9 @@ namespace Cosecha
         public const float BocaCerrada = -3.5f;     // la cáscara de arriba viene 3,5° abierta: así queda la rendija del labio
         public const float BocaTope = 40f;          // más que esto se desarma
         public const float BocaHabla = 15f, BocaContento = 18f, BocaSusto = 27f;
-        // El párpado de contento de la lámina es -165, mirado de arriba. Acá se lo mira de abajo: con -150 se le sigue viendo
-        // el arco oscuro de la pestaña.
-        public const float ParpadoDormido = 118f, ParpadoContento = -150f, ParpadoAsoma = 20f;   // hasta 20 no se ve
+        // El párpado de contento de la lámina es -165, mirado de arriba. Acá se lo mira de abajo: con -150 tapaba el ojo entero
+        // y quedaba sin cara. Con -115 asoma medio ojo oscuro arriba del párpado: los ojos achinados.
+        public const float ParpadoDormido = 118f, ParpadoContento = -115f, ParpadoAsoma = 20f;   // hasta 20 no se ve
         public const float Silabas = 4.2f;          // las veces por segundo que abre la boca hablando
         // Con la boca abierta los ojos (que van en la cáscara de arriba) miran al cielo. Parado a la altura de tus ojos
         // se le perdía la cara: lo que abre la boca se reparte, y el cuerpo se inclina hacia adelante esta parte.

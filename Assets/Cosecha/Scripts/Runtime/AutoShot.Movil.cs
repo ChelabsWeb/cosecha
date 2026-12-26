@@ -66,7 +66,7 @@ namespace Cosecha
             // 2) el mostrador con los dos (aparecen con la aspiradora)
             g.S.Give("guantes"); g.S.Give("bolso"); g.S.Give("podar"); g.S.Give("justo"); g.S.Give("carret");
             g.AdminComprar("tijeras"); g.AdminComprar("aspi");
-            g.S.money = 900;
+            g.S.money = Vehiculos.CostoBici * 1.2f;   // sale del precio real: con un número fijo, al subir los precios el recorrido seguía a pie
             yield return new WaitForSeconds(5.5f);
             pl.Teleport(g.shopSpot.position + g.shopSpot.forward * 0.2f, Mathf.Atan2(-g.shopSpot.forward.x, -g.shopSpot.forward.z), 0);
             g.OpenShop(true); g.hud.RefreshShop();
@@ -82,6 +82,7 @@ namespace Cosecha
             // 3) la bici comprada
             Mirar(frente, lb + Vector3.up * 0.5f);
             bool comproBici = g.Buy(Vehiculos.Bici);
+            if (!comproBici) Debug.LogError("[Cosecha] RECORRIDO ROTO autoshot-movil: no pudo comprar la bici");
             yield return new WaitForSeconds(0.35f); yield return Shot("mv_03_bici_comprada");
             yield return new WaitForSeconds(6f);
 
@@ -153,9 +154,10 @@ namespace Cosecha
 
             // 11) el cuatri
             int capAntes = Economy.Capacity(g.S);
-            g.S.money = 26000;
+            g.S.money = Vehiculos.CostoCuatri * 1.2f;
             Mirar(new Vector3(lc.x - lado * 3.4f, 0, lc.z + 3.2f), Vector3.Lerp(lb, lc, 0.6f) + Vector3.up * 0.5f);
             bool comproCuatri = g.Buy(Vehiculos.Cuatri);
+            if (!comproCuatri) Debug.LogError("[Cosecha] RECORRIDO ROTO autoshot-movil: no pudo comprar el cuatri");
             yield return new WaitForSeconds(0.35f); yield return Shot("mv_12_cuatri_comprado");
             Debug.Log($"[Cosecha] autoshot-movil: compró el cuatri={comproCuatri}; el tanque pasó de {capAntes} a {Economy.Capacity(g.S)}");
             yield return new WaitForSeconds(6f);

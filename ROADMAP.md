@@ -1027,6 +1027,24 @@ Pedido del usuario (25/12, 23 h): «Para la música estaría bueno tener como un
 - Flojo: los avisos de arriba se enciman con la ficha de un empleado abierta y con el globo del Gordo; la plata abreviada redondea para abajo; el admin «Todo pendiente a la vez» vuelve a deber la última cuota.
 - Quedan las tandas 3 (tarjeta «Ahora» con Pistaccio, zona única de avisos, subtítulos), 4 (la cosecha que se siente) y 5 (mostrador y tablero: sacar las flechas de las descripciones, nombres largos, teclado). Reasignar teclas, después de la demo.
 
+### 8.48 Integración de la vuelta 2 (26/12; en `main`, sin publicar)
+- Cueva, chacra, mascota y hud mergeadas en ese orden; escena regenerada. **1216 tests en verde** y 13 recorridos de captura con 0 excepciones (`Build/Integra6`; `movil` y `pistaccio`, en `Build/Integra7`).
+- **Cruces arreglados:** la C («Llamar a la cuadrilla») no estaba en la tabla de teclas, y el test de partidas v0.3.1 esperaba la cuota sin la migración de chacra.
+- **Aviso de la cueva:** decía «Las macetas esperan sus lámparas» en cada sesión, aunque ya estuvieran prendidas (`Macetas.AvisoLlegada`, con test).
+- **Pistaccio contento:** el párpado tapaba el ojo entero y festejaba sin cara; ahora asoma medio ojo (`ParpadoContento` -115, con test).
+- **Enganches:** la perilla «Música» baja la radio, y la cama desvelada tiene su cartel.
+- **Mirado en capturas:** la radio y el ciclón de exhibición quedan uno a cada lado del Gordo; la lista de controles entra con sus 19 filas, también con la interfaz al 130 %.
+- **Recorrido `movil`:** arrancaba con la plata de los precios viejos, no podía comprar los vehículos y seguía a pie sin avisar. Ahora toma el precio de `Vehiculos` y deja «RECORRIDO ROTO» en el log, que la cadena cuenta.
+- **Flojos vistos, para la próxima pasada:** las frases de la cuadrilla se enciman entre sí cuando trabajan juntos; el globo del Gordo tapa la tarjeta de primeros pasos frente a la tolva, y el del primo tapa los avisos en la casa.
+
+### 8.49 Pistaccios en vez de tolvas (idea del usuario, 26/12; boceto mandado, falta su sí)
+- **Pedido:** «quizás en vez de la tolva que sean pistaccios donde depositás el cogollo».
+- **Club:** Pistaccio ×2,9 sobre un cajón, en el lugar de la tolva. Sale el chiquito del cartel. Abre la boca cuando llegás con carga, traga, mastica y festeja según cuánto entró.
+- **Fondo:** otro pistaccio, dormido y cerrado, en vez de la tolva rota. Se lo despierta con los mismos $2.500 (`Tolvas.Costo`).
+- **Caño:** las bocas al lado de cada corral, pistaccios chicos. El montacargas de la cueva queda como está.
+- **No cambia:** precios, alcance del tiro, a dónde van los peones y el dron. Cambian el modelo, la boca (`HopperMouth`), `TolvaGolpe`, los textos que dicen «tolva» y sus tests.
+- Boceto: `cosecha-assets/blender/boceto_pistaccio_tolva.py` → `previews/boceto_pistaccio_tolva.png`.
+
 ## 9. Rumbo: un mapa más grande, primero en cajas (propuesta del 26/12; falta el sí del usuario)
 
 Pedido del usuario (26/12, charla de rumbo): «todo está chico y limitado», el cuatriciclo «queda chico y no es muy útil», falta visibilidad en la tienda y que sea «una tienda para cada cosa», más armable («ir armando las cañerías de a poco»), objetivos de levantar X cogollos al estilo de Quadrillion Carrots, ver dónde queda mejor la timba «si se hace un mundo más grande», flojos en animaciones (fumar, manejar) y una repasada de modelado y gráficos del primer nivel con buen balance entre pesado y lindo.

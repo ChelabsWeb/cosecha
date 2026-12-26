@@ -518,6 +518,7 @@ namespace Cosecha.Tests
             e.t = 0.2f;
             var p = Pistaccio.Pose(e, RelojConParpadeo(), 1f);
             Assert.AreEqual(Pistaccio.ParpadoContento, p.parpado, 0.5f, "los ojos de contento (y no parpadea encima)");
+            Assert.That(-p.parpado, Is.InRange(105f, 125f), "de abajo se tiene que ver medio ojo: más tapa todo, menos no achina");
             Assert.Greater(p.sube, 0.1f, "está en el aire");
             Assert.Greater(p.alto, 1.02f, "y estirado");
             Assert.Greater(p.boca, Pistaccio.BocaContento - 0.5f);
