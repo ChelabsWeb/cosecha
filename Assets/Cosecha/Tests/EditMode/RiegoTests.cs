@@ -60,8 +60,8 @@ namespace Cosecha.Tests
         [Test]
         public void Cada_aspersor_sale_el_triple_que_el_anterior()
         {
-            float[] esperado = { 150, 450, 1350, 4050, 12150, 36450 };
-            for (int c = 0; c < Razas.Count; c++) Assert.AreEqual(esperado[c], Riego.CostoAspersor(c), 0.01f);
+            for (int c = 0; c < Razas.Count; c++) Assert.AreEqual(Riego.CostoAspersorBase * Mathf.Pow(3f, c), Riego.CostoAspersor(c), 0.01f);
+            Assert.AreEqual(3f, Riego.CostoAspersorMult);
         }
 
         [Test]
@@ -75,16 +75,16 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void La_manguera_pide_las_tijeras_y_sale_150()
+        public void La_manguera_pide_las_tijeras_y_se_cobra()
         {
             var s = new GameState(); s.money = 1000;
             Assert.IsFalse(Economy.CanBuy(s, Riego.Item, out _, out string blocked));
             Assert.IsNotNull(blocked);
             s.Give("tijeras");
             Assert.IsTrue(Economy.CanBuy(s, Riego.Item, out float cost, out blocked));
-            Assert.IsNull(blocked); Assert.AreEqual(150f, cost);
+            Assert.IsNull(blocked); Assert.AreEqual(Riego.Costo, cost);
             Assert.IsTrue(Economy.TryBuy(s, Riego.Item));
-            Assert.IsTrue(Riego.Tiene(s)); Assert.AreEqual(850f, s.money, 0.01f);
+            Assert.IsTrue(Riego.Tiene(s)); Assert.AreEqual(1000f - Riego.Costo, s.money, 0.01f);
         }
 
         [Test]
@@ -97,7 +97,7 @@ namespace Cosecha.Tests
             Assert.IsFalse(Economy.CanBuy(s, Riego.KeyAspersor(1), out _, out blocked));
             Assert.AreEqual("Corral cerrado", blocked);
             Assert.IsTrue(Economy.CanBuy(s, Riego.KeyAspersor(0), out float cost, out blocked));
-            Assert.AreEqual(150f, cost);
+            Assert.AreEqual(Riego.CostoAspersorBase, cost);
             Assert.IsTrue(Economy.TryBuy(s, Riego.KeyAspersor(0)));
             Assert.IsTrue(Riego.ConAspersor(s, 0));
             Assert.IsFalse(Economy.CanBuy(s, Riego.KeyAspersor(0), out _, out blocked));
@@ -162,12 +162,12 @@ namespace Cosecha.Tests
         [Test]
         public void El_Gordo_te_manda_a_la_canilla()
         {
-            // lo barato del mostrador ya comprado (como en AspiRotaTests): la manguera ($150) gana a la aspiradora ($300)
+            // lo barato del mostrador ya comprado (como en AspiRotaTests): la manguera sale menos que la aspiradora
             var s = ConTijeras(140); s.Give("guantes"); s.Give("bolso"); s.Give("justo"); s.Give("podar"); s.Give("carret"); s.Give(Economy.Guadana);
             s.SetLv("filo", 4); s.SetLv("zap", 5); s.SetLv("fert", 6); s.mayor = 4;
             for (int c = 0; c < Razas.Count; c++) s.plantas[c] = Economy.PlantasMax;
             Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo, out string clave));
-            Assert.AreEqual(Riego.Item, clave); Assert.AreEqual(150f, costo); Assert.AreEqual("Manguera", nombre);
+            Assert.AreEqual(Riego.Item, clave); Assert.AreEqual(Riego.Costo, costo); Assert.AreEqual("Manguera", nombre);
             StringAssert.Contains("canilla", Tienda.Donde(clave));
             s.Give(Riego.Item);
             Tienda.Proximo(s, out _, out _, out clave);

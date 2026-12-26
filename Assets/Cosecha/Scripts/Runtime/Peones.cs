@@ -35,7 +35,7 @@ namespace Cosecha
         public const float Triple = 12f, MitadDeCancha = 22f;
         public const float Amontonado = 0.35f;          // una planta pegada a otra que ya tiene un peón vale esto para elegir
         public const int RitmoMax = 5;                  // mejora por empleado (12/12)
-        public const float RitmoCosecha = 0.8f, RitmoPaso = 1.08f, RitmoBase = 120f, RitmoMult = 2.2f;
+        public const float RitmoCosecha = 0.8f, RitmoPaso = 1.08f, RitmoBase = 250f, RitmoMult = 2.2f;
 
         static Color H(string hex) { ColorUtility.TryParseHtmlString(hex, out var c); return c; }
 

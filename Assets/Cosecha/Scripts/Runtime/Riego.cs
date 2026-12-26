@@ -10,7 +10,7 @@ namespace Cosecha
     public static class Riego
     {
         public const string Item = "manguera";
-        public const float Costo = 150;
+        public const float Costo = 300;
         // 23/12, pedido del usuario: «que el efecto de la manguera se quede activo por un rato, como 1 min o más» (antes 20 s).
         public const float Mojada = 90f;            // segundos que dura mojada una planta
         public const float MultMojada = 2f;         // mojada, rebrota al doble
@@ -19,7 +19,7 @@ namespace Cosecha
         public const float AlcanceCanilla = 2.2f;
 
         public const string PrefijoAspersor = "aspersor";
-        public const float CostoAspersorBase = 150, CostoAspersorMult = 3f;
+        public const float CostoAspersorBase = 300, CostoAspersorMult = 3f;
         public const float RebroteAspersor = 0.75f;  // con aspersor, el rebrote del corral pasa a ×0,75
 
         // Dónde está la canilla: en un poste al lado del corral 1, del lado del camino y del club.

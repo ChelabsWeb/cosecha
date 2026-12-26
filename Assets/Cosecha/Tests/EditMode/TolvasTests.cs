@@ -53,12 +53,12 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Arreglarla_cuesta_2500_y_se_paga_una_vez()
+        public void Arreglarla_se_cobra_y_se_paga_una_vez()
         {
-            var s = new GameState { money = 2499 };
+            var s = new GameState { money = Tolvas.Costo - 1 };
             Assert.IsFalse(Economy.CanBuy(s, Tolvas.Item, out float cost, out _));
-            Assert.AreEqual(2500, cost);
-            s.money = 3000;
+            Assert.AreEqual(Tolvas.Costo, cost);
+            s.money = Tolvas.Costo + 500;
             Assert.IsTrue(Economy.TryBuy(s, Tolvas.Item));
             Assert.IsTrue(Tolvas.Arreglada(s));
             Assert.AreEqual(500, s.money, 1e-3);

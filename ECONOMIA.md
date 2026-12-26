@@ -122,3 +122,98 @@ Cada raza vale entre 2,4 y 3 veces más que la anterior, pero rebrota más lento
    - Rinden poco al lado del jugador, porque cosechan lo que el jugador deja. Por eso son baratos: $250 el primero y $5.000 Curri. El bot que compra por rendimiento igual los deja para el final (primer empleado entre el min 16 y el 18 para el bueno; Curri en el 24), pero una persona los compra antes por gusto, y no adelantan el final.
    - Con todo esto la chacra dura **26,6 min (bueno) y 39,5 (lento)**.
 3. **Duración:** 28,6 min para el bueno y 42 para el lento. Para alargar o acortar se mueve el precio de la segunda zona y de los corrales 3 a 6.
+
+## 25/12/26 · La chacra a escala grande (todo provisorio)
+
+Los corrales pasaron de 16 a 64 plantas (8 surcos de 8; 384 con los seis abiertos) y las herramientas cortan de a muchas. Con la misma tabla de precios la chacra se terminaba en 11 minutos, así que los precios se reescalaron. **Todos los números de esta sección son provisorios**: salen de `sim/economia.py`, sin probar con gente. En el código están juntos y con nombre en `Economy.cs`, `Deuda.cs`, `Riego.cs`, `Cano.cs`, `Cotorras.cs`, `Peones.cs` y `Tolvas.cs`.
+
+### Qué cambió de escala
+| | v0.3.1 | Ahora |
+|---|---|---|
+| Plantas por corral | 16 (arranca con 8, corral nuevo con 4) | 64 (arranca con 32, corral nuevo con 16) |
+| Se compran | de a una planta | de a un surco de 8 |
+| Tijeras · de podar · guadaña | 1 · 2 plantas por corte | 2 · 4 · 8 (la guadaña es nueva y corta en abanico) |
+| Aspiradora · boquilla · turbina · ciclón | 3 · 5 · 8 plantas por aspirada | 6 · 12 · 24 · 40 (el ciclón es nuevo) |
+| Tanque | 40 + 10 por nivel | 160 + 40 por nivel (×3 con el tanque grande: 1.440 al tope) |
+| Canasto · carretilla | 30 · 60 | 60 · 150 |
+| Empleado | de a una planta, 3 por viaje | manojo de 4, 12 por viaje |
+| Bandada de cotorras | 5 | 12 |
+
+Partidas guardadas: las plantas de una partida vieja se pasan en proporción (4 de 16 quedan en 16 de 64). La plata y lo comprado quedan como estaban.
+
+### La regla de los precios
+Cada precio de v0.3.1 se multiplicó por un factor que crece con el precio: ×1 hasta $25, cerca de ×2 en los cientos, ×3 en los miles y ×4 a ×5 arriba de $50.000. Después se redondeó a números redondos. El factor se ajustó con un calibrador que busca que cada hito caiga cerca de donde caía en v0.3.1.
+
+| Cosa | v0.3.1 | Ahora |
+|---|---|---|
+| Guantes · bolso · tijeras | $5 · $12 · $25 | igual |
+| Corte justo · tijera de podar · carretilla | $40 · $60 · $90 | $60 · $120 · $180 |
+| Guadaña (pide la tijera de podar) | nueva | $150 |
+| Arreglo de la aspiradora · boquilla | $300 · $150 | $750 · $300 |
+| Tanque grande · turbina | $1.800 · $4.000 | $5.000 · $12.000 |
+| Ciclón (pide la turbina) | nuevo | $100.000 |
+| Zapatillas con resorte · dron | $450 · $9.000 | $1.200 · $30.000 |
+| Manguera · aspersor (×3 por corral) | $150 · $150 | $300 · $300 |
+| Gomera · gomera automática | $1.500 · $5.000 | $4.500 · $15.000 |
+| Caño de vacío · tolva del fondo | $9.000 · $2.500 | $30.000 · $7.500 |
+| Filo (4) | $15 ×1,6 | $15 ×2 |
+| Succión (8) · Tanque (8) | $30 ×1,6 · $45 ×1,7 | $35 ×1,8 · $70 ×1,85 |
+| Zapatillas (5) | $25 ×1,8 | $25 ×2,25 |
+| Fertilizante (6) | $60 ×1,8 | $120 ×1,95 |
+| Rinde (3) | $700 ×4 | $2.000 ×4,3 |
+| Abono dorado (5) | $400 ×2,5 | $1.000 ×2,7 |
+| Tostadero (5) | $500 ×3,2 | $1.500 ×3,5 |
+| Empleados (7) | $250 ×2 | $600 ×2,1 |
+| Ritmo de un empleado | $120 de base | $250 de base |
+| Abrir corral 2 a 6 | $100 · $1.200 · $5.000 · $18.000 · $60.000 | $150 · $4.500 · $20.000 · $90.000 · $300.000 |
+| Plantas, corral 1 a 6 | la planta $6 · $25 · $160 · $650 · $2.400 · $8.000 (×1,17) | el surco $13 · $80 · $1.200 · $5.000 · $22.000 · $70.000 (×1,37) |
+| Bolsita · paquete · ladrillo · fardo | $150 · $2.500 · $20.000 · $100.000 | $300 · $7.500 · $75.000 · $450.000 |
+| La deuda | $750.000 | $4.000.000 |
+| Cuotas 1 a 7 (la 8 es el resto) | $100 · $200 · $350 · $700 · $2.000 · $8.000 · $30.000 | $200 · $450 · $900 · $2.000 · $6.000 · $25.000 · $120.000 |
+
+El valor de cada cogollo ($1 a $120), los rebrotes y los multiplicadores de la venta por mayor quedan igual. Los precios de la bici y el cuatriciclo en la simulación son $2.000 y $100.000 (los fija la línea que los hace).
+
+### Duración (seeds 1 a 5)
+| Perfil | Fin de la chacra | Entre compras, máx. | Referencia v0.3.1 con el mismo modelo |
+|---|---|---|---|
+| Bueno | 26,7 min · 139 compras | 74 s antes del min 10 · 106 s después | 28,1 min |
+| Lento (rinde la mitad) | 42,5 a 44,3 min · 137 compras | 206 s antes del min 10 · 137 s después | 42,9 min |
+
+El hueco de 206 s del lento es el ahorro para el corral 2 con las tijeras recién compradas; con $150 quedó más corto que con $200 (275 s).
+
+### Ritmo (jugador bueno)
+| Min | Hito |
+|---|---|
+| 0:41 | Tijeras |
+| 2:36 | Corral 2: Dame Más Gasolina |
+| 3:32 | Tijera de podar |
+| 4:06 | Manguera |
+| 5:04 | Guadaña |
+| 5:20 | Venta por bolsita |
+| 6:51 | Aspiradora |
+| 7:13 | Boquilla ancha |
+| 10:24 | Primer empleado |
+| 11:47 | Corral 3: Mandarina Tóxica |
+| 15:13 | Venta por paquete |
+| 17:26 | Corral 4: Cof Cof Frutilla |
+| 17:54 | Turbina |
+| 20:20 | Corral 5: Abuelo Sigma |
+| 21:02 | Venta por ladrillo |
+| 22:28 | Corral 6: Mono con Navaja |
+| 23:25 | Venta por fardo |
+| 23:36 | Ciclón |
+| 26:40 | La última cuota (fin de la chacra) |
+
+Al final de la chacra el jugador bueno gana unos $37.600 por segundo (antes $9.860). Los precios de la cueva se pensaron para el ingreso de antes: quedan 3,8 veces más baratos en proporción.
+
+### Supuestos del modelo
+- **Plantas por corte:** de lo nominal entra una parte: tijeras 0,9 · de podar 0,8 · guadaña 0,65 · aspiradora y boquilla 0,5 · turbina 0,55 · ciclón 0,6.
+- **Medición del 25/12** (`-autoshot-barrido`, un bot que cruza un corral lleno caminando derecho): tijera de podar 3,2 plantas por segundo · guadaña 4,7 · aspiradora 3,7 · boquilla 5,3 · turbina 10,4 · ciclón 18. El modelo da entre 1,2 y 2 veces eso, porque el jugador barre girando y el bot va derecho.
+- **Entre corte y corte** el jugador camina hasta plantas maduras: lo que cortó ocupa un cuadrado de raíz de n plantas de lado, a 1,3 m entre plantas.
+- **Empleados:** 3 plantas por parada en promedio (el manojo es de 4) y 12 por viaje.
+
+### Lo que tiene que decidir el usuario
+1. **La escala de los números:** deuda de $4.000.000 y cuotas de $200 a $120.000. Si prefiere los números de antes, la otra vía es bajar el valor del cogollo en vez de subir los precios.
+2. **La duración:** 26,7 min el bueno y 43 el lento. Para alargarla se suben los corrales 3 a 6: un 30 % más en los cuatro suma un minuto y medio.
+3. **Los dos escalones nuevos:** la guadaña ($150, entre la tijera de podar y la aspiradora) y el ciclón ($100.000, al final). Comparten modelo con las tijeras y la aspiradora.
+4. **La cueva:** multiplicar sus precios por 3,8 para que pesen lo mismo que antes, o dejarla más accesible.

@@ -12,82 +12,100 @@ con un poco de ruido por seed. Ver LEEME.md.
 import argparse, json, math, random, sys, copy
 
 # ---------------------------------------------------------------- parámetros propuestos
+# 25/12/26 (línea chacra): corrales de 8 × 8 = 64 plantas, que se compran de a un surco (8). Ver ECONOMIA.md, al final.
 RAZAS = [
-    # nombre,             valor $, rebrote s, distancia a la tolva m, precio de desbloqueo, precio base de planta
-    # distancias medidas en el juego (Corrales.DistanciaTolva), 14/12
-    ("Zorrino Default",    1.0,  15, 12.5,      0,    6),
-    ("Dame Más Gasolina",  3.0,  22, 12.5,    100,   25),
-    ("Mandarina Tóxica",   8.0,  28, 20.1,   1200,  160),
-    ("Cof Cof Frutilla",  20.0,  32, 20.1,   5000,  650),
-    ("Abuelo Sigma",      50.0,  36, 27.8,  18000, 2400),
-    ("Volver al Mono",   120.0,  40, 27.8,  60000, 8000),
+    # nombre,             valor $, rebrote s, distancia a la tolva m, precio de desbloqueo, precio base del surco
+    # distancias de Corrales.DistanciaTolva con los corrales grandes (centros en x ±7,45; z 5,85 / 19,15 / 32,45)
+    # precios del 25/12 (tanda 3, PROVISORIOS): los de v0.3.1 por un factor que crece con el precio (×1 hasta $25, ×2 en
+    # los $100, ×3 en los miles, ×4,5 arriba), redondeado. El surco parte de lo que salían dos plantas de antes.
+    ("Zorrino Default",    1.0,  15, 16.1,      0,    13),
+    ("Dame Más Gasolina",  3.0,  22, 16.1,    150,    80),
+    ("Mandarina Tóxica",   8.0,  28, 28.6,   4500,  1200),
+    ("Cof Cof Frutilla",  20.0,  32, 28.6,  20000,  5000),
+    ("Abuelo Sigma",      50.0,  36, 41.6,  90000, 22000),
+    ("Mono con Navaja",  120.0,  40, 41.6, 300000, 70000),
 ]
-# distancia de cada corral a la tolva del fondo, en (0, 24)
-DIST_FONDO = [21.3, 21.3, 13.7, 13.7, 6.7, 6.7]
+# distancia de cada corral a la tolva del fondo, en (0, 40,1)
+DIST_FONDO = [35.1, 35.1, 22.2, 22.2, 10.7, 10.7]
+PASO_PLANTAS = 1.3           # metros entre plantas (Corrales.Paso)
 # Peones.Plantel: desde cuántos metros de la tolva remata cada uno (inf = Curri, desde donde esté) y su paso
 ALCANCE = [math.inf, 16, 20, 12, 0, 0, 24]
 PASO_MULT = [1, 1, 1, 1, 1, 1.4, 1]
 NOMBRES_EMP = ['Chef Curri', 'Lionel Pesci', 'Diego Porlán', 'Edinson Canabbani', 'Lebrote James', 'Usain Bong', 'Novak Porrovic']
 
 BASE = dict(
-    plantas_inicio=8,        # el corral 1 arranca con 8 plantas
-    plantas_desbloqueo=4,    # cada corral nuevo viene con 4
-    plantas_max=16,          # tope por corral (6 × 16 = 96, el campo de hoy tiene 120)
-    planta_mult=1.17,        # cada planta del mismo corral sale 17 % más cara
+    surco=8,                 # las plantas se compran de a un surco entero
+    plantas_inicio=32,       # el corral 1 arranca con medio corral
+    plantas_desbloqueo=16,   # cada corral nuevo viene con un cuarto
+    plantas_max=64,          # tope por corral (6 × 64 = 384)
+    planta_mult=1.37,        # cada surco del mismo corral sale 37 % más caro (lo que subían dos plantas de antes)
     # venta por mayor: (nombre, tamaño, multiplicador de precio, costo)
-    mayor=[("Cogollo", 1, 1.0, 0), ("Bolsita", 5, 1.2, 150), ("Paquete", 25, 1.5, 2500),
-           ("Ladrillo", 100, 2.0, 20000), ("Fardo", 500, 3.0, 100000)],
-    campo=750000,            # segunda zona = fin de la demo (era 500.000 antes del Tostadero)
+    mayor=[("Cogollo", 1, 1.0, 0), ("Bolsita", 5, 1.2, 300), ("Paquete", 25, 1.5, 7500),
+           ("Ladrillo", 100, 2.0, 75000), ("Fardo", 500, 3.0, 450000)],
+    campo=4000000,           # la deuda entera = fin de la chacra (750.000 hasta v0.3.1)
     mayor_rapido=True,       # cada tiro a la tolva lleva un paquete entero
     justo_aspi=True,         # propuesta: el corte justo también vale con la aspiradora
     dorado_p=0.025, dorado_x=8.0,
     emp_periodo=3.0, dron_periodo=1.5,
-    peon_carga=3, peon_vel=2.4, peon_paso_planta=0.8,   # Peones.cs: plantas por viaje, m/s, caminata entre plantas
+    peon_carga=12, peon_vel=2.4, peon_paso_planta=0.8,  # Peones.cs: plantas por viaje, m/s, caminata entre paradas
+    peon_manojo=3.0,                                    # plantas por parada: el manojo es de 4, pero no siempre hay 3 maduras al lado
     curri_tiro=0.62,                                    # lo que tarda Curri en tirar
     tost_paso=0.10,
-    tolva2=2500,             # arreglo de la tolva del fondo (fijado el 14/12; probado de 1.500 a 9.000)
+    tolva2=7500,             # arreglo de la tolva del fondo (fijado el 14/12; probado de 1.500 a 9.000)
     curri_vel=3.2,
-    ritmo_base=120, ritmo_mult=2.2, ritmo_max=5, ritmo_cosecha=0.8, ritmo_paso=1.08,          # Tostadero: cada nivel sube el precio de todos los pistachos
+    ritmo_base=250, ritmo_mult=2.2, ritmo_max=5, ritmo_cosecha=0.8, ritmo_paso=1.08,          # Tostadero: cada nivel sube el precio de todos los pistachos
     resorte_atajo=0.85,      # Zapatillas con resorte: saltando vallas, el viaje a la tolva se acorta
     # ---- progresión del medio (PROGRESION.md, 15/12): cosas nuevas entre la aspiradora y el final
     nuevas=True,
     manguera_reb=0.8, manguera_tiempo=0.04,  # regás: el corral rebrota más rápido, pero te lleva un rato
     aspersor_reb=0.75,                       # por corral, para siempre
-    aspersor_base=150, aspersor_mult=3.0,    # el del corral i cuesta base × mult^i
+    aspersor_base=300, aspersor_mult=3.0,    # el del corral i cuesta base × mult^i
     bici_vel=1.7, cuatri_vel=2.5, cuatri_tanque=1.5,
     cotorras_desde=2,        # bajan cuando abre el corral 3 (Mandarina)
     cotorras_pierde=0.15, gomera_pierde=0.02, plumas=0.015,
-    cano_dist=5.0,           # con el caño de vacío descargás a 5 m de cualquier corral
+    cano_dist=8.0,           # con el caño de vacío descargás en la boca del corral (del centro a la tranquera)
+    tanque_base=160, tanque_paso=40,   # Economy.Capacity con la aspiradora (antes 40 + 10 por nivel)
+    canasto=(60, 150),       # tijeras: canasto y carretilla (antes 30 y 60)
 )
 
 # mejoras por niveles: costo base, multiplicador, máximo, requisito
 NIVELES = dict(
-    filo=(15, 1.6, 4, 'tijeras'),
-    succion=(30, 1.6, 8, 'aspi'),
-    tanque=(45, 1.7, 8, 'aspi'),
-    zap=(25, 1.8, 5, None),
-    fert=(60, 1.8, 6, None),
-    rinde=(700, 4.0, 3, 'aspi'),
-    emp=(250, 2.0, 7, 'aspi'),
-    tost=(500, 3.2, 5, None),
+    filo=(15, 2.0, 4, 'tijeras'),
+    succion=(35, 1.8, 8, 'aspi'),
+    tanque=(70, 1.85, 8, 'aspi'),
+    zap=(25, 2.25, 5, None),
+    fert=(120, 1.95, 6, None),
+    rinde=(2000, 4.3, 3, 'aspi'),
+    emp=(600, 2.1, 7, 'aspi'),
+    tost=(1500, 3.5, 5, None),
 )
 # compras únicas: costo, requisito
 UNICAS = dict(
     guantes=(5, None), bolso=(12, None), tijeras=(25, None),
-    podar=(60, 'tijeras'), justo=(40, 'tijeras'), carret=(90, 'tijeras'),
-    aspi=(300, 'tijeras'), boq=(150, 'aspi'), carre=(1800, 'aspi'), moto=(4000, 'boq'),
-    dron=(9000, 'emp1'), resorte=(450, 'zap1'), tolva2=(2500, None),
+    podar=(120, 'tijeras'), justo=(60, 'tijeras'), carret=(180, 'tijeras'),
+    aspi=(750, 'tijeras'), boq=(300, 'aspi'), carre=(5000, 'aspi'), moto=(12000, 'boq'),
+    guadana=(150, 'podar'), ciclon=(100000, 'moto'),   # nuevas (25/12): el abanico de las tijeras y el último escalón de la aspiradora
+    dron=(30000, 'emp1'), resorte=(1200, 'zap1'), tolva2=(7500, None),
     # nuevas (15/12)
-    manguera=(150, 'tijeras'), bici=(700, 'aspi'), gomera=(1500, 'raza3'), cano=(9000, 'raza4'), cuatri=(25000, 'bici'),
+    manguera=(300, 'tijeras'), bici=(2000, 'aspi'), gomera=(4500, 'raza3'), cano=(30000, 'raza4'), cuatri=(100000, 'bici'),
 )
 NUEVAS_K = ('manguera', 'bici', 'gomera', 'cano', 'cuatri')
 # lo que cuenta como «cosa nueva» (cambia cómo se juega o se ve en el mundo), para medir el pozo del medio
-COSAS = ('tijeras', 'podar', 'aspi', 'boq', 'moto', 'carre', 'resorte', 'tolva2', 'emp1', 'dron', 'manguera', 'bici', 'gomera', 'cano', 'cuatri')
+COSAS = ('tijeras', 'podar', 'guadana', 'aspi', 'boq', 'moto', 'ciclon', 'carre', 'resorte', 'tolva2', 'emp1', 'dron', 'manguera', 'bici', 'gomera', 'cano', 'cuatri')
 def es_cosa(k):
     return k in COSAS or k.startswith('raza') or k.startswith('mayor') or k.startswith('aspersor') or k == 'tost1'
 
-# rendimiento medido (bot del prototipo web): plantas por aspirada efectivas, no las nominales
-ASPI_N = dict(base=2.0, boq=2.6, moto=3.5)
+# Cosechar de a muchas (25/12, tanda 2): plantas nominales por corte de cada escalón (Economy.GetReach) y qué parte
+# entra de verdad. Las tijeras cortan la planta apuntada y sus vecinas (a 1,3 m siempre hay): casi lo nominal. La
+# guadaña y la aspiradora cortan lo que entra en el abanico, y no todo lo que entra está maduro ni bien parado.
+# Medido el 25/12 en el build (-autoshot-barrido: un bot que cruza un corral lleno caminando derecho, sin girar):
+# podar 3,2 plantas/s, guadaña 4,7, aspiradora 3,7, boquilla 5,3, turbina 10,4, ciclón 18. Eso es entre 0,5 y 0,85 de
+# lo que da este modelo con las fracciones de abajo en 0,6; un jugador que barre girando saca más que el bot. Las
+# fracciones quedan en un punto intermedio. Supuestos: falta medir con gente.
+CORTE_N = dict(mano=1, tijeras=2, podar=4, guadana=8, aspi=6, boq=12, moto=24, ciclon=40)
+CORTE_EF = dict(mano=1.0, tijeras=0.9, podar=0.8, guadana=0.65, aspi=0.5, boq=0.5, moto=0.55, ciclon=0.6)
+def plantas_por_corte(k):
+    return max(1.0, CORTE_N[k] * CORTE_EF[k])
 
 PERFILES = dict(
     bueno=dict(eff=1.0, justo_p=0.6, ruido=0.10),
@@ -138,15 +156,14 @@ def ingreso(s, cfg, perf, detalle=False):
     extra = 0.0
     if h == 'aspi':
         cut = 0.5 * 0.85 ** s.lv['succion']; mv = 0.3; un = 1 / 30
-        cap = (40 + 10 * s.lv['tanque']) * (3 if 'carre' in s.tools else 1) * (cfg['cuatri_tanque'] if 'cuatri' in s.tools else 1)
-        AN = cfg.get('aspi_n', ASPI_N)
-        n = AN['moto'] if 'moto' in s.tools else AN['boq'] if 'boq' in s.tools else AN['base']
+        cap = (cfg['tanque_base'] + cfg['tanque_paso'] * s.lv['tanque']) * (3 if 'carre' in s.tools else 1) * (cfg['cuatri_tanque'] if 'cuatri' in s.tools else 1)
+        n = plantas_por_corte('ciclon' if 'ciclon' in s.tools else 'moto' if 'moto' in s.tools else 'boq' if 'boq' in s.tools else 'aspi')
         extra = perf['justo_p'] if 'justo' in s.tools and cfg['justo_aspi'] else 0.0
         clics = 1
     elif h == 'tijeras':
         cut = 0.5 * 0.85 ** s.lv['filo']; mv = 0.6; un = 1 / 16
-        cap = 60 if 'carret' in s.tools else 30
-        n = 1.7 if 'podar' in s.tools else 1.0
+        cap = cfg['canasto'][1] if 'carret' in s.tools else cfg['canasto'][0]
+        n = plantas_por_corte('guadana' if 'guadana' in s.tools else 'podar' if 'podar' in s.tools else 'tijeras')
         extra = perf['justo_p'] if 'justo' in s.tools else 0.0
         clics = 1
     else:
@@ -154,6 +171,8 @@ def ingreso(s, cfg, perf, detalle=False):
         cap = 20 if 'bolso' in s.tools else 10
         n = 1.0; clics = y   # a mano se arranca cogollo por cogollo
     bpp = y + extra                       # cogollos por planta cosechada por el jugador
+    # entre un corte y el siguiente hay que caminar hasta plantas maduras: lo que cortaste ocupa un cuadrado de raíz(n) plantas de lado
+    mv = max(mv, PASO_PLANTAS * math.sqrt(n) / spd)
 
     # oferta de cada corral (cogollos/s si se cosecha todo lo que rebrota)
     corrales = []
@@ -203,9 +222,9 @@ def ingreso(s, cfg, perf, detalle=False):
             v_emp += toma * y * c['val']
     for e in range(s.lv.get('emp', 0)):
         r = s.ritmo[e]
-        cos = per * cfg['ritmo_cosecha'] ** r + cfg['peon_paso_planta']
+        cos = (per * cfg['ritmo_cosecha'] ** r + cfg['peon_paso_planta']) / cfg['peon_manojo']   # por planta: cada parada corta un manojo
         if e == 0:
-            cuadrilla(1.0, lambda d, cos=cos: cos + cfg['curri_tiro'])
+            cuadrilla(1.0, lambda d, cos=cos: cos + cfg['curri_tiro'] / cfg['peon_manojo'])
         else:
             vel = cfg['peon_vel'] * PASO_MULT[e] * cfg['ritmo_paso'] ** r
             alc = ALCANCE[e]
@@ -233,14 +252,14 @@ def candidatos(s, cfg):
         if k in NUEVAS_K and not cfg['nuevas']: continue
         if k in cfg.get('precios', {}): c = cfg['precios'][k]
         if k in ('guantes', 'bolso') and h != 'mano': continue
-        if k in ('podar', 'justo', 'carret') and h != 'tijeras': continue
+        if k in ('podar', 'justo', 'carret', 'guadana') and h != 'tijeras': continue
         out.append((c, k, ('tool', k)))
     for i, r in enumerate(RAZAS):
         if s.plantas[i] == 0:
             if i > 0 and s.plantas[i - 1] > 0:
                 out.append((r[4], f'raza{i+1}', ('raza', i)))
         elif s.plantas[i] < cfg['plantas_max']:
-            comp = s.plantas[i] - (cfg['plantas_inicio'] if i == 0 else cfg['plantas_desbloqueo'])
+            comp = (s.plantas[i] - (cfg['plantas_inicio'] if i == 0 else cfg['plantas_desbloqueo'])) // cfg['surco']
             out.append((round(r[5] * cfg['planta_mult'] ** comp), f'planta{i+1}', ('planta', i)))
     if cfg['nuevas']:
         for i in range(6):
@@ -259,7 +278,7 @@ def aplicar(s, cfg, acc):
     if t == 'lv': s.lv[k] += 1
     elif t == 'tool': s.tools.add(k)
     elif t == 'raza': s.plantas[k] = cfg['plantas_desbloqueo']
-    elif t == 'planta': s.plantas[k] += 1
+    elif t == 'planta': s.plantas[k] = min(cfg['plantas_max'], s.plantas[k] + cfg['surco'])
     elif t == 'mayor': s.mayor += 1
     elif t == 'ritmo': s.ritmo[k] += 1
     elif t == 'aspersor': s.aspersor[k] = True

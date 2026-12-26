@@ -72,10 +72,10 @@ namespace Cosecha.Tests
         {
             var s = Nueva(13);                                 // guantes $5 y bolso $12 sí; tijeras $25 no
             Assert.AreEqual(2, Tienda.Alcanzan(s, Pestana.Herramientas));
-            Assert.AreEqual(0, Tienda.Alcanzan(s, Pestana.Razas));   // el corral 2 sale $100
-            s.money = 150;
+            Assert.AreEqual(0, Tienda.Alcanzan(s, Pestana.Razas));   // el corral 2 sale más que eso
+            s.money = UnityEngine.Mathf.Max(Economy.Desbloqueo[1], Economy.Mayor[1].Costo);
             Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Razas));
-            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Venta));   // la bolsita sale $150
+            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Venta));   // la bolsita
         }
 
         // ───────── razas ─────────
@@ -86,7 +86,7 @@ namespace Cosecha.Tests
             Assert.AreEqual(EstadoRaza.Abierta, Tienda.Raza(s, 0));
             Assert.AreEqual(EstadoRaza.ALaVenta, Tienda.Raza(s, 1));
             Assert.AreEqual(EstadoRaza.Bloqueada, Tienda.Raza(s, 2));
-            s.money = 100; Economy.TryBuy(s, Economy.KeyCorral(1));
+            s.money = Economy.Desbloqueo[1]; Economy.TryBuy(s, Economy.KeyCorral(1));
             Assert.AreEqual(EstadoRaza.Abierta, Tienda.Raza(s, 1));
             Assert.AreEqual(EstadoRaza.ALaVenta, Tienda.Raza(s, 2));
         }
@@ -117,9 +117,9 @@ namespace Cosecha.Tests
         {
             var s = Nueva(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret"); s.Give(Economy.Guadana);
             s.SetLv("filo", 4); s.SetLv("zap", 5); s.SetLv("fert", 6); s.mayor = 4;
-            // queda: aspiradora $300, corral 2 $100 → el corral
+            // queda: la aspiradora, la manguera y el corral 2, que es lo más barato
             Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo));
-            Assert.AreEqual("Dame Más Gasolina", nombre); Assert.AreEqual(100f, costo);
+            Assert.AreEqual("Dame Más Gasolina", nombre); Assert.AreEqual(Economy.Desbloqueo[1], costo);
         }
     }
 }

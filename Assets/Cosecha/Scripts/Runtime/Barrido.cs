@@ -13,6 +13,7 @@ namespace Cosecha
         public const int Aviso = 4;            // desde cuántas plantas de un corte aparece el «+N» flotando
         public const float EntreTragos = 0.03f;   // el sonido de tragar, como mucho uno cada tanto
         public const int HojasHasta = 8;          // un corte de más plantas que esto larga la mitad de hojas por planta
+        public const int AnillosConTexto = 5;     // anillos de rebrote que muestran los segundos (los más cercanos); el resto, solo el anillo
 
         // Cuántos objetos larga una planta que da 'cogollos', en un corte de 'plantas', con 'sueltos' ya en el aire.
         public static int Bultos(int cogollos, int plantas, int sueltos)

@@ -1268,7 +1268,7 @@ namespace Cosecha
                     r.el.style.left = x; r.el.style.top = y; r.el.style.opacity = alpha;
                     float sc = cerca ? 1 : 0.7f; r.el.style.scale = new Scale(new Vector2(sc, sc));
                     r.g = p.g; r.moja = p.moja > 0; r.ring.MarkDirtyRepaint();
-                    r.t.style.display = cerca ? DisplayStyle.Flex : DisplayStyle.None;
+                    r.t.style.display = cerca && used <= Barrido.AnillosConTexto ? DisplayStyle.Flex : DisplayStyle.None;   // tras un corte grande, los segundos solo en los más cercanos
                     if (cerca) r.t.text = HudLogic.RingSegundos(p.g, Riego.RebroteVisto(Economy.Rebrote(S, p.raza), p.moja > 0, Riego.ConAspersor(S, p.raza))) + " s";
                 }
             }

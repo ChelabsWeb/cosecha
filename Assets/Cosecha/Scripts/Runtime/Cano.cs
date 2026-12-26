@@ -1,5 +1,5 @@
 // El caño de vacío (PROGRESION.md, tanda 4). Funciones puras: las usan el juego, la vista, el HUD y los tests.
-// Se compra en el mostrador ($9.000) cuando abrís el cuarto corral (Cof Cof Frutilla). Desde ahí cada corral abierto tiene
+// Se compra en el mostrador ($30.000, PROVISORIO) cuando abrís el cuarto corral (Cof Cof Frutilla). Desde ahí cada corral abierto tiene
 // una boca con embudo contra la tranquera: le tirás con el clic derecho como a una tolva y el caño se lo lleva al club.
 // El caño sube por un poste, cruza al medio del camino colgado de unos arcos a 3,4 m y baja a la tolva del club.
 // Solo lo usás vos (y el dron): los empleados siguen descargando en las tolvas.
@@ -11,7 +11,7 @@ namespace Cosecha
     public static class Cano
     {
         public const string Item = "cano";
-        public const float Costo = 9000;
+        public const float Costo = 30000;
         public const int DesdeCorral = 3;          // se vende cuando abrís Cof Cof Frutilla
         public const float Alto = 3.4f;            // a qué altura cruza el caño el camino
         public const float Radio = 0.075f;

@@ -34,7 +34,7 @@ namespace Cosecha
         public static readonly Reach AlcTijeras = new Reach(2, 2.8f, 0.3f), AlcPodar = new Reach(4, 2.8f, 0.3f), AlcGuadana = new Reach(8, 3.4f, 1.0f);
         public static readonly Reach AlcAspi = new Reach(6, 4.8f, 0.5f), AlcBoq = new Reach(12, 5.6f, 0.65f), AlcMoto = new Reach(24, 7.2f, 0.8f), AlcCiclon = new Reach(40, 9f, 0.9f);
         public const string Guadana = "guadana", Ciclon = "ciclon";
-        public const float CostoGuadana = 120, CostoCiclon = 30000;
+        public const float CostoGuadana = 150, CostoCiclon = 100000;
         // Lo que lleva encima: el tanque de la aspiradora (base + paso por nivel, ×3 con el Tanque grande) y el canasto de las tijeras.
         public const int TanqueBase = 160, TanquePaso = 40, Canasto = 60, Carretilla = 150;
         public const float GoldChance = 0.025f, GoldMult = 8f, AwayMax = 7200f, AwayEff = 0.6f, Justo = 0.7f;
@@ -43,16 +43,16 @@ namespace Cosecha
 
         public static readonly Upgrade[] Upgrades =
         {
-            new Upgrade { Key = "filo", Name = "Filo", Base = 15, Mult = 1.6f, Max = 4, Stage = T },
-            new Upgrade { Key = "tij", Name = "Succión", Base = 30, Mult = 1.6f, Max = 8, Stage = A },
-            new Upgrade { Key = "moch", Name = "Tanque", Base = 45, Mult = 1.7f, Max = 8, Stage = A },
-            new Upgrade { Key = "rinde", Name = "Rinde", Base = 700, Mult = 4f, Max = 3, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
-            new Upgrade { Key = "zap", Name = "Zapatillas", Base = 25, Mult = 1.8f, Max = 5 },
-            new Upgrade { Key = "fert", Name = "Fertilizante", Base = 60, Mult = 1.8f, Max = 6 },
+            new Upgrade { Key = "filo", Name = "Filo", Base = 15, Mult = 2f, Max = 4, Stage = T },
+            new Upgrade { Key = "tij", Name = "Succión", Base = 35, Mult = 1.8f, Max = 8, Stage = A },
+            new Upgrade { Key = "moch", Name = "Tanque", Base = 70, Mult = 1.85f, Max = 8, Stage = A },
+            new Upgrade { Key = "rinde", Name = "Rinde", Base = 2000, Mult = 4.3f, Max = 3, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
+            new Upgrade { Key = "zap", Name = "Zapatillas", Base = 25, Mult = 2.25f, Max = 5 },
+            new Upgrade { Key = "fert", Name = "Fertilizante", Base = 120, Mult = 1.95f, Max = 6 },
             // 24/12, pedido: «algo que aumente la probabilidad de los dorados, como un fertilizante». Precios provisorios (no está en el sim).
-            new Upgrade { Key = Abono, Name = "Abono dorado", Base = 400, Mult = 2.5f, Max = 5 },
-            new Upgrade { Key = "tost", Name = "Tostadero", Base = 500, Mult = 3.2f, Max = 5 },
-            new Upgrade { Key = "emp", Name = "Empleados", Base = 250, Mult = 2f, Max = 7, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
+            new Upgrade { Key = Abono, Name = "Abono dorado", Base = 1000, Mult = 2.7f, Max = 5 },
+            new Upgrade { Key = "tost", Name = "Tostadero", Base = 1500, Mult = 3.5f, Max = 5 },
+            new Upgrade { Key = "emp", Name = "Empleados", Base = 600, Mult = 2.1f, Max = 7, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
         };
 
         public static readonly ToolItem[] Tools =
@@ -60,18 +60,18 @@ namespace Cosecha
             new ToolItem { Key = "guantes", Name = "Guantes", Cost = 5, Desc = "Arrancar pasa de 0,5 s a 0,35 s por cogollo", Stage = M },
             new ToolItem { Key = "bolso", Name = "Bolso más grande", Cost = 12, Desc = "El bolso pasa de 10 a 20 cogollos", Stage = M },
             new ToolItem { Key = "tijeras", Name = "Tijeras", Cost = 25, Desc = $"Un tijeretazo corta {AlcTijeras.N} plantas enteras · canasto de {Canasto}", Stage = M },
-            new ToolItem { Key = "podar", Name = "Tijera de podar", Cost = 60, Desc = $"Corta {AlcPodar.N} plantas vecinas de un tijeretazo", Stage = T },
+            new ToolItem { Key = "podar", Name = "Tijera de podar", Cost = 120, Desc = $"Corta {AlcPodar.N} plantas vecinas de un tijeretazo", Stage = T },
             new ToolItem { Key = Guadana, Name = "Guadaña", Cost = CostoGuadana, Desc = $"Corta en abanico: hasta {AlcGuadana.N} plantas de una pasada", Stage = T, Req = s => s.Has("podar"), ReqText = "Necesita la Tijera de podar" },
-            new ToolItem { Key = "justo", Name = "Corte justo", Cost = 40, Desc = "Soltá en la zona blanca del anillo: un cogollo extra por planta", Stage = TA },
-            new ToolItem { Key = "carret", Name = "Carretilla", Cost = 90, Desc = $"El canasto pasa de {Canasto} a {Carretilla} cogollos", Stage = T },
+            new ToolItem { Key = "justo", Name = "Corte justo", Cost = 60, Desc = "Soltá en la zona blanca del anillo: un cogollo extra por planta", Stage = TA },
+            new ToolItem { Key = "carret", Name = "Carretilla", Cost = 180, Desc = $"El canasto pasa de {Canasto} a {Carretilla} cogollos", Stage = T },
             // No va en el mostrador: está rota en un banco al costado del club y se arregla ahí con E (AspiRota.cs).
-            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 300, Desc = $"Aspira {AlcAspi.N} plantas a distancia · tanque de {TanqueBase} · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
-            new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 150, Desc = $"Aspira {AlcBoq.N} plantas a la vez", Stage = A },
-            new ToolItem { Key = "carre", Name = "Tanque grande", Cost = 1800, Desc = "Capacidad del tanque ×3", Stage = A },
-            new ToolItem { Key = "moto", Name = "Turbina", Cost = 4000, Desc = $"Aspira {AlcMoto.N} plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
+            new ToolItem { Key = "aspi", Name = "Arreglo de la aspiradora", Cost = 750, Desc = $"Aspira {AlcAspi.N} plantas a distancia · tanque de {TanqueBase} · dispara a la tolva", Stage = MT, Req = s => s.Has("tijeras"), ReqText = "Primero comprá las tijeras" },
+            new ToolItem { Key = "boq", Name = "Boquilla ancha", Cost = 300, Desc = $"Aspira {AlcBoq.N} plantas a la vez", Stage = A },
+            new ToolItem { Key = "carre", Name = "Tanque grande", Cost = 5000, Desc = "Capacidad del tanque ×3", Stage = A },
+            new ToolItem { Key = "moto", Name = "Turbina", Cost = 12000, Desc = $"Aspira {AlcMoto.N} plantas a la vez y llega más lejos", Stage = A, Req = s => s.Has("boq"), ReqText = "Necesita la Boquilla ancha" },
             new ToolItem { Key = Ciclon, Name = "Ciclón", Cost = CostoCiclon, Desc = $"Aspira {AlcCiclon.N} plantas de un saque: medio corral por aspirada", Stage = A, Req = s => s.Has("moto"), ReqText = "Necesita la Turbina" },
-            new ToolItem { Key = Salto.Item, Name = "Zapatillas con resorte", Cost = 450, Desc = "Con Espacio saltás las vallas de los corrales y caés con envión", Req = s => s.Lv("zap") > 0, ReqText = "Primero comprá unas Zapatillas" },
-            new ToolItem { Key = Dron.Item, Name = "Dron", Cost = 9000, Desc = "Duplica el ritmo de los empleados y junta lo que quedó tirado en el pasto", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
+            new ToolItem { Key = Salto.Item, Name = "Zapatillas con resorte", Cost = 1200, Desc = "Con Espacio saltás las vallas de los corrales y caés con envión", Req = s => s.Lv("zap") > 0, ReqText = "Primero comprá unas Zapatillas" },
+            new ToolItem { Key = Dron.Item, Name = "Dron", Cost = 30000, Desc = "Duplica el ritmo de los empleados y junta lo que quedó tirado en el pasto", Req = s => s.Lv("emp") > 0, ReqText = "Necesita al menos un empleado" },
             // Aparece en el mostrador cuando abrís Cof Cof Frutilla (Cano.cs).
             new ToolItem { Key = Cano.Item, Name = "Caño de vacío", Cost = Cano.Costo, Desc = "Una boca al lado de cada corral: le tirás ahí y el caño lo lleva a la tolva", Req = Cano.Vende, ReqText = "Primero abrí el corral de Cof Cof Frutilla" },
             // No va en el mostrador: se paga con E al lado de la tolva rota (Tolvas.cs).
@@ -102,7 +102,7 @@ namespace Cosecha
         public const int PlantasViejas = 16;                 // el tope de las partidas de antes del 25/12 (CorralV 0)
         public const int CorralV = 1;                        // versión del tamaño de los corrales que guarda la partida
         public const float PlantaMult = 1.37f;               // de un surco al siguiente
-        public static readonly float[] PlantaBase = { 13, 54, 347, 1410, 5200, 17360 };   // el primer surco que se compra en cada corral
+        public static readonly float[] PlantaBase = { 13, 80, 1200, 5000, 22000, 70000 };   // el primer surco que se compra en cada corral
 
         // Cuántas plantas le tocan a un corral de una partida vieja: la misma proporción del corral, redondeada para
         // arriba a surcos enteros (quien tenía 8 de 16 queda con medio corral; nadie pierde plantas).
@@ -113,7 +113,7 @@ namespace Cosecha
             return Mathf.Clamp(n, Surco, PlantasMax);
         }
         public static int Surcos(int plantas) => Mathf.CeilToInt(plantas / (float)Surco);
-        public static readonly float[] Desbloqueo = { 0, 100, 1200, 5000, 18000, 60000 };
+        public static readonly float[] Desbloqueo = { 0, 150, 4500, 20000, 90000, 300000 };
         public static readonly float[] Valor = { 1, 3, 8, 20, 50, 120 };
         public static readonly float[] RebroteBase = { 15, 22, 28, 32, 36, 40 };
 
@@ -141,10 +141,10 @@ namespace Cosecha
         public static readonly Escalones[] Mayor =
         {
             new Escalones { Nombre = "Cogollo", Junta = 1, Mult = 1f, Costo = 0 },
-            new Escalones { Nombre = "Bolsita", Junta = 5, Mult = 1.2f, Costo = 150 },
-            new Escalones { Nombre = "Paquete", Junta = 25, Mult = 1.5f, Costo = 2500 },
-            new Escalones { Nombre = "Ladrillo", Junta = 100, Mult = 2f, Costo = 20000 },
-            new Escalones { Nombre = "Fardo", Junta = 500, Mult = 3f, Costo = 100000 },
+            new Escalones { Nombre = "Bolsita", Junta = 5, Mult = 1.2f, Costo = 300 },
+            new Escalones { Nombre = "Paquete", Junta = 25, Mult = 1.5f, Costo = 7500 },
+            new Escalones { Nombre = "Ladrillo", Junta = 100, Mult = 2f, Costo = 75000 },
+            new Escalones { Nombre = "Fardo", Junta = 500, Mult = 3f, Costo = 450000 },
         };
         public const string KeyMayor = "mayor";
         public static Escalones Escalon(GameState s) => Mayor[Mathf.Clamp(s.mayor, 0, Mayor.Length - 1)];

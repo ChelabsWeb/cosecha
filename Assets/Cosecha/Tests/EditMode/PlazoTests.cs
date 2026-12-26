@@ -36,9 +36,9 @@ namespace Cosecha.Tests
         [Test]
         public void Al_vencer_suma_el_diez_por_ciento_y_otro_cada_dos_minutos()
         {
-            var s = new GameState { cuotas = 3 };   // la de $700
+            var s = new GameState { cuotas = 3 };   // la cuarta
             float diez = Mathf.Round(Deuda.Monto[3] * Deuda.Recargo);
-            Assert.AreEqual(70, diez);
+            Assert.AreEqual(Deuda.Monto[3] / 10f, diez, 0.5f);
             Assert.AreEqual(0, Deuda.Tick(s, Deuda.Plazo[3] - 1));
             Assert.AreEqual(diez, Deuda.Tick(s, 1), 1e-3f, "justo al vencer");
             Assert.IsTrue(Deuda.Vencida(s)); Assert.AreEqual("Vencida", Deuda.Reloj(s));
@@ -55,7 +55,7 @@ namespace Cosecha.Tests
             var s = new GameState { cuotas = 3 };
             float total = Deuda.Tick(s, Deuda.Plazo[3] + 3600);
             Assert.AreEqual(Deuda.MaxRecargos, s.recargos);
-            Assert.AreEqual(Deuda.MaxRecargos * 70, total, 1e-3f, "un paso largo los cobra todos juntos, hasta el tope");
+            Assert.AreEqual(Deuda.MaxRecargos * Mathf.Round(Deuda.Monto[3] * Deuda.Recargo), total, 1e-3f, "un paso largo los cobra todos juntos, hasta el tope");
             Assert.AreEqual(0, Deuda.Tick(s, 3600));
             Assert.AreEqual(0, Deuda.ProximoRecargo(s));
             Assert.AreEqual(Deuda.Monto[3] * 1.5f, Deuda.Proxima(s), 1e-3f);
