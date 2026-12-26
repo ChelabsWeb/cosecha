@@ -23,6 +23,7 @@ namespace Cosecha
         public float mira;          // el cabeceo de la mira (radianes, positivo = arriba)
         public float miraYaw;       // hacia dónde apunta la mira respecto del cuerpo (radianes, positivo = derecha)
         public float tension;       // la gomera, 0..1
+        public float reloj;         // segundos: lo que se mueve aunque esté parado (arrancar a mano)
     }
 
     // La postura, en los ejes del cuerpo (x = derecha, y = arriba, z = adelante). Los brazos se dan como direcciones y
@@ -122,6 +123,10 @@ namespace Cosecha
             return Mathf.Repeat(actual + d * (1 - Mathf.Exp(-ritmo * dt)) + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
         }
 
+        // Al pasar a tercera persona (o al volver a verse el cuerpo): de espaldas a la cámara, mirando lo que mirás; arriba
+        // de un vehículo, su rumbo. Sin esto el cuerpo aparecía mirando para donde había quedado la última vez.
+        public static float YawAlEntrar(float miraYaw, bool rodando, float rumbo) => rodando ? rumbo : miraYaw;
+
         // Una dirección en los ejes del cuerpo a partir de dos ángulos: «adelante» (0 = colgando, 90 = horizontal al
         // frente, 180 = al cielo) y «afuera» (grados hacia el lado del brazo; lado = -1 izquierda, +1 derecha).
         public static Vector3 Dir(float adelante, float afuera, float lado)
@@ -156,6 +161,7 @@ namespace Cosecha
         public const float TorsoBici = 10f, TorsoCuatri = 10f;
         public const float Zancada = 32f, Braceo = 28f;             // grados de la pierna y del brazo en el extremo del paso
         public const float CodoApunta = 62f;                        // cuánto dobla el codo del brazo que lleva la herramienta
+        public const float ArrancaRitmo = 9f;                       // rad/s: el vaivén de las manos arrancando
 
         // El brazo que lleva la herramienta: el codo doblado y el antebrazo siguiendo a la mira.
         static void Apuntar(ref Vector3 brazo, ref float codo, float apunta, float afuera, float lado, float dobla)
@@ -223,7 +229,7 @@ namespace Cosecha
                 case Gesto.Arranca:
                     // las dos manos a la planta, alternando
                     p.derechaOcupada = true;
-                    float w = Mathf.Sin(e.paso * 3f) * 10;
+                    float w = Mathf.Sin(e.reloj * ArrancaRitmo) * 10;    // con el reloj: parado frente a la planta también alterna
                     Apuntar(ref p.brazoR, ref p.codoR, apunta - 6 + w, 4, 1, 45);
                     if (!rodando) { Apuntar(ref p.brazoL, ref p.codoL, apunta - 6 - w, 4, -1, 45); p.torso += 10; }
                     break;

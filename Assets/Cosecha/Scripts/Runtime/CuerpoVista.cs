@@ -199,6 +199,7 @@ namespace Cosecha
             var mira = pl.Mira; Vector3 mf = mira.forward;
             float miraYaw = Mathf.Atan2(mf.x, mf.z);
             var gesto = g.GestoActual;
+            if (!hayPose) yaw = Tercera.YawAlEntrar(miraYaw, vv, pl.marcha.rumbo);
             yaw = Tercera.Yaw(yaw, miraYaw, plano, gesto != Gesto.Nada, vv, pl.marcha.rumbo, dt);
 
             var e = new EstadoCuerpo
@@ -206,7 +207,7 @@ namespace Cosecha
                 paso = paso, rapidez = hs, enElAire = !vv && !pl.Grounded, vehiculo = vv ? v : Vehiculo.Ninguno,
                 pedal = vv ? vv.Pedal : 0, manillar = pl.marcha.manillar, gesto = gesto,
                 mira = Mathf.Asin(Mathf.Clamp(mf.y, -1f, 1f)), miraYaw = Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, miraYaw * Mathf.Rad2Deg) * Mathf.Deg2Rad,
-                tension = g.Tension,
+                tension = g.Tension, reloj = Time.time,
             };
             var meta = Tercera.Pose(e);
             pose = hayPose ? Mezclar(pose, meta, 1 - Mathf.Exp(-14f * dt)) : meta;

@@ -457,5 +457,39 @@ namespace Cosecha.Tests
             Assert.Greater(b.Rueda, 0.1f); Assert.Greater(c.Rueda, 0.1f);
             Assert.Less(b.Ojo, 1.66f); Assert.Less(c.Ojo, b.Ojo);
         }
+
+        // ---------- tanda 0 de la vuelta 2: lo que se arregló revisando ----------
+        [Test]
+        public void Frenado_por_el_borde_o_una_pared_pierde_el_envion()
+        {
+            // empujando contra el alambrado no avanza nada: la rapidez cae cuadro a cuadro en vez de quedar a fondo
+            float r = 6.8f;
+            for (int i = 0; i < 20; i++) r = Vehiculos.Choque(r, 0f);
+            Assert.Less(r, 0.01f);
+            Assert.AreEqual(3f, Vehiculos.Choque(4f, 2f), 1e-5f, "a mitad de camino de lo que de verdad avanzó");
+            Assert.AreEqual(4f, Vehiculos.Choque(4f, 3.9f), "avanzando casi todo, no chocó");
+            Assert.AreEqual(4f, Vehiculos.Choque(4f, 9f), "más rápido que lo marcado (una bajada): tampoco");
+            Assert.AreEqual(0f, Vehiculos.Choque(0f, 0f));
+            Assert.AreEqual(1f, Vehiculos.Choque(2f, -5f), 1e-5f, "nunca queda negativa");
+        }
+
+        [Test]
+        public void No_te_bajas_del_otro_lado_de_una_valla()
+        {
+            var r = Corrales.Valla(0);
+            // la bici frenada sobre el camino, pegada a la valla y paralela a ella: el costado de adentro queda en el corral
+            var bici = new Vector2(r.xMax + 0.4f, r.center.y);
+            var adentro = Vehiculos.Bajada(Vehiculo.Bici, bici, 0f, 0);      // a la izquierda yendo hacia +z
+            var afuera = Vehiculos.Bajada(Vehiculo.Bici, bici, 0f, 1);
+            Assert.GreaterOrEqual(Corrales.En(adentro), 0, "el caso que fallaba: ese costado cae adentro del corral");
+            Assert.IsTrue(Vehiculos.CruzaValla(bici, adentro));
+            Assert.IsFalse(Vehiculos.CruzaValla(bici, afuera));
+            // el cuatri adentro del corral: bajarte adentro vale, afuera no
+            var cuatri = new Vector2(r.xMax - 0.9f, r.center.y);
+            Assert.IsFalse(Vehiculos.CruzaValla(cuatri, cuatri + new Vector2(-1.4f, 0)));
+            Assert.IsTrue(Vehiculos.CruzaValla(cuatri, cuatri + new Vector2(1.4f, 0)));
+            // y de un corral al de enfrente tampoco
+            Assert.IsTrue(Vehiculos.CruzaValla(Corrales.CentroDe(0), Corrales.CentroDe(1)));
+        }
     }
 }

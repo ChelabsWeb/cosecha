@@ -90,6 +90,7 @@ namespace Cosecha
                 velocity = Vector3.Lerp(velocity, target, 1 - Mathf.Exp(-12 * dt));
             }
 
+            Vector3 antes = transform.position; bool movio = false;
             if (montura)
             {
                 velocity = Vector3.zero; vy = -1f; grounded = true; saltando = false;
@@ -101,11 +102,10 @@ namespace Cosecha
                 bool quiereSaltar = forzarSalto || (!inputBlocked && kb != null && kb.spaceKey.wasPressedThisFrame); forzarSalto = false;
                 if (!rodando && quiereSaltar && grounded && !IntentaSalto(new Vector3(sy, 0, cy))) { vy = 6; grounded = false; }
                 vy -= 20 * dt;
-                Vector3 antes = transform.position;
+                antes = transform.position; movio = true;
                 var flags = cc.Move(new Vector3(velocity.x, vy, velocity.z) * dt);
                 if ((flags & CollisionFlags.Below) != 0 || cc.isGrounded) { if (vy < 0) vy = -1f; grounded = true; }
                 else grounded = false;
-                if (rodando) Rodar(antes, dt);
             }
             // nunca salir del campo
             var p = transform.position;
@@ -119,6 +119,8 @@ namespace Cosecha
                 Vector2 vn = off.normalized; Vector2 vv = new Vector2(velocity.x, velocity.z);
                 float out_ = Vector2.Dot(vv, vn); if (out_ > 0) { vv -= vn * out_; velocity.x = vv.x; velocity.z = vv.y; }   // se desliza por el borde
             }
+            // rodando: recién acá, con el borde del campo ya contado, se mide lo que de verdad avanzó
+            if (rodando && movio) Rodar(antes, dt);
 
             float hs = new Vector2(velocity.x, velocity.z).magnitude;
             if (grounded && hs > 0.5f && !rodando) bob += dt * hs * 2.4f;
@@ -174,7 +176,7 @@ namespace Cosecha
         {
             var p = transform.position;
             float real = new Vector2(p.x - antes.x, p.z - antes.z).magnitude / Mathf.Max(dt, 1e-5f);
-            if (real < marcha.rapidez * 0.8f) marcha.rapidez = Mathf.Lerp(marcha.rapidez, real, 0.5f);
+            marcha.rapidez = Vehiculos.Choque(marcha.rapidez, real);
             var q = Vehiculos.FueraDeCorral(vehiculo, new Vector2(p.x, p.z), out bool freno);
             if (!freno) return;
             cc.enabled = false; transform.position = new Vector3(q.x, p.y, q.y); cc.enabled = true;

@@ -288,6 +288,26 @@ namespace Cosecha.Tests
             Assert.IsTrue(c.derechaOcupada); Assert.Less(c.codoR, -30f);
         }
 
+        // tanda 0 de la vuelta 2: parado frente a la planta (lo normal arrancando a mano) las manos quedaban duras
+        [Test]
+        public void Arrancando_parado_las_manos_alternan_con_el_reloj()
+        {
+            var a = Tercera.Pose(new EstadoCuerpo { gesto = Gesto.Arranca, mira = -0.5f, reloj = 0f });
+            var b = Tercera.Pose(new EstadoCuerpo { gesto = Gesto.Arranca, mira = -0.5f, reloj = Mathf.PI * 0.5f / Tercera.ArrancaRitmo });
+            Assert.Greater(Vector3.Angle(Tercera.Tramo(a.brazoR, a.codoR), Tercera.Tramo(b.brazoR, b.codoR)) + Vector3.Angle(a.brazoR, b.brazoR), 5f, "la derecha se movió sin caminar");
+            Assert.Greater(Vector3.Angle(Tercera.Tramo(a.brazoL, a.codoL), Tercera.Tramo(b.brazoL, b.codoL)) + Vector3.Angle(a.brazoL, b.brazoL), 5f, "y la izquierda");
+        }
+
+        // tanda 0 de la vuelta 2: al pasar a tercera el cuerpo aparecía mirando para donde había quedado la última vez
+        [Test]
+        public void Al_entrar_a_tercera_el_cuerpo_mira_lo_que_miras()
+        {
+            Assert.AreEqual(2.5f, Tercera.YawAlEntrar(2.5f, false, -1f));
+            Assert.AreEqual(-1f, Tercera.YawAlEntrar(2.5f, true, -1f), "arriba de un vehículo, su rumbo");
+            // y desde ahí, parado, se queda (la cámara lo puede rodear)
+            Assert.AreEqual(2.5f, Tercera.Yaw(Tercera.YawAlEntrar(2.5f, false, 0), 0.3f, Vector2.zero, false, false, 0, 1 / 60f));
+        }
+
         [Test]
         public void El_segundo_tramo_dobla_el_codo_para_adelante_y_la_rodilla_para_atras()
         {
