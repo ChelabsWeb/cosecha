@@ -867,7 +867,7 @@ namespace Cosecha
                     else if (BrujoOpen) Levantarse();
                     else if (BjOpen) LevantarseBJ();
                     else if (Montado) { }
-                    else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
+                    else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (EnHongos) HongosE(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
                     else if (EnCasa) { if (NearSalida) SalirCasa(); else if (NearSilla) Sentarse(); else if (NearSillaBJ) SentarseBJ(); }
                     else if (NearTrampilla) Trampilla();
                     else if (NearPuertaCasa) EntrarCasa();
@@ -900,6 +900,7 @@ namespace Cosecha
                 if (kb.gKey.wasPressedThisFrame && !ui.Any) FumarTecla();
                 if (kb.tKey.wasPressedThisFrame && !ui.Any && !Paused) SaltearTutorial();
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && EnCueva && !Paused && NearMontacargas) MandarCarga();
+                if (kb.hKey.wasPressedThisFrame && !ui.Any && !Paused) OtraParada();   // H: la otra parada del montacargas (Game.Hongos.cs)
                 if (kb.rKey.wasPressedThisFrame && !ui.Any && !Abajo && !Paused)
                 {
                     if (NearHallazgo) VenderHallazgo();
@@ -945,6 +946,7 @@ namespace Cosecha
             HallazgosTick(dt);
             ArribaTick(dt);
             CuevaTick(dt);
+            HongosTick(dt);
             RanchoTick();
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
@@ -1667,19 +1669,21 @@ namespace Cosecha
         }
 
         // ---------- la cueva: la trampilla, el montacargas y el nivel 1 (Cueva.cs, CuevaVista.cs) ----------
-        public readonly Montacargas Mc = new Montacargas(Cueva.Hondo - Cueva.Piso);
+        public readonly Montacargas Mc = new Montacargas(Cueva.Hondo - Cueva.Piso, Cueva.HondoHongos - Cueva.Piso);   // tres paradas (Game.Hongos.cs)
         public bool EnCueva => cueva && Cueva.Dentro(player.transform.position.y, cueva.suelo, EnCasa);
         public bool Montado => player.montura != null;
         // Abajo (en la casa, en la cueva o arriba del montacargas) no responde nada de la superficie.
         public bool Abajo => EnCasa || EnCueva || Montado;
         public bool NearTrampilla => cueva && !EnCasa && !EnCueva && !Montado && !Fundiendo && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceArriba);
-        public bool NearMontacargas => cueva && EnCueva && !Montado && Mc.Abajo && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceAbajo);
+        public bool NearMontacargas => cueva && EnCueva && !Montado && McAlAlcance && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceAbajo);
         Vector3 montaDesde; bool cuevaVista, subirAlLlegar;
 
         // Una sola E: si el montacargas está guardado sube, se abren las tapas, te subís y baja.
-        public void Trampilla()
+        public void Trampilla() => Trampilla(Cueva.ParadaMacetas);
+        public void Trampilla(int parada)
         {
             if (!cueva || Montado || Mc.Viajando) return;
+            paradaAlBajar = parada;
             if (!Cueva.Abierta(S)) { hud?.Toast("La trampilla tiene candado. La llave la tiene el Gordo: saldá la deuda.", 4); sfx?.Thud(); return; }
             if (Mc.Arriba) { Montar(true); return; }
             if (Mc.Viajar(false)) { subirAlLlegar = true; sfx?.MontacargasArranca(); }
@@ -1688,14 +1692,15 @@ namespace Cosecha
         public void SubirDeLaCueva()
         {
             if (!cueva || Montado || Mc.Viajando) return;
-            if (Mc.Abajo) Montar(false);
-            else if (Mc.Viajar(true)) sfx?.MontacargasArranca();   // estaba arriba: lo llamás
+            if (McAca) Montar(false);
+            else if (Mc.IrA(NivelJugador)) sfx?.MontacargasArranca();   // estaba en otra parada: lo llamás
         }
 
         // Te subís (los pies van al centro de la plataforma mientras arranca) y viajás montado.
-        void Montar(bool bajar)
+        void Montar(bool bajar) => MontarA(bajar ? paradaAlBajar : Cueva.ParadaCampo);
+        void MontarA(int parada)
         {
-            if (!Mc.Viajar(bajar)) return;
+            if (!Mc.IrA(parada)) return;
             ClearTargets(); prog = 0;
             if (Saco != Extra.Nada) Sacar(Extra.Nada);
             player.montura = cueva.plataforma;
@@ -1708,6 +1713,7 @@ namespace Cosecha
         void CuevaTick(float dt)
         {
             if (!cueva) return;
+            Mc.Abrir(Cueva.Paradas(S));
             bool llega = Mc.Tick(dt);
             if (Montado) player.monturaLocal = Vector3.Lerp(montaDesde, new Vector3(0, 0.03f, 0.12f), Mathf.SmoothStep(0, 1, Mc.Acomodo));
             cueva.Sync(Mc, Cueva.Abierta(S), dt);
@@ -1719,7 +1725,7 @@ namespace Cosecha
                 if (Montado)
                 {
                     player.montura = null;
-                    if (Mc.Abajo && !cuevaVista) { cuevaVista = true; hud?.Toast("La cueva, nivel 1. Las macetas esperan sus lámparas.", 6); }
+                    if (Mc.En == Cueva.ParadaMacetas && !cuevaVista) { cuevaVista = true; hud?.Toast("La cueva, nivel 1. Las macetas esperan sus lámparas.", 6); }
                 }
                 else if (subirAlLlegar)
                 {
@@ -1732,12 +1738,7 @@ namespace Cosecha
             sfx?.SetMontacargas(Mc.Velocidad);
             cueva.Carga(Carga.N / (float)Macetas.Cap(S));
             // la jaula baja sola a la parada: si estás parado debajo, te corrés para adelante
-            if (Mc.Viajando && Mc.Bajando && !Montado && EnCueva && Mc.Prof > Mc.Hondo - 3.5f && EnLaJaula)
-            {
-                var fuera = cueva.Centro + new Vector3(0, 0, Cueva.Plat / 2 + 0.8f);
-                fuera.y = cueva.PisoEn(fuera.x, fuera.z) + 0.05f;
-                player.Teleport(fuera, player.yaw, 0);
-            }
+            if (Mc.Viajando && Mc.Bajando && !Montado && EnCueva && Mc.Prof > Mc.Destino - 3.5f && Cueva.Nivel(Mc.Destino + Cueva.Piso) == NivelJugador && EnLaJaula) FueraDeLaJaula();
             if (EnCasa) return;   // la casa pone su propia luz
             float k = Cueva.Hundido(cueva.suelo - player.transform.position.y);
             cueva.Ambiente(k);
@@ -1747,11 +1748,11 @@ namespace Cosecha
         // ---------- la cueva, nivel 1: macetas, tablero y la jaula como tolva (Macetas.cs) ----------
         public readonly Carga Carga = new Carga();
         // Se puede cosechar y tirar arriba y en la cueva (no en la casa ni viajando).
-        bool Cosecha_ => !EnCasa && !Montado;
+        bool Cosecha_ => !EnCasa && !Montado && !EnHongos;   // en la galería de hongos se junta con la canasta (Game.Hongos.cs)
         List<Plant> Cosechables => EnCueva ? field.cuevaActivas : field.plants;
         public Vector3 JaulaBoca => cueva && cueva.plataforma ? cueva.plataforma.position + Vector3.up * 0.4f : Vector3.zero;
         // la jaula recibe: está abajo quieta, no va en un viaje de venta y tiene lugar
-        public bool JaulaToma => cueva && Mc.Abajo && Carga.Entra(S);
+        public bool JaulaToma => cueva && Mc.En == Cueva.ParadaMacetas && Carga.Entra(S);
         public bool EnTablero { get; private set; }
         public bool NearTablero => EnCueva && cueva.tableroSpot && Flat(player.transform.position - cueva.tableroSpot.position) < 1.9f
                                    && Mathf.Abs(player.transform.position.y - cueva.tableroSpot.position.y) < 2.5f;
@@ -1830,10 +1831,11 @@ namespace Cosecha
         // R abajo, al lado de la jaula: la carga sube sola, se vende arriba y la jaula vuelve.
         public void MandarCarga()
         {
-            if (!cueva || Montado || Mc.Viajando || !Mc.Abajo) return;
+            if (!cueva || Montado || Mc.Viajando || !Mc.Abajo || !McAca) return;
             if (Carga.N <= 0) { hud?.Toast("La jaula está vacía. Tirale la cosecha con clic derecho.", 3); sfx?.Thud(); return; }
             if (EnLaJaula) { hud?.Toast("Bajate de la jaula para mandarla sola.", 2.5f); sfx?.Thud(); return; }
             if (!Carga.Mandar()) return;
+            cargaDesde = Mc.En;
             if (Mc.Viajar(false)) sfx?.MontacargasArranca();
             hud?.Toast($"Arriba van {Carga.N} cogollos. La jaula vuelve sola.", 3);
         }
@@ -1859,7 +1861,7 @@ namespace Cosecha
             sfx?.Cash(2);
             if (!EnCueva) fx?.Burst(cueva.Centro + Vector3.up * 1.2f, 10, Fx.CoinColors, 3);
             hud?.Toast($"El montacargas vendió {n} cogollos arriba: +{Economy.Money(v)}", 4);
-            if (sola && Mc.Viajar(true)) { }   // vuelve a bajar a buscar más
+            if (sola && Mc.IrA(cargaDesde)) { }   // vuelve a bajar a buscar más, a la parada de donde salió
             S.Save();
         }
 
@@ -2094,6 +2096,7 @@ namespace Cosecha
                 hud?.Toast("La tolva del fondo anda. Descargá en la que tengas más cerca; los empleados también.", 5);
             }
             if (Macetas.Es(key)) Nivel1Compra(key);
+            HongosCompra(key);
             if (key == Deuda.Key) CuotaPagada();
             else if (key.StartsWith("corral")) sfx?.NuevaRaza(); else sfx?.Buy();
             S.Save();
@@ -2122,6 +2125,7 @@ namespace Cosecha
                 foreach (var p in field.cueva) p.moho = 0;
                 if (abajo) player.Teleport(cueva.Centro + new Vector3(0, 0.05f, Cueva.Lado), 0, -0.1f);
             }
+            HongosReset();
             for (int i = loose.Count - 1; i >= 0; i--) Recycle(i);
             targets.Clear(); prog = 0; fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0;
             RelojHallazgos = new HallazgoReloj(Random.value); hallazgoVista?.Ocultar();
@@ -2206,6 +2210,7 @@ namespace Cosecha
             field.Sync(S, false); corrales?.Sync(S, false); cuadrilla?.Sync(this, false); tolvaFondo?.Sync(S, false); aspiRota?.Sync(S, false); riego?.Sync(S, false);
             cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
             if (cueva) { cueva.Sync(Mc, Cueva.Abierta(S), 0); field.SyncCueva(S); cueva.SyncLamparas(S); cueva.SyncVentilacion(S); }
+            HongosSync();
             viewModel?.SwitchTool(Tool);
             S.Save();
             hud?.RefreshShop(); hud?.RefreshAdmin();

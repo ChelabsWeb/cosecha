@@ -99,8 +99,9 @@ namespace Cosecha
                 int l = s.Lv(KeyNivel);
                 if (l >= CostoNivel.Length) { blocked = "Al máximo"; return false; }
                 cost = CostoNivel[l];
-                blocked = "Se construye en la próxima tanda";   // la meta ya se ve; todavía no se vende
-                return false;
+                // 25/12 (línea hongos): el nivel 2 es la galería de hongos y ya se vende; el 3 se ve pero todavía no
+                if (l >= 1) { blocked = "Se construye en la próxima tanda"; return false; }
+                return s.money >= cost;
             }
             blocked = "No existe";
             return false;
@@ -128,7 +129,7 @@ namespace Cosecha
             int g = GrupoDe(key);
             if (g >= 0) { int l = Luz(s, g); return l >= LuzMax ? Luces[LuzMax] : Luces[l + 1]; }
             if (key == KeyCarga) return "Montacargas más grande";
-            if (key == KeyNivel) return Niveles(s) >= 3 ? "Nivel 3" : "Abrir el nivel " + (Niveles(s) + 1);
+            if (key == KeyNivel) return Niveles(s) >= 3 ? "Nivel 3" : Niveles(s) == 1 ? "Abrir la galería de hongos" : "Abrir el nivel " + (Niveles(s) + 1);
             return key;
         }
 
@@ -148,7 +149,7 @@ namespace Cosecha
                 int l = s.Lv(KeyCarga);
                 return l + 1 >= Capacidad.Length ? $"Lleva {Capacidad[l]} cogollos por viaje" : $"Lleva {Capacidad[l]} → {Capacidad[l + 1]} cogollos por viaje";
             }
-            if (key == KeyNivel) return "Otra galería con macetas, más abajo";
+            if (key == KeyNivel) return Niveles(s) == 1 ? "El montacargas baja una parada más, a 95 m: ahí se cultivan hongos" : "Otra galería, más abajo";
             return "";
         }
     }
