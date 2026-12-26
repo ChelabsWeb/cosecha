@@ -817,7 +817,7 @@ namespace Cosecha
             hud?.ShowBrujo(BrujoOpen);
             hud?.ShowBlackjack(BjOpen);
             player.eyeHeight = Sentado ? Casa.OjoSentado : ojoParado;
-            if (camMano) camMano.enabled = !Sentado;
+            if (camMano) camMano.enabled = !Sentado && !EnTercera;
             if (Paused) sfx?.SetVacuum(false, 0);
         }
 
@@ -955,7 +955,7 @@ namespace Cosecha
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
             MovilTick(dt);
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
-            var cam = player.cam.transform;
+            var cam = player.Mira;
             Vector3 camPos = cam.position, fwd = cam.forward;
             var T = Tool;
 
@@ -2037,7 +2037,7 @@ namespace Cosecha
             }
         }
 
-        public void TirarGomera(float t) => TirarGomera(t, player.cam.transform);
+        public void TirarGomera(float t) => TirarGomera(t, player.Mira);
 
         void TirarGomera(float t, Transform cam)
         {

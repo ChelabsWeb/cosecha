@@ -12,6 +12,7 @@ namespace Cosecha
     {
         public bool fumar = true;
         public bool timba = true;
+        public bool tercera;          // línea movil: la vista en tercera persona (Tercera.cs). Arranca apagada; con V se cambia
 
         public static Opciones Actual = new Opciones();
 

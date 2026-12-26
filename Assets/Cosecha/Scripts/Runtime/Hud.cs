@@ -232,6 +232,7 @@ namespace Cosecha
             opFumar = Opcion(ops, "Fumar", "Armarte uno con G y el pegue", () => g.SetFumar(!Opciones.Actual.fumar));
             opTimba = Opcion(ops, "Timba", "El d20 contra el Gordo en el mostrador", () => g.SetTimba(!Opciones.Actual.timba));
             opTuto = Opcion(ops, "Primeros pasos", TutoDesc, () => g.SetTutorial(!Tutorial.Visible(g.S)));
+            MovilOpciones(controls, ops);
             RefreshOpciones();
             inner.Add(Pie((new[] { "Esc" }, "volver")));
         }
@@ -260,6 +261,7 @@ namespace Cosecha
             var o = Opciones.Actual;
             opFumar?.EnableInClassList("is-on", o.fumar);
             opTimba?.EnableInClassList("is-on", o.timba);
+            MovilRefreshOpciones();
             if (ctrlFumar != null) ctrlFumar.style.display = o.fumar ? DisplayStyle.Flex : DisplayStyle.None;
             // los primeros pasos van con la partida (Tutorial.cs): con todos hechos la fila lo dice y no hay nada que prender
             if (opTuto != null && g != null)
