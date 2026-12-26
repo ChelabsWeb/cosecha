@@ -51,19 +51,19 @@ Material:
     - _SpherizeNormals: 0
     - _SrcBlend: 1
     - _Translucency: 0
-    - _VertexColorStrength: 1
+    - _VertexColorStrength: 0.35
     - _Wind: 0
     - _WindAmount: 0.15
     - _WindFlutter: 0.02
     - _WindHeight: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.09803922, g: 0.5764706, b: 1, a: 1}
-    - _EmissionColor: {r: 0.16, g: 0.5, b: 0.9, a: 1}
+    - _BaseColor: {r: 0.34509805, g: 0.78431374, b: 1, a: 1}
+    - _EmissionColor: {r: 0.18431373, g: 0.56078434, b: 0.8156863, a: 1}
     - _GradBottom: {r: 1, g: 1, b: 1, a: 1}
     - _GradTop: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.86, b: 0.62, a: 1}
-    - _ShadowTint: {r: 0.61960787, g: 0.65882355, b: 0.92156863, a: 1}
+    - _ShadowTint: {r: 0.34509805, g: 0.78431374, b: 1, a: 1}
     - _SphereCenter: {r: 0, g: 1, b: 0, a: 0}
     - _TransColor: {r: 0.75, g: 0.95, b: 0.34999996, a: 1}
   m_BuildTextureStacks: []

@@ -13,7 +13,7 @@ namespace Cosecha
         VisualElement canBox, canFill, canChips; Label canCuenta, canValor, canHum;
         readonly VisualElement[] canChip = new VisualElement[Hongos.Especies];
         readonly Label[] canChipN = new Label[Hongos.Especies];
-        int canVisto = -1; float canGolpe;
+        int canVisto = -1, canFirma = -1; float canGolpe;
 
         void BuildHongos(VisualElement izq)
         {
@@ -47,13 +47,16 @@ namespace Cosecha
             int n = Hongos.Abierto(S) ? Hongos.EnCanasta(S) : 0;
             bool ver = abajo || (n > 0 && g.EnCueva && !g.EnCasa);
             canBox.style.display = ver ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!ver) { canVisto = -1; return; }
+            if (!ver) { canVisto = -1; canFirma = -1; return; }
             int cap = Hongos.Cap(S);
             if (n > canVisto && canVisto >= 0) canGolpe = 1;
             canGolpe = Mathf.MoveTowards(canGolpe, 0, dt * 6f);
             canBox.style.scale = new Scale(Vector3.one * (1 + 0.05f * canGolpe));
-            if (n == canVisto) return;
             canVisto = n;
+            // se vuelve a escribir solo si cambió algo: la cuenta, el tope de la canasta o el riego
+            int firma = n + cap * 1009 + Hongos.Riego(S) * 1000003 + S.canastaRaros * 7919;
+            if (firma == canFirma) return;
+            canFirma = firma;
             canCuenta.text = $"{n}/{cap}";
             canFill.style.width = Length.Percent(Mathf.Clamp01(n / (float)cap) * 100);
             bool llena = n >= cap;
@@ -138,11 +141,11 @@ namespace Cosecha
                 string k = Hongos.KeyEspecie(e);
                 g.CanBuy(k, out _, out string blocked);
                 bool max = blocked == "Al máximo", locked = blocked != null && !max;
-                var row = Row(Hongos.Nombre(S, k), locked ? blocked : Hongos.Efecto(S, k), out var tx);
+                var row = Row(Hongos.Nombres[e], locked ? blocked : Hongos.Efecto(S, k), out var tx);
                 row.EnableInClassList("is-max", max); row.EnableInClassList("is-locked", locked);
                 var punto = new VisualElement(); punto.AddToClassList("hongo-punto"); punto.style.backgroundColor = Hongos.Colores[e]; tx[0].Insert(0, punto);
                 var pips = new VisualElement(); pips.AddToClassList("pips"); tx[0].Add(pips);
-                for (int i = 0; i < Hongos.CanterosMax; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < Hongos.Canteros(S, e)); pips.Add(pip); }
+                if (!locked) for (int i = 0; i < Hongos.CanterosMax; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < Hongos.Canteros(S, e)); pips.Add(pip); }
                 AddBuy(row, tx, k, Hongos.Nombres[e], max ? "Completo" : locked ? "Bloqueado" : null);
             }
             shopList.Add(L("section", "Riego y canasta"));

@@ -48,7 +48,13 @@ namespace Cosecha
                 {
                     normales[e] = hongoRend[i].sharedMaterials;
                     dorados[e] = new Material[normales[e].Length];
-                    for (int m = 0; m < dorados[e].Length; m++) dorados[e][m] = oro ? oro : normales[e][m];
+                    // el dorado cambia solo el sombrero (M_Hongo_<clave>; el de la Gota es M_Glow_Azul entero): el pie queda como es
+                    for (int m = 0; m < dorados[e].Length; m++)
+                    {
+                        string nm = normales[e][m] ? normales[e][m].name : "";
+                        bool sombrero = nm.StartsWith("M_Hongo_") || (e == 1 && nm.StartsWith("M_Glow_Azul")) || dorados[e].Length == 1;
+                        dorados[e][m] = oro && sombrero ? oro : normales[e][m];
+                    }
                 }
             }
             if (canasta) { canasta0 = canasta.localPosition; canastaRot0 = canasta.localRotation; canasta.gameObject.SetActive(false); }

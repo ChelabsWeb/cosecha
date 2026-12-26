@@ -100,6 +100,7 @@ namespace Cosecha
             if (Hongos.EnCanasta(S) <= 0 || !Carga.Entra(S)) return false;
             int n = Hongos.Vaciar(S, out float v);
             Carga.Cargar(S, n, v); cargaHongos += n;
+            sfx?.Pop(); if (cueva && cueva.plataforma) fx?.Burst(JaulaBoca, Mathf.Clamp(n / 4, 6, 26), Fx.CoinColors, 2.2f);   // el volcado se ve y se oye
             return true;
         }
 
