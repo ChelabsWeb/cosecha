@@ -161,19 +161,23 @@ namespace Cosecha
             yield return new WaitForSeconds(1.2f);
             ScreenCapture.CaptureScreenshot(P("cueva_09_llegada.png"));
             yield return new WaitForSeconds(0.3f);
-            Mirar(B(0, -2.4f, -HondoPies(cv)), B(-0.8f, -14f, -59.4f));
+            // línea cueva (vuelta 2): estas cuatro tenían las coordenadas de la galería chica de antes; ahora salen de
+            // dónde están de verdad la boca, los grupos y el salón (los mismos lugares que -autoshot-galeria)
+            var salonV = SalonC(g); var bocaV = PieC(g, c + new Vector3(0.3f, 0, 9.6f));
+            var alFondo = new Vector3(salonV.x - bocaV.x, 0, salonV.z - bocaV.z).normalized;
+            Mirar(PieC(g, c + new Vector3(0, 0, 2.4f)), bocaV + Vector3.up * 1.5f);
             yield return new WaitForSeconds(0.6f);
             ScreenCapture.CaptureScreenshot(P("cueva_10_galeria.png"));
             yield return new WaitForSeconds(0.3f);
-            Mirar(B(-2.5f, -6.5f, -HondoPies(cv)), B(-2.2f, -14.6f, -59.6f));
+            Mirar(bocaV, salonV + Vector3.up * 2.2f);
             yield return new WaitForSeconds(0.6f);
             ScreenCapture.CaptureScreenshot(P("cueva_11_macetas.png"));
             yield return new WaitForSeconds(0.3f);
-            Mirar(B(-4.6f, -21.5f, -HondoPies(cv)), B(0.5f, -6f, -58.4f));
+            Mirar(PieC(g, salonV + alFondo * 12.5f), salonV + Vector3.up * 2.6f);
             yield return new WaitForSeconds(0.6f);
             ScreenCapture.CaptureScreenshot(P("cueva_12_rincon.png"));
             yield return new WaitForSeconds(0.3f);
-            Mirar(B(4.2f, -14f, -HondoPies(cv)), B(-6f, -16f, -57.5f));
+            Mirar(PieC(g, salonV), salonV - alFondo * 5f + Vector3.up * 8f);
             yield return new WaitForSeconds(0.6f);
             ScreenCapture.CaptureScreenshot(P("cueva_13_techo.png"));
             yield return new WaitForSeconds(0.3f);
@@ -282,7 +286,7 @@ namespace Cosecha
                 S.humedad[0] = 0;
                 foreach (var p in g.field.cuevaActivas) if (Macetas.Grupo(p.maceta) == 0) { p.g = 0.999f; p.moho = 0; }
                 yield return null; yield return null;
-                Mirar(Pie(g0 + (c0 - g0).normalized * 1.7f), g0 + Vector3.up * 0.45f);
+                Mirar(Pie(g0 + AfueraC(g, 0) * 3.0f), g0 + Vector3.up * 0.45f);   // desde afuera del grupo: ahora son 16 macetas
                 yield return new WaitForSeconds(0.3f);
                 g.forzarAspirar = true;
                 float tA = Time.time;
@@ -311,7 +315,7 @@ namespace Cosecha
             Mirar(Pie(rv.cama.position), cb);
             yield return new WaitForSeconds(0.5f);
             float plata = S.money; int noches = S.noches;
-            if (g.Paused) g.SetPaused(false); g.Dormir();
+            if (g.Paused) g.SetPaused(false); S.sinSueno = 0; g.Dormir();
             yield return new WaitForSeconds(Rancho.SuenoIda + 0.8f);
             ScreenCapture.CaptureScreenshot(P("rancho_06_noche.png"));
             yield return Hasta(() => !g.Durmiendo, 8f);
@@ -319,11 +323,16 @@ namespace Cosecha
             ScreenCapture.CaptureScreenshot(P("rancho_07_manana.png"));
             var (ar, ab, mo) = g.UltimaNoche;
             Debug.Log($"[Cosecha] AutoShot rancho: durmió {S.noches - noches} noche; maduraron {ab} abajo y {ar} arriba, {mo} cogollos con moho; humedad 2 {Humedad.Pct(Humedad.Nivel(S, 1))}; pedido nuevo {g.UltimoAmanecer.nuevo} ({Rancho.Frase(S)}, {S.ranNoches} noches); plata igual {Mathf.Approximately(plata, S.money)}");
-            yield return new WaitForSeconds(5f);
+            // vuelta 2: recién levantado no hay sueño; la cama no te deja y te lo dice
+            int otra = S.noches; g.Dormir();
+            yield return new WaitForSeconds(0.7f);
+            ScreenCapture.CaptureScreenshot(P("rancho_07b_desvelo.png"));
+            Debug.Log($"[Cosecha] AutoShot rancho: recién levantado: desvelado {Rancho.Desvelado(S)} (faltan {S.sinSueno:0} s), durmiendo {g.Durmiendo}, noches de más {S.noches - otra}; «{Rancho.FraseDesvelo(S)}»");
+            yield return new WaitForSeconds(4.3f);
             // 6. dos noches más sin cumplir: el pedido se vence y llega otro
             int fallados = S.ranFallados;
             // la primera noche trajo uno nuevo (el de antes se cumplió): a la segunda le queda una, a la tercera vence
-            for (int k = 0; k < 2; k++) { if (g.Paused) g.SetPaused(false); g.Dormir(); yield return Hasta(() => !g.Durmiendo, 8f); yield return new WaitForSeconds(0.2f); }
+            for (int k = 0; k < 2; k++) { if (g.Paused) g.SetPaused(false); S.sinSueno = 0; g.Dormir(); yield return Hasta(() => !g.Durmiendo, 8f); yield return new WaitForSeconds(0.2f); }
             yield return new WaitForSeconds(0.4f);
             ScreenCapture.CaptureScreenshot(P("rancho_08_vencido.png"));
             Debug.Log($"[Cosecha] AutoShot rancho: después de dos noches más, vencidos {S.ranFallados - fallados}, pedido {Rancho.Frase(S)} ({S.ranNoches} noches), noches dormidas {S.noches}");
@@ -439,7 +448,7 @@ namespace Cosecha
             for (int c = 0; c < Razas.Count; c++) S.plantas[c] = Economy.PlantasMax;
             foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre" }) S.Give(t);
             S.SetLv("rinde", 3); S.SetLv("fert", 6); S.SetLv("tost", 5); S.SetLv("moch", 8); S.mayor = Economy.Mayor.Length - 1;
-            S.money = 30000000;
+            S.money = 1e8f;   // vuelta 2: las lámparas salen bastante más
             g.field.Sync(S, false); g.viewModel?.SwitchTool(g.Tool);
             var c0 = cv.Centro;
             void Mirar(Vector3 desde, Vector3 hacia)
@@ -465,7 +474,7 @@ namespace Cosecha
             Debug.Log($"[Cosecha] AutoShot humedad: humedad {Humedad.Pct(Humedad.Nivel(S, 0))}/{Humedad.Pct(Humedad.Nivel(S, 1))}/{Humedad.Pct(Humedad.Nivel(S, 2))}, equilibrio {Humedad.Equilibrio(S, 0):0.00}/{Humedad.Equilibrio(S, 1):0.00}/{Humedad.Equilibrio(S, 2):0.00}, cogollos con moho en las plantas {mh}");
             var g0 = Grupo(0); var g1 = Grupo(1); var g2 = Grupo(2);
             // el grupo del sol, con moho, y la píldora de la humedad
-            var pg2 = Pie(g2 + new Vector3(g1.x - g2.x, 0, g1.z - g2.z).normalized * 1.9f);
+            var pg2 = Pie(g2 + AfueraC(g, 2) * 3.2f);   // línea cueva (vuelta 2): desde afuera del grupo, que ahora tiene 16 macetas
             Mirar(pg2, g2 + Vector3.up * 0.45f);
             yield return new WaitForSeconds(1.0f);
             ScreenCapture.CaptureScreenshot(P("humedad_01_moho.png"));
@@ -496,14 +505,14 @@ namespace Cosecha
             {
                 var vp = cv.VentPos != null && gr < cv.VentPos.Length ? cv.VentPos[gr] : Grupo(gr);
                 var c = Grupo(gr); var dv = new Vector3(c.x - vp.x, 0, c.z - vp.z).normalized; var lado = new Vector3(-dv.z, 0, dv.x);
-                Mirar(Pie(vp + dv * 1.6f + lado * 1.5f), vp + Vector3.up * 0.9f);
+                Mirar(Pie(vp - dv * 2.4f + lado * 1.3f), vp + Vector3.up * 0.9f);   // del lado de afuera: adelante están las macetas
                 yield return new WaitForSeconds(1.0f);
                 ScreenCapture.CaptureScreenshot(P($"humedad_04_vent{gr + 1}.png"));
                 yield return new WaitForSeconds(0.2f);
                 Debug.Log($"[Cosecha] AutoShot humedad: ventilación {gr + 1} en {vp}, a {new Vector2(vp.x - c.x, vp.z - c.z).magnitude:0.00} m del grupo, activa {cv.ventilacion[gr] && cv.ventilacion[gr].gameObject.activeSelf}");
             }
             // cosechar el grupo del sol: salen cogollos con moho
-            Mirar(Pie(g2 + new Vector3(g1.x - g2.x, 0, g1.z - g2.z).normalized * 2.0f), g2 + Vector3.up * 0.5f);
+            Mirar(Pie(g2 + AfueraC(g, 2) * 3.0f), g2 + Vector3.up * 0.5f);
             yield return new WaitForSeconds(0.4f);
             int antes = S.bag, mAntes = S.moho;
             g.forzarAspirar = true;
@@ -546,7 +555,7 @@ namespace Cosecha
             for (int c = 0; c < Razas.Count; c++) S.plantas[c] = Economy.PlantasMax;
             foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre" }) S.Give(t);
             S.SetLv("rinde", 3); S.SetLv("fert", 6); S.SetLv("tost", 5); S.SetLv("moch", 8); S.mayor = Economy.Mayor.Length - 1;
-            S.money = 9000000;
+            S.money = 1e8f;   // vuelta 2: las lámparas salen bastante más
             g.field.Sync(S, false); g.viewModel?.SwitchTool(g.Tool);
             var c0 = cv.Centro;
             void Mirar(Vector3 desde, Vector3 hacia)
@@ -592,8 +601,8 @@ namespace Cosecha
             // el primer grupo, recién prendido: plantas chicas bajo la luz naranja
             Vector3 Grupo(int gr) { var m = Vector3.zero; int n = 0; foreach (var p in g.field.cueva) if (Macetas.Grupo(p.maceta) == gr) { m += p.root.position; n++; } return n > 0 ? m / n : c0; }
             var g0 = Grupo(0);
-            var haciaG0 = new Vector3(c0.x - g0.x, 0, c0.z - g0.z).normalized;   // del grupo 1 hacia la parada
-            Mirar(Pie(g0 + haciaG0 * 2.4f), g0 + Vector3.up * 0.55f);
+            var haciaG0 = AfueraC(g, 0);   // línea cueva (vuelta 2): del grupo 1 hacia afuera del salón; ahora son 16 macetas por grupo
+            Mirar(Pie(g0 + haciaG0 * 3.4f), g0 + Vector3.up * 0.55f);
             yield return new WaitForSeconds(1.2f);
             ScreenCapture.CaptureScreenshot(P("macetas_05_grupo1_chico.png"));
             yield return new WaitForSeconds(0.2f);
@@ -605,18 +614,18 @@ namespace Cosecha
             g.ElegirRazaCueva(1, 2); g.ElegirRazaCueva(2, 3);
             foreach (var p in g.field.cuevaActivas) p.g = 1;
             Debug.Log($"[Cosecha] AutoShot macetas: luces {Macetas.Luz(S, 0)}/{Macetas.Luz(S, 1)}/{Macetas.Luz(S, 2)}, razas {Macetas.Raza(S, 0)}/{Macetas.Raza(S, 1)}/{Macetas.Raza(S, 2)}, activas {g.field.cuevaActivas.Count}");
-            var pv = Pie(g0 + haciaG0 * 3.2f);
+            var pv = Pie(g0 + haciaG0 * 4.2f);
             Mirar(pv, Grupo(1) + Vector3.up * 0.9f);
             yield return new WaitForSeconds(1.2f);
             ScreenCapture.CaptureScreenshot(P("macetas_07_tres_luces.png"));
             var g2 = Grupo(2); var g1 = Grupo(1);
-            var pg2 = Pie(g2 + new Vector3(g1.x - g2.x, 0, g1.z - g2.z).normalized * 2.6f);
+            var pg2 = Pie(g2 + AfueraC(g, 2) * 3.4f);
             Mirar(pg2, g2 + Vector3.up * 0.55f);
             yield return new WaitForSeconds(0.8f);
             ScreenCapture.CaptureScreenshot(P("macetas_08_sol.png"));
             yield return new WaitForSeconds(0.2f);
             // la galería entera desde la parada, con las tres luces
-            Mirar(B(0, -2.4f, -HondoPies(cv)), B(-0.8f, -14f, -59.4f));
+            Mirar(PieC(g, c0 + new Vector3(0.3f, 0, 9.6f)), SalonC(g) + Vector3.up * 2.2f);
             yield return new WaitForSeconds(0.8f);
             ScreenCapture.CaptureScreenshot(P("macetas_08b_galeria.png"));
             yield return new WaitForSeconds(0.2f);
@@ -629,7 +638,7 @@ namespace Cosecha
             yield return new WaitForSeconds(0.2f);
             g.OpenTablero(false);
             // cosechar el grupo 1 con la aspiradora
-            var pc = Pie(g0 + haciaG0 * 2.0f);
+            var pc = Pie(g0 + haciaG0 * 3.0f);
             Mirar(pc, g0 + Vector3.up * 0.55f);
             yield return new WaitForSeconds(0.4f);
             int antes = S.bag;

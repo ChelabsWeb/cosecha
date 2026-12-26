@@ -146,6 +146,7 @@ namespace Cosecha
         {
             I = this;
             S = GameState.Load();
+            CuevaCargar();   // línea cueva: el cultivo de hongos y la carga de la jaula (Game.Hongos.cs)
             Opciones.Actual = Opciones.Load();
             RelojHallazgos = new HallazgoReloj(Random.value);
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -953,7 +954,8 @@ namespace Cosecha
             CuevaTick(dt);
             HongosTick(dt);
             GaleriaTick(dt);   // línea cueva (Game.Galeria.cs)
-            RanchoTick();
+            CuevaGuardar();    // línea cueva: el cultivo y la carga van siempre al día en la partida (Game.Hongos.cs)
+            RanchoTick(); Rancho.Tick(S, dt);
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
             MovilTick(dt);
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
@@ -1358,16 +1360,17 @@ namespace Cosecha
         static (float a, float d) PlantAng(Plant p, Vector3 camPos, Vector3 fwd)
         {
             var top = p.Top; var a = AngTo(top, camPos, fwd);
-            var b = AngTo(new Vector3(p.root.position.x, top.y * 0.62f, p.root.position.z), camPos, fwd);
+            var b = AngTo(new Vector3(p.root.position.x, Tanque.Medio(p.root.position.y, top.y), p.root.position.z), camPos, fwd);
             return b.a < a.a ? b : a;
         }
         static bool Bad(Plant p, Reach R, Vector3 camPos, Vector3 fwd) { var (a, d) = PlantAng(p, camPos, fwd); return a > R.Cone * 1.7f || d > R.R * 1.15f; }
 
         void PickTargets(Reach R, Vector3 camPos, Vector3 fwd)
         {
-            var T = Tool; int y = Economy.YieldP(S.Lv("rinde")) * RelojHallazgos.CosechaMult;
-            int max = Mathf.Min(R.N, Mathf.CeilToInt((Economy.Capacity(S) - S.bag) / (float)y));
-            if (max <= 0) return;
+            // línea cueva (Tanque.cs): el lugar cuenta lo cortado que viene volando, y abajo se recortan las elegidas
+            // con lo que da de verdad cada planta (antes el tanque se pasaba del tope desde la vagoneta)
+            var T = Tool; int lugar = LugarEnElTanque, max = R.N;
+            if (lugar <= 0 || max <= 0) return;
             var c = new List<(Plant p, float a)>();
             foreach (var p in Cosechables) if (p.g >= 1 && p.res == null) { var (a, d) = PlantAng(p, camPos, fwd); if (d < R.R && a < R.Cone) c.Add((p, a)); }
             c.Sort((a, b) => a.a.CompareTo(b.a));
@@ -1381,15 +1384,25 @@ namespace Cosecha
                 near.Sort((a, b) => Flat(a.root.position - pp).CompareTo(Flat(b.root.position - pp)));
                 for (int i = 0; i < near.Count && i < max - 1; i++) targets.Add(near[i]);
             }
+            rindes.Clear(); foreach (var p in targets) rindes.Add(RindeDe(p, 0));
+            int entran = Tanque.Plantas(rindes, lugar);
+            if (entran < targets.Count) targets.RemoveRange(entran, targets.Count - entran);
             foreach (var p in targets) p.res = "P";
         }
+
+        // Tanque.cs: lo que da una planta al cortarla y el lugar que queda contando lo que ya viene volando.
+        readonly List<int> rindes = new List<int>();
+        int RindeDe(Plant p, int justo) => Tanque.Rinde(Economy.YieldP(S.Lv("rinde")), p.maceta >= 0 ? Macetas.Extra[Macetas.Luz(S, Macetas.Grupo(p.maceta))] : 0, justo, RelojHallazgos.CosechaMult);
+        int CortadoEnVuelo { get { int n = 0; foreach (var b in loose) if (b.grab && !b.dead && b.trago < 0 && !b.dron) n += b.n; return n; } }
+        int LugarEnElTanque => Tanque.Lugar(Economy.Capacity(S), S.bag, CortadoEnVuelo);
 
         void ClearTargets() { foreach (var p in targets) if (ReferenceEquals(p.res, "P")) p.res = null; targets.Clear(); }
 
         void PopPlant(Plant p, bool byPlayer, int extra)
         {
-            int luzExtra = p.maceta >= 0 ? Macetas.Extra[Macetas.Luz(S, Macetas.Grupo(p.maceta))] : 0;   // abajo, la luz suma cogollos
-            int y = (Economy.YieldP(S.Lv("rinde")) + extra + luzExtra) * RelojHallazgos.CosechaMult;   // Subidón Dubai: cosecha doble
+            // abajo, la luz suma cogollos; el Subidón Dubai, cosecha doble. La última planta da solo lo que entra (Tanque.cs)
+            int y = Tanque.Recortar(RindeDe(p, extra), LugarEnElTanque);
+            if (y <= 0) { if (ReferenceEquals(p.res, "P")) p.res = null; p.tug = 0; return; }   // sin lugar: queda para la próxima
             // lo cortado viene siempre a vos, también con la aspiradora (antes, con ella había que seguir apretando,
             // y el corte justo, que corta al soltar, dejaba todo en el piso)
             bool grab = true; bool aspi = Tool == ToolKind.Aspiradora; int mohosos = 0;
@@ -1917,6 +1930,7 @@ namespace Cosecha
         public void Dormir()
         {
             if (Fundiendo || !rancho || Montado) return;
+            if (Rancho.Desvelado(S)) { hud?.Toast(Rancho.FraseDesvelo(S), 3); return; }   // línea cueva: no se duerme dos veces seguidas
             ClearTargets(); prog = 0;
             suenoT = 0; player.inputBlocked = true;
             sfx?.SetVacuum(false, 0);
@@ -1944,6 +1958,7 @@ namespace Cosecha
         void PasarLaNoche()
         {
             UltimaNoche = field.Adelantar(S, Rancho.Noche);
+            if (Hongos.Abierto(S)) Cultivo.Tick(S, Rancho.Noche);   // línea cueva: de noche también crecen los hongos
             UltimoAmanecer = Rancho.Dormir(S, Random.value);
             if (rancho.despertar) player.Teleport(rancho.despertar.position + Vector3.up * 0.05f, YawHacia(rancho.despertar.forward), -0.08f);
             rancho.Escribir(Rancho.Tiza(S));

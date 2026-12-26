@@ -7,8 +7,8 @@
 //   se abren en el tablero, en orden y de la más barata a la más cara, y cada grupo elige entre las abiertas.
 // - La luz acelera el rebrote y suma cogollos por planta.
 // - Abajo no hay tolva: tirás a la jaula del montacargas, la mandás arriba con R y la carga se vende al llegar.
-// - Los precios son provisorios (16/12): el sim da unos $9.900/s al final de la chacra. Los de los grupos 4 a 6 y
-//   la jaula más grande son del 25/12 y siguen la misma escalera, sin medir.
+// - Los números son de la vuelta 2 (26/12), medidos con sim/cueva.py; el porqué de cada uno está en ECONOMIA_CUEVA.md.
+//   Siguen siendo provisorios. Si se toca uno acá, tocar el mismo en el simulador.
 using UnityEngine;
 
 namespace Cosecha
@@ -19,31 +19,36 @@ namespace Cosecha
         public const int LuzMax = 3;
 
         public static readonly string[] Luces = { "Sin lámpara", "Lámpara de sodio", "LED de cultivo", "Sol de bolsillo" };
-        public static readonly float[] Vel = { 0f, 1f, 2f, 3.5f };     // el rebrote, tantas veces más rápido
-        public static readonly int[] Extra = { 0, 0, 1, 2 };          // cogollos de más por planta
-        // [grupo][nivel que comprás - 1]
-        static readonly float[][] CostoLuz =
+        // ---------- los números de las macetas (vuelta 2, 26/12; sim/cueva.py y ECONOMIA_CUEVA.md) ----------
+        // La lámpara mejor apura poco el rebrote y suma cogollos por planta: una ronda entera (macetas, hongos y los
+        // viajes) dura un minuto y medio, y con rebrotes más cortos las macetas solas te ocupaban todo el tiempo.
+        public static readonly float[] Vel = { 0f, 1f, 1.1f, 1.2f };   // el rebrote, tantas veces más rápido
+        public static readonly int[] Extra = { 0, 0, 2, 4 };          // cogollos de más por planta
+        // [grupo][nivel que comprás - 1]. El primer grupo casi se regala: uno solo no paga el viaje, tres sí.
+        public static readonly float[][] CostoLuz =
         {
-            new[] { 60000f, 400000f, 2000000f },
-            new[] { 120000f, 700000f, 3000000f },
-            new[] { 240000f, 1100000f, 4500000f },
-            new[] { 480000f, 1800000f, 7000000f },
-            new[] { 900000f, 3000000f, 11000000f },
-            new[] { 1600000f, 5000000f, 18000000f },
+            new[] { 400000f, 6000000f, 24000000f },
+            new[] { 1200000f, 8000000f, 28000000f },
+            new[] { 2000000f, 10000000f, 32000000f },
+            new[] { 3000000f, 12000000f, 36000000f },
+            new[] { 4000000f, 14000000f, 40000000f },
+            new[] { 5000000f, 16000000f, 44000000f },
         };
 
         // cogollos por viaje de la jaula: el doble que con quince macetas (un grupo de dieciséis llena la primera de una)
         public static readonly int[] Capacidad = { 80, 240, 600, 1600 };
-        static readonly float[] CostoCarga = { 150000f, 600000f, 2000000f };
-        public static readonly float[] CostoNivel = { 12000000f, 40000000f };   // niveles 2 y 3 de la cueva
+        public static readonly float[] CostoCarga = { 600000f, 4000000f, 12000000f };
+        public static readonly float[] CostoNivel = { 20000000f, 40000000f };   // niveles 2 (los hongos) y 3 de la cueva
 
-        // ---------- las razas de cueva (25/12). Todo provisorio y sin medir, junto para ajustarlo de una ----------
+        // ---------- las razas de cueva ----------
         // Lo que vale un cogollo antes de los multiplicadores del mostrador (Mono con Navaja, la mejor de arriba: 120).
-        public static readonly float[] ValorCueva = { 180f, 300f, 500f, 850f, 1400f, 2400f };
-        // Segundos que tarda en rebrotar con sodio y sin abono (Mono con Navaja: 40).
-        public static readonly float[] RebroteCueva = { 40f, 44f, 48f, 52f, 56f, 60f };
+        // Arrancan altas para que bajar convenga desde el tercer grupo, y la escalera es corta (la última vale el
+        // triple que la primera): lo que más sube el ingreso abajo son los grupos y las lámparas, no la semilla.
+        public static readonly float[] ValorCueva = { 3000f, 3900f, 5000f, 6200f, 7600f, 9200f };
+        // Segundos que tarda en rebrotar con sodio. Abajo el fertilizante de la chacra no cuenta (ver Rebrote).
+        public static readonly float[] RebroteCueva = { 90f, 92f, 94f, 96f, 98f, 100f };
         // Lo que cuesta abrir cada una en el tablero. La primera viene con la cueva.
-        public static readonly float[] CostoSemilla = { 0f, 400000f, 1500000f, 5000000f, 15000000f, 45000000f };
+        public static readonly float[] CostoSemilla = { 0f, 8000000f, 16000000f, 28000000f, 44000000f, 64000000f };
 
         public const string KeyCarga = "carga", KeyNivel = "nivelcueva";
         public static string KeyLuz(int g) => "luz" + g;
@@ -85,11 +90,12 @@ namespace Cosecha
         public static int Cap(GameState s) => Capacidad[Mathf.Clamp(s.Lv(KeyCarga), 0, Capacidad.Length - 1)];
         public static int Niveles(GameState s) => 1 + s.Lv(KeyNivel);
 
-        // Segundos que tarda en rebrotar una planta del grupo (infinito sin luz).
+        // Segundos que tarda en rebrotar una planta del grupo (infinito sin luz). Solo cuentan la raza y la lámpara:
+        // el fertilizante de arriba no llega a las macetas (con él rebrotaban en 6 s y no había tiempo para otra cosa).
         public static float Rebrote(GameState s, int g)
         {
             int l = Luz(s, g), r = Raza(s, g);
-            return l <= 0 || r < 0 ? float.PositiveInfinity : Economy.Rebrote(s, r) / Vel[l];
+            return l <= 0 || r < 0 ? float.PositiveInfinity : RebroteBase(r) / Vel[l];
         }
 
         // La raza de cueva más cara que tenés abierta: con esa arranca un grupo al prenderle la lámpara.
@@ -205,7 +211,7 @@ namespace Cosecha
             if (SemillaDe(key) >= 0)
             {
                 int raza = Razas.PrimeraCueva + SemillaDe(key);
-                return $"{Economy.Money(Economy.ValorCogollo(s, raza))} el cogollo · rebrota en {Economy.Num(Economy.Rebrote(s, raza), 0)} s con sodio";
+                return $"{Economy.Money(Economy.ValorCogollo(s, raza))} el cogollo · rebrota en {Economy.Num(RebroteBase(raza), 0)} s con sodio";
             }
             if (key == KeyCarga)
             {
@@ -255,5 +261,8 @@ namespace Cosecha
         public void Volvio() => Enviada = false;
 
         public void Reset() { N = 0; Valor = 0; Enviada = false; }
+
+        // Lo que quedó en la jaula al cerrar el juego (vuelta 2: antes se perdía). Vuelve quieta, lista para mandar.
+        public void Poner(int n, float valor) { N = Mathf.Max(0, n); Valor = N > 0 ? Mathf.Max(0, valor) : 0; Enviada = false; }
     }
 }

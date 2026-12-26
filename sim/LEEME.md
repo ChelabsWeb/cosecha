@@ -34,3 +34,19 @@ Si la consola tira `UnicodeEncodeError`, usar `PYTHONIOENCODING=utf-8`.
 ## Huecos
 - **Entre compras:** cuánto pasa de una compra a la siguiente.
 - **Sin nada pagable:** cuánto tiempo no alcanza la plata ni para lo más barato. Es el que importa para la regla de ≤ 90 s en los primeros 10 min y ≤ 3 min después.
+
+## La economía de abajo · `cueva.py`
+
+Línea cueva, 26/12. Simula el nivel 2 (macetas, geodas, vagoneta y hongos) desde que se abre la trampilla, con la chacra ya terminada, hasta tener todo. No toca `economia.py`: toma de ahí el ingreso final de la chacra.
+
+```
+python cueva.py                     # jugador bueno con los números de ahora
+python cueva.py --todo              # cada compra, con el ingreso y la ronda que hace el jugador
+python cueva.py --perfil lento
+python cueva.py --cfg antes         # los números de la v0.4
+python cueva.py --resumen           # antes y ahora, bueno y lento
+python cueva.py --cfg '{"desvelo": 600}'
+python cueva.py --tiempos '{"vuelta": 20}'
+```
+
+El modelo, los supuestos y los resultados están en `ECONOMIA_CUEVA.md`. Los números de `AHORA` son los de `Macetas.cs`, `Humedad.cs`, `Geodas.cs`, `Hongos.cs` y `Rancho.cs`: si se toca uno, tocar el otro.

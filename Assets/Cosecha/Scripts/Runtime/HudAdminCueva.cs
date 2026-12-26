@@ -17,6 +17,9 @@ namespace Cosecha
             if (g.geodas)
                 AdminFila("Geodas", $"{g.geodas.Huecos - Geodas.Rotas(S, g.geodas.Huecos)} de {g.geodas.Huecos} enteras en la pared. Partiste {S.geodas}. Se parten con E, a los {Geodas.Golpes} golpes.",
                           null, ("Reponer todas", g.AdminGeodas));
+            if (g.murcielagos)
+                AdminFila("Murciélagos", $"{g.murcielagos.Cantidad} colgados del techo de las dos galerías. Se largan solos cuando pasás por debajo o pasa la vagoneta.",
+                          g.murcielagos.Volando > 0 ? $"{g.murcielagos.Volando} volando" : null, ("Espantarlos", g.AdminMurcielagos));
         }
 
         // Las indicaciones de abajo que son de esta línea. Verdadero si puso una.

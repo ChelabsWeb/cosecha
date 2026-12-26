@@ -86,8 +86,8 @@ namespace Cosecha.Tests
                 Assert.GreaterOrEqual(Macetas.Extra[l], extra);
                 antes = r; extra = Macetas.Extra[l];
             }
-            // con sodio rebrota lo que dice la tabla de la raza; con el sol, 3,5 veces más rápido
-            Assert.AreEqual(Economy.Rebrote(s, Macetas.Raza(s, 0)) / 3.5f, Macetas.Rebrote(s, 0), 1e-3f);
+            // con sodio rebrota lo que dice la tabla de la raza; con el sol, lo que diga Vel (el abono de arriba no cuenta)
+            Assert.AreEqual(Macetas.RebroteBase(Macetas.Raza(s, 0)) / Macetas.Vel[Macetas.LuzMax], Macetas.Rebrote(s, 0), 1e-3f);
             Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyLuz(0), out _, out string b));
             Assert.AreEqual("Al máximo", b);
         }
@@ -107,9 +107,9 @@ namespace Cosecha.Tests
         [Test]
         public void Los_precios_suben_con_el_grupo_y_el_nivel_y_cobran()
         {
-            var s = Rico(100000);
+            var s = Rico(Macetas.CostoLuz[0][0] + 40000f);
             Assert.IsTrue(Macetas.CanBuy(s, Macetas.KeyLuz(0), out float c, out _));
-            Assert.AreEqual(60000f, c);
+            Assert.AreEqual(Macetas.CostoLuz[0][0], c);
             Macetas.TryBuy(s, Macetas.KeyLuz(0));
             Assert.AreEqual(40000f, s.money, 1e-3f);
             Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyLuz(0), out float c2, out string b), "no alcanza para el LED");
@@ -154,9 +154,9 @@ namespace Cosecha.Tests
         [Test]
         public void El_tablero_pasa_por_la_tienda_general()
         {
-            var s = Rico(100000);
+            var s = Rico(Macetas.CostoLuz[0][0]);
             Assert.IsTrue(Economy.CanBuy(s, "luz0", out float c, out _));
-            Assert.AreEqual(60000f, c);
+            Assert.AreEqual(Macetas.CostoLuz[0][0], c);
             Assert.IsTrue(Economy.TryBuy(s, "luz0"));
             Assert.AreEqual(1, Macetas.Luz(s, 0));
         }
@@ -166,7 +166,7 @@ namespace Cosecha.Tests
         {
             // 25/12: el nivel 2 es la galería de hongos (Hongos.cs) y ya se construyó; el 3 sigue en el cartel.
             var s = Rico();
-            s.money = Macetas.CostoNivel[0] - 1;
+            s.money = Macetas.CostoNivel[0] - 100;   // de a uno no: la plata es un float y a 20 millones un peso no se nota
             Assert.IsFalse(Macetas.CanBuy(s, Macetas.KeyNivel, out float c, out string b));
             Assert.AreEqual(Macetas.CostoNivel[0], c);
             Assert.IsNull(b, "falta plata, nada más");

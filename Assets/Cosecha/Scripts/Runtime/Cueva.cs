@@ -42,6 +42,9 @@ namespace Cosecha
         public static int Paradas(GameState s) => HongosAbiertos(s) ? 3 : 2;
         // En qué nivel está parado alguien a esa profundidad: 0 el campo, 1 las macetas, 2 los hongos.
         public static int Nivel(float prof) => prof < Umbral ? ParadaCampo : prof < (Hondo + HondoHongos) / 2 ? ParadaMacetas : ParadaHongos;
+        // A dónde lleva la H desde el nivel donde estás (-1 si no hay otra parada): del campo y de las macetas, a los
+        // hongos; de los hongos, a las macetas. La E hace el viaje de siempre.
+        public static int OtraParada(bool hongosAbiertos, int nivel) => !hongosAbiertos ? -1 : nivel == ParadaHongos ? ParadaMacetas : ParadaHongos;
         // Qué tanto manda la galería de hongos sobre la luz de la cueva: 0 en las macetas, 1 llegando abajo.
         public static float HundidoHongos(float prof) => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Hondo + 4f, HondoHongos - 8f, prof));
         // Ángulo de cada hoja de la reja (0 cerrada, 88° colgando hacia el pozo) para un avance 0..1.

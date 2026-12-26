@@ -123,7 +123,7 @@ namespace Cosecha
             yield return Foto("hongos_17_tablero_indicacion.png", 0.3f);
             g.OpenTablero(true);
             yield return Foto("hongos_18_tablero_hongos.png", 1.0f);
-            S.money = 400000;
+            S.money = Hongos.CostoCantero[0][1];
             g.Buy(Hongos.KeyEspecie(0));
             yield return Foto("hongos_19_tablero_compra.png", 0.8f);
             g.hud.ShopAlFinal();

@@ -19,6 +19,15 @@ namespace Cosecha
         public const float Bajada = 1.35f;     // a qué distancia del eje de la vía quedás al bajarte
         public const float RadioRueda = 0.156f;
         public const float Trocha = 0.60f;     // entre los dos rieles (cueva_kit.py, TROCHA)
+        public const float AlcanceAlto = 2.5f; // y a lo sumo esto de desnivel entre tus pies y el carro
+
+        // ¿Llegás a subirte? Cerca mirando de arriba y en el mismo piso: la galería de hongos queda 35 m justo
+        // debajo de la vía, y parado ahí abajo la E te subía a la vagoneta de las macetas.
+        public static bool AlAlcance(Vector3 pies, Vector3 carro)
+        {
+            float dx = pies.x - carro.x, dz = pies.z - carro.z;
+            return dx * dx + dz * dz < Alcance * Alcance && Mathf.Abs(pies.y - carro.y) < AlcanceAlto;
+        }
     }
 
     // Una curva cerrada que pasa por todos los puntos, medida en metros.

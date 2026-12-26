@@ -92,7 +92,7 @@ namespace Cosecha.Tests
             StringAssert.Contains(Hongos.Nombres[1], b);
             Assert.IsTrue(Hongos.CanBuy(s, Hongos.KeyEspecie(1), out float c, out b));
             Assert.IsNull(b);
-            Assert.AreEqual(1200000f, c);
+            Assert.AreEqual(Hongos.CostoCantero[1][0], c);
             float antes = s.money;
             Assert.IsTrue(Hongos.TryBuy(s, Hongos.KeyEspecie(1)));
             Assert.AreEqual(antes - c, s.money);
@@ -128,7 +128,7 @@ namespace Cosecha.Tests
         {
             var s = Abierta(100f);
             Assert.IsFalse(Hongos.CanBuy(s, Hongos.KeyEspecie(0), out float c, out string b));
-            Assert.AreEqual(300000f, c);
+            Assert.AreEqual(Hongos.CostoCantero[0][1], c);
             Assert.IsNull(b);
             Assert.IsFalse(Hongos.TryBuy(s, Hongos.KeyEspecie(0)));
             Assert.AreEqual(100f, s.money);
@@ -167,7 +167,7 @@ namespace Cosecha.Tests
         {
             var s = Abierta();
             Assert.IsTrue(Economy.CanBuy(s, Hongos.KeyCanasta, out float c, out _));
-            Assert.AreEqual(400000f, c);
+            Assert.AreEqual(Hongos.CostoCanasta[0], c);
             Assert.IsTrue(Economy.TryBuy(s, Hongos.KeyCanasta));
             Assert.AreEqual(150, Hongos.Cap(s));
             Assert.IsTrue(Economy.TryBuy(s, Hongos.KeyEspecie(0)));
@@ -181,7 +181,7 @@ namespace Cosecha.Tests
         {
             var s = Abierta();
             Assert.AreEqual(0, Hongos.Riego(s));
-            Assert.AreEqual(20f, Hongos.Tarda(s, 0), 1e-4f);
+            Assert.AreEqual(Hongos.Crece[0], Hongos.Tarda(s, 0), 1e-4f);
             float humedad = Hongos.Humedad(s), tarda = Hongos.Tarda(s, 5);
             for (int l = 1; l <= 3; l++)
             {
@@ -190,7 +190,7 @@ namespace Cosecha.Tests
                 Assert.Greater(Hongos.Humedad(s), humedad); humedad = Hongos.Humedad(s);
                 Assert.Less(Hongos.Tarda(s, 5), tarda); tarda = Hongos.Tarda(s, 5);
             }
-            Assert.AreEqual(50f / 2.5f, Hongos.Tarda(s, 5), 1e-4f);
+            Assert.AreEqual(Hongos.Crece[5] / Hongos.RiegoVel[3], Hongos.Tarda(s, 5), 1e-4f);
             Assert.LessOrEqual(Hongos.Humedad(s), 1f);
             Assert.IsFalse(Hongos.TryBuy(s, Hongos.KeyRiego), "al máximo");
             Assert.IsTrue(Hongos.AlMaximo(s, Hongos.KeyRiego));
@@ -384,21 +384,22 @@ namespace Cosecha.Tests
             var c = new Cultivo();
             int champi = 0, rey = Cultivo.Indice(5, 0, 0);
             c.Juntar(s, champi); c.Juntar(s, rey);
-            c.Tick(s, 10f);
+            float medio = Hongos.Crece[0] / 2;
+            c.Tick(s, medio);
             Assert.AreEqual(0.5f, c.g[champi], 1e-4f);
-            Assert.AreEqual(0.2f, c.g[rey], 1e-4f);
-            c.Tick(s, 10.01f);
+            Assert.AreEqual(medio / Hongos.Crece[5], c.g[rey], 1e-4f);
+            c.Tick(s, medio + 0.01f);
             Assert.IsTrue(c.Maduro(champi));
             Assert.IsFalse(c.Maduro(rey));
             c.Tick(s, 1000f);
             Assert.AreEqual(1f, c.g[rey], "no pasa de maduro");
             c.Tick(s, 0f); c.Tick(s, -1f);
-            // con lluvia fina, el doble y medio de rápido
+            // con lluvia fina, lo que diga RiegoVel
             s.SetLv(Hongos.KeyRiego, 3);
             Hongos.Vaciar(s, out _);
             c.Juntar(s, rey);
             c.Tick(s, 10f);
-            Assert.AreEqual(0.5f, c.g[rey], 1e-4f);
+            Assert.AreEqual(10f * Hongos.RiegoVel[3] / Hongos.Crece[5], c.g[rey], 1e-4f);
         }
 
         [Test]
@@ -512,17 +513,18 @@ namespace Cosecha.Tests
         // ───────── cuánto rinde ─────────
 
         [Test]
-        public void La_galeria_rinde_mas_que_las_macetas()
+        public void La_galeria_rinde_mas_con_cada_cantero_y_con_el_riego()
         {
+            // (26/12: cuánto pesa al lado de las macetas lo cuida EconomiaCuevaTests, leyendo las constantes)
             var s = Abierta();
             float uno = Hongos.Rinde(s);
-            Assert.AreEqual(12 * 4000f / 20f * Hongos.RaroMedio, uno, 1f);
-            // con los cuatro canteros de champiñón y el rociador ya pasa lo que dan las macetas (unos $13.000/s)
-            s.SetLv(Hongos.KeyEspecie(0), 3); s.SetLv(Hongos.KeyRiego, 1);
-            Assert.Greater(Hongos.Rinde(s), 13000f);
-            // y con todo, lejos
+            Assert.AreEqual(12 * Hongos.Valor[0] / Hongos.Crece[0] * Hongos.RaroMedio, uno, 1f);
+            s.SetLv(Hongos.KeyEspecie(0), 3);
+            Assert.AreEqual(4 * uno, Hongos.Rinde(s), 4f);
+            s.SetLv(Hongos.KeyRiego, 1);
+            Assert.AreEqual(4 * uno * Hongos.RiegoVel[1], Hongos.Rinde(s), 4f);
             float todo = Hongos.Rinde(Todo());
-            Assert.Greater(todo, 300000f);
+            Assert.Greater(todo, 20 * uno);
             Assert.Greater(Hongos.RaroMedio, 1.1f);
             Assert.Less(Hongos.RaroMedio, 1.5f, "los raros suman, no mandan");
         }
@@ -536,8 +538,8 @@ namespace Cosecha.Tests
             Assert.AreEqual("Champiñón Tímido · otro cantero", Hongos.Nombre(s, Hongos.KeyEspecie(0)));
             Assert.AreEqual("Gota Azul", Hongos.Nombre(s, Hongos.KeyEspecie(1)), "cerrada: el nombre solo");
             StringAssert.Contains("12 → 24 hongos", Hongos.Efecto(s, Hongos.KeyEspecie(0)));
-            StringAssert.Contains("$4.000", Hongos.Efecto(s, Hongos.KeyEspecie(0)));
-            StringAssert.Contains("20 s", Hongos.Efecto(s, Hongos.KeyEspecie(0)));
+            StringAssert.Contains(Economy.Money(Hongos.Valor[0]), Hongos.Efecto(s, Hongos.KeyEspecie(0)));
+            StringAssert.Contains($"{Hongos.Crece[0]:0} s", Hongos.Efecto(s, Hongos.KeyEspecie(0)));
             StringAssert.Contains(Hongos.Frases[1], Hongos.Efecto(s, Hongos.KeyEspecie(1)));
             Assert.AreEqual("Rociador", Hongos.Nombre(s, Hongos.KeyRiego));
             StringAssert.Contains("55 % → 70 %", Hongos.Efecto(s, Hongos.KeyRiego));
@@ -552,7 +554,7 @@ namespace Cosecha.Tests
             StringAssert.StartsWith("48 hongos", Hongos.Efecto(t, Hongos.KeyEspecie(5)));
             Assert.AreEqual("Lluvia fina", Hongos.Nombre(t, Hongos.KeyRiego));
             StringAssert.Contains("98 %", Hongos.Efecto(t, Hongos.KeyRiego));
-            StringAssert.Contains("×2,5", Hongos.Efecto(t, Hongos.KeyRiego));
+            StringAssert.Contains("×" + Economy.Num(Hongos.RiegoVel[3], 1), Hongos.Efecto(t, Hongos.KeyRiego));
             Assert.AreEqual("Canasto del Gordo", Hongos.Nombre(t, Hongos.KeyCanasta));
             StringAssert.Contains("1000", Hongos.Efecto(t, Hongos.KeyCanasta));
             StringAssert.Contains("5,2 m", Hongos.Efecto(t, Hongos.KeyAbanico));

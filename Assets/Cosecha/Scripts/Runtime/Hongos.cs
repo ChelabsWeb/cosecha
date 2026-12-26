@@ -9,7 +9,7 @@
 //   adelante entra. La canasta y el abanico se agrandan con compras.
 // - No van al tanque de la aspiradora: la canasta tiene su cuenta. Se venden por el montacargas, como la carga de las macetas.
 // - Cada tanto sale uno raro: gigante (vale ×4) o dorado (vale ×20).
-// - Todos los números son provisorios (25/12, sin pasar por el sim) y están juntos acá abajo.
+// - Los números son de la vuelta 2 (26/12), medidos con sim/cueva.py; el porqué está en ECONOMIA_CUEVA.md. Provisorios.
 using UnityEngine;
 
 namespace Cosecha
@@ -37,31 +37,32 @@ namespace Cosecha
             new Color32(0xf0, 0x40, 0x2c, 255), new Color32(0xff, 0xfa, 0xf0, 255), new Color32(0xff, 0xd7, 0x5a, 255),
         };
 
-        // ───────── números provisorios (25/12) ─────────
-        // Con todo comprado: 48 hongos por especie dan, sin riego, unos $157.000/s si no se te escapa ninguno
-        // (las macetas del nivel 1 andan por los $13.000/s). El primer cantero de Champiñón solo da $2.400/s.
-        public static readonly float[] Valor = { 4000f, 7000f, 11000f, 18000f, 30000f, 55000f };       // $ por hongo
-        public static readonly float[] Crece = { 20f, 24f, 28f, 34f, 40f, 50f };                       // segundos sin riego
+        // ───────── los números de los hongos (vuelta 2, 26/12; sim/cueva.py y ECONOMIA_CUEVA.md) ─────────
+        // Tardan lo mismo que las macetas (un minuto y medio): mientras crecen unos se cosechan los otros, y la ronda
+        // que más rinde es la que pasa por las dos galerías. Con todo comprado cada galería deja cerca de la mitad.
+        // El hongo se vende tal cual (no lleva los multiplicadores del mostrador): por eso el número es grande.
+        public static readonly float[] Valor = { 60000f, 78000f, 100000f, 130000f, 170000f, 220000f }; // $ por hongo
+        public static readonly float[] Crece = { 84f, 88f, 92f, 96f, 100f, 104f };                     // segundos sin riego
         // [especie][cantero que comprás]: el primero de cada especie la desbloquea (el de Champiñón viene con el nivel)
-        static readonly float[][] CostoCantero =
+        public static readonly float[][] CostoCantero =
         {
-            new[] { 0f, 300000f, 600000f, 1200000f },
-            new[] { 1200000f, 1500000f, 2000000f, 2500000f },
-            new[] { 3000000f, 3500000f, 4000000f, 5000000f },
-            new[] { 6000000f, 7000000f, 8000000f, 9000000f },
-            new[] { 12000000f, 13000000f, 15000000f, 17000000f },
-            new[] { 25000000f, 28000000f, 32000000f, 36000000f },
+            new[] { 0f, 3000000f, 3500000f, 4000000f },
+            new[] { 8000000f, 8500000f, 9000000f, 10000000f },
+            new[] { 13000000f, 13500000f, 14000000f, 16000000f },
+            new[] { 20000000f, 21000000f, 22000000f, 24000000f },
+            new[] { 28000000f, 29000000f, 31000000f, 34000000f },
+            new[] { 38000000f, 40000000f, 42000000f, 46000000f },
         };
         public static readonly string[] Riegos = { "Sin riego", "Rociador", "Nebulizador", "Lluvia fina" };
-        public static readonly float[] RiegoVel = { 1f, 1.4f, 1.9f, 2.5f };                           // crecen tantas veces más rápido
+        public static readonly float[] RiegoVel = { 1f, 1.1f, 1.2f, 1.3f };                           // crecen tantas veces más rápido
         public static readonly float[] RiegoHumedad = { 0.55f, 0.7f, 0.85f, 0.98f };                  // lo que marca el medidor
-        static readonly float[] CostoRiego = { 1500000f, 8000000f, 30000000f };
+        public static readonly float[] CostoRiego = { 12000000f, 24000000f, 45000000f };
         public static readonly string[] Canastas = { "Canasta de mimbre", "Canasta honda", "Canasto de feria", "Canasto del Gordo" };
         public static readonly int[] CanastaCap = { 60, 150, 400, 1000 };
-        static readonly float[] CostoCanasta = { 400000f, 2500000f, 10000000f };
+        public static readonly float[] CostoCanasta = { 2000000f, 8000000f, 18000000f };
         public static readonly float[] AbanicoRadio = { 2.2f, 3f, 4f, 5.2f };                         // metros
         public static readonly float[] AbanicoMedio = { 35f, 45f, 55f, 70f };                         // grados a cada lado
-        static readonly float[] CostoAbanico = { 600000f, 4000000f, 15000000f };
+        public static readonly float[] CostoAbanico = { 5000000f, 12000000f, 24000000f };
         public const float GiganteProb = 0.03f, DoradoProb = 0.006f;                                  // al rebrotar
         public const float GiganteMult = 4f, DoradoMult = 20f;
 
@@ -126,6 +127,16 @@ namespace Cosecha
             for (int e = 0; e < Especies; e++) s.canasta[e] = 0;
             s.canastaValor = 0; s.canastaRaros = 0;
             return n;
+        }
+
+        // De los n bultos de la jaula, cuántos son hongos (la cuenta nunca pasa de lo que hay).
+        public static int DeLaCarga(int n, int hongos) => Mathf.Clamp(hongos, 0, Mathf.Max(0, n));
+        // Lo que lleva la jaula, dicho en palabras: cogollos, hongos o las dos cosas.
+        public static string CargaTexto(int n, int hongos)
+        {
+            int h = DeLaCarga(n, hongos), c = Mathf.Max(0, n) - h;
+            string hs = h == 1 ? "1 hongo" : $"{h} hongos", cs = c == 1 ? "1 cogollo" : $"{c} cogollos";
+            return h == 0 ? cs : c == 0 ? hs : $"{cs} y {hs}";
         }
 
         // Qué sale al rebrotar: casi siempre uno normal.
@@ -238,8 +249,8 @@ namespace Cosecha
         }
     }
 
-    // El cultivo en marcha: cuánto creció cada hongo (0 recién cortado, 1 maduro) y si le tocó ser raro. No se guarda:
-    // al cargar la partida está todo maduro, como las plantas de arriba.
+    // El cultivo en marcha: cuánto creció cada hongo (0 recién cortado, 1 maduro) y si le tocó ser raro. Desde la
+    // vuelta 2 se guarda (Guardar / Cargar): antes, al cargar la partida estaba todo maduro y recargar era plata gratis.
     // El hongo i es de la especie i / 48, del cantero (i % 48) / 12.
     public sealed class Cultivo
     {
@@ -315,5 +326,52 @@ namespace Cosecha
         public void Poner(int i, int tipo) { if (i >= 0 && i < raro.Length) raro[i] = (byte)tipo; }
 
         public void Reset() { for (int i = 0; i < g.Length; i++) { g[i] = 1f; raro[i] = Hongos.Normal; } }
+
+        // Un cantero recién armado arranca de cero y sin raros: lo ves crecer.
+        public void Plantar(int especie, int cantero)
+        {
+            if (especie < 0 || especie >= Hongos.Especies || cantero < 0 || cantero >= Hongos.CanterosMax) return;
+            for (int k = 0; k < Hongos.PorCantero; k++) { int i = Indice(especie, cantero, k); g[i] = 0; raro[i] = Hongos.Normal; }
+        }
+
+        // El dorado maduro más cercano a «pies» a menos de «radio» (-1 si no hay): el que chispea para que no se te pase.
+        public int DoradoCerca(GameState s, Vector2[] lugares, Vector2 pies, float radio)
+        {
+            int cual = -1; float mejor = radio * radio;
+            for (int i = 0; i < Hongos.Total && lugares != null && i < lugares.Length; i++)
+            {
+                if (raro[i] != Hongos.Dorado || !Maduro(i) || !Activo(s, i)) continue;
+                float d = (lugares[i] - pies).sqrMagnitude;
+                if (d < mejor) { mejor = d; cual = i; }
+            }
+            return cual;
+        }
+
+        // ───────── guardado (línea cueva, vuelta 2) ─────────
+        // Un byte por hongo en la partida: 255 es maduro, menos es lo que lleva crecido. El tipo va aparte.
+        public const byte MaduroGuardado = 255;
+        public void Guardar(GameState s)
+        {
+            if (s.hongoG == null || s.hongoG.Length != Hongos.Total) s.hongoG = new byte[Hongos.Total];
+            if (s.hongoRaro == null || s.hongoRaro.Length != Hongos.Total) s.hongoRaro = new byte[Hongos.Total];
+            for (int i = 0; i < Hongos.Total; i++)
+            {
+                s.hongoG[i] = g[i] >= 1f ? MaduroGuardado : (byte)Mathf.Clamp(Mathf.FloorToInt(g[i] * MaduroGuardado), 0, MaduroGuardado - 1);
+                s.hongoRaro[i] = raro[i];
+            }
+        }
+
+        // Lee el cultivo de la partida. Falso si no lo trae (una de antes, o una nueva): queda todo maduro, como era.
+        public bool Cargar(GameState s)
+        {
+            if (s == null || s.hongoG == null || s.hongoG.Length != Hongos.Total) { Reset(); return false; }
+            bool tipos = s.hongoRaro != null && s.hongoRaro.Length == Hongos.Total;
+            for (int i = 0; i < Hongos.Total; i++)
+            {
+                g[i] = s.hongoG[i] >= MaduroGuardado ? 1f : s.hongoG[i] / (float)MaduroGuardado;
+                raro[i] = tipos && s.hongoRaro[i] <= Hongos.Dorado ? s.hongoRaro[i] : (byte)Hongos.Normal;
+            }
+            return true;
+        }
     }
 }
