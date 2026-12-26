@@ -340,6 +340,22 @@ namespace Cosecha.EditorTools
                 PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 cv.aspiradora = a.transform;
             }
+            // en tercera persona la manguera y la gomera también se ven en la mano (tanda 2 de la mascota)
+            var mg = Prefab(Models + "Manguera.fbx", "M_MangueraCuerpo");
+            if (mg)
+            {
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(mg, root.transform);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                cv.manguera = a.transform;
+            }
+            var gm = Prefab(Models + "Gomera.fbx", "M_GomeraMadera");
+            if (gm)
+            {
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(gm, root.transform);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                cv.gomera = a.transform;
+                cv.gomaI = Goma("GomaI", a.transform, ViewModel.AnchoGoma); cv.gomaD = Goma("GomaD", a.transform, ViewModel.AnchoGoma);
+            }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
             Debug.Log($"[Cosecha] Cuerpo del jugador: {(cv.provisorio ? "Peon.fbx (provisorio)" : "Rasta.fbx")}");
             return cv;

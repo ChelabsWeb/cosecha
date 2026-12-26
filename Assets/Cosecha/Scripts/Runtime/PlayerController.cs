@@ -36,6 +36,7 @@ namespace Cosecha
         // La tercera persona (Tercera.cs): el juego dice si vale; la cámara sale de los ojos y va detrás del hombro.
         [HideInInspector] public bool tercera;
         float paseVista, largoCam, brazoRodando; Transform mira;
+        float fondoCam;                             // lo que quedó libre del tramo de atrás (Tercera.Fondo)
         public float PaseVista => paseVista;        // 0 = primera persona, 1 = tercera
         public float LargoCamara => largoCam;       // a cuánto quedó la cámara de los ojos
         // Desde dónde y hacia dónde apunta todo lo que usa la cruz del centro. En primera persona es la cámara.
@@ -152,19 +153,27 @@ namespace Cosecha
             var ct = cam.transform;
             if (paseVista <= 0)
             {
-                if (largoCam != 0) { ct.localPosition = Vector3.zero; largoCam = 0; }
+                if (largoCam != 0) { ct.localPosition = Vector3.zero; largoCam = 0; fondoCam = 0; }
                 return;
             }
             brazoRodando = Mathf.Lerp(brazoRodando, rodando ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
             Vector3 brazo = Vector3.Lerp(Tercera.Brazo(false), Tercera.Brazo(true), brazoRodando) * Tercera.Curva(paseVista);
-            Vector3 ojo = cameraPivot.position, hacia = cameraPivot.rotation * brazo;
-            float largo = hacia.magnitude;
-            if (largo < 1e-4f) { ct.localPosition = Vector3.zero; largoCam = 0; return; }
-            Vector3 dir = hacia / largo;
-            // la esfera arranca adentro del propio jugador, así que a él no lo cuenta
-            bool choco = Physics.SphereCast(ojo, Tercera.Radio, dir, out var hit, largo, ~0, QueryTriggerInteraction.Ignore);
-            largoCam = Tercera.Seguir(largoCam, Tercera.Libre(largo, choco, hit.distance), dt);
-            ct.position = ojo + dir * largoCam;
+            Vector3 ojo = cameraPivot.position;
+            if (brazo.sqrMagnitude < 1e-8f) { ct.localPosition = Vector3.zero; largoCam = 0; fondoCam = 0; return; }
+            // En dos tramos (Tercera.Costado y Tercera.Fondo): primero al hombro y después para atrás. Las esferas arrancan
+            // adentro o al lado del propio jugador, así que a él no lo cuentan.
+            Vector3 costado = cameraPivot.rotation * Tercera.Costado(brazo); float lc = costado.magnitude, libreC = lc;
+            if (lc > 1e-4f)
+            {
+                bool tapa = Physics.SphereCast(ojo, Tercera.Radio, costado / lc, out var hc, lc, ~0, QueryTriggerInteraction.Ignore);
+                libreC = Tercera.LibreCostado(lc, tapa, hc.distance);
+            }
+            Vector3 hombro = ojo + cameraPivot.rotation * Tercera.Camara(brazo, libreC, 0f), dir = -cameraPivot.forward;
+            float fondo = Tercera.Fondo(brazo);
+            bool choco = Physics.SphereCast(hombro, Tercera.Radio, dir, out var hit, fondo, ~0, QueryTriggerInteraction.Ignore);
+            fondoCam = Tercera.Seguir(fondoCam, Tercera.Libre(fondo, choco, hit.distance), dt);
+            ct.position = hombro + dir * fondoCam;
+            largoCam = Vector3.Distance(ct.position, ojo);
             if (!mira) { mira = new GameObject("Mira").transform; mira.SetParent(transform, false); }
             mira.SetPositionAndRotation(Tercera.Mira(ct.position, ct.forward, ojo), ct.rotation);
         }
