@@ -953,7 +953,7 @@ namespace Cosecha
             HongosTick(dt);
             GaleriaTick(dt);   // línea cueva (Game.Galeria.cs)
             CuevaGuardar();    // línea cueva: el cultivo y la carga van siempre al día en la partida (Game.Hongos.cs)
-            RanchoTick();
+            RanchoTick(); Rancho.Tick(S, dt);
             Humedad.Tick(S, dt);   // el medidor de cada grupo de macetas corre aunque estés arriba
             MovilTick(dt);
             player.Tick(dt, Economy.Speed(S.Lv("zap")) * RelojHallazgos.VelMult);
@@ -1928,6 +1928,7 @@ namespace Cosecha
         public void Dormir()
         {
             if (Fundiendo || !rancho || Montado) return;
+            if (Rancho.Desvelado(S)) { hud?.Toast(Rancho.FraseDesvelo(S), 3); return; }   // línea cueva: no se duerme dos veces seguidas
             ClearTargets(); prog = 0;
             suenoT = 0; player.inputBlocked = true;
             sfx?.SetVacuum(false, 0);

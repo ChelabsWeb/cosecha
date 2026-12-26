@@ -22,15 +22,15 @@ namespace Cosecha
         public static readonly string[] Vents = { "Sin ventilación", "Ventilador", "Extractor" };
         public static readonly float[] Sube = { 0f, 0.004f, 0.006f, 0.009f };   // por nivel de lámpara (Macetas.Luces)
         public static readonly float[] Seca = { 0.005f, 0.012f, 0.03f };        // por ventilación: la cueva sola seca poco
-        // [grupo][nivel que comprás - 1]; provisorios como las lámparas
-        static readonly float[][] Costo =
+        // [grupo][nivel que comprás - 1] (vuelta 2, sim/cueva.py): más o menos la cuarta parte de la lámpara que acompañan
+        public static readonly float[][] Costo =
         {
-            new[] { 90000f, 600000f },
-            new[] { 160000f, 950000f },
-            new[] { 300000f, 1500000f },
-            new[] { 520000f, 2400000f },
-            new[] { 900000f, 3800000f },
             new[] { 1500000f, 6000000f },
+            new[] { 2000000f, 7000000f },
+            new[] { 2500000f, 8000000f },
+            new[] { 3000000f, 9000000f },
+            new[] { 3500000f, 10000000f },
+            new[] { 4000000f, 11000000f },
         };
 
         public static string KeyVent(int g) => "vent" + g;

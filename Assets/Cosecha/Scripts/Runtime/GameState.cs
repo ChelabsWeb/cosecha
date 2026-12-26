@@ -47,6 +47,7 @@ namespace Cosecha
         // y lleva, noches que le quedan, premio, cumplidos y vencidos; y las noches dormidas en la cama
         public int ranRaza, ranUltima, ranPide, ranLleva, ranNoches, ranHechos, ranFallados, noches;
         public float ranPremio;
+        public float sinSueno;   // línea cueva: segundos que faltan para poder dormir de nuevo (Rancho.Desvelo)
         // línea hongos (Hongos.cs): la canasta de la galería de hongos (cuántos de cada especie, lo que valen y cuántos
         // raros lleva) y las cuentas de siempre: juntados, vendidos, gigantes y dorados
         public int[] canasta = new int[Hongos.Especies];

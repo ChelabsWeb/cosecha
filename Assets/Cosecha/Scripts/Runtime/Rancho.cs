@@ -21,6 +21,9 @@ namespace Cosecha
     public static class Rancho
     {
         public const float Noche = 300f;      // segundos de juego que pasan al dormir
+        // Después de dormir no tenés sueño por un rato (vuelta 2, sim/cueva.py): sin esto la cama era una máquina de
+        // cosechas, una noche entera cada 12 segundos. Dura lo que una noche, así dormir rinde una vez cada tanto.
+        public const float Desvelo = 300f;
         public const float Paso = 1f;         // de a cuánto se adelanta la noche (el moho se sortea por paso)
         public const int Plazo = 2;           // noches que aguanta un pedido
         public const int Cosechas = 2;        // pide lo que dan dos cosechas de un grupo con tu mejor lámpara
@@ -34,6 +37,17 @@ namespace Cosecha
         public const float SuenoTotal = SuenoIda + SuenoNegro + SuenoVuelta;
 
         public static int Pasos(float t) => t <= 0 ? 0 : Mathf.CeilToInt(t / Paso - 1e-4f);
+
+        // ───────── el desvelo ─────────
+        // Las partidas de antes no traen el campo: vale 0 y se puede dormir.
+        public static bool Desvelado(GameState s) => s != null && s.sinSueno > 0;
+        public static void Tick(GameState s, float dt) { if (s != null && s.sinSueno > 0 && dt > 0) s.sinSueno = Mathf.Max(0, s.sinSueno - dt); }
+        public static string FraseDesvelo(GameState s)
+        {
+            int seg = Mathf.CeilToInt(s.sinSueno);
+            return seg > 60 ? $"Recién te levantaste. En {Mathf.CeilToInt(seg / 60f)} minutos te vuelve el sueño."
+                            : "Todavía no tenés sueño. Dale un minuto más.";
+        }
 
         // Negro de 0 a 1 según cuánto va del sueño.
         public static float Negro(float t)
@@ -128,6 +142,7 @@ namespace Cosecha
             var a = new Amanecer();
             if (s == null) return a;
             s.noches++;
+            s.sinSueno = Desvelo;
             if (Hay(s))
             {
                 s.ranNoches--;

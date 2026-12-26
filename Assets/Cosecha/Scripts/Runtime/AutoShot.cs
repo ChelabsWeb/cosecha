@@ -314,7 +314,7 @@ namespace Cosecha
             Mirar(Pie(rv.cama.position), cb);
             yield return new WaitForSeconds(0.5f);
             float plata = S.money; int noches = S.noches;
-            if (g.Paused) g.SetPaused(false); g.Dormir();
+            if (g.Paused) g.SetPaused(false); S.sinSueno = 0; g.Dormir();
             yield return new WaitForSeconds(Rancho.SuenoIda + 0.8f);
             ScreenCapture.CaptureScreenshot(P("rancho_06_noche.png"));
             yield return Hasta(() => !g.Durmiendo, 8f);
@@ -322,11 +322,16 @@ namespace Cosecha
             ScreenCapture.CaptureScreenshot(P("rancho_07_manana.png"));
             var (ar, ab, mo) = g.UltimaNoche;
             Debug.Log($"[Cosecha] AutoShot rancho: durmió {S.noches - noches} noche; maduraron {ab} abajo y {ar} arriba, {mo} cogollos con moho; humedad 2 {Humedad.Pct(Humedad.Nivel(S, 1))}; pedido nuevo {g.UltimoAmanecer.nuevo} ({Rancho.Frase(S)}, {S.ranNoches} noches); plata igual {Mathf.Approximately(plata, S.money)}");
-            yield return new WaitForSeconds(5f);
+            // vuelta 2: recién levantado no hay sueño; la cama no te deja y te lo dice
+            int otra = S.noches; g.Dormir();
+            yield return new WaitForSeconds(0.7f);
+            ScreenCapture.CaptureScreenshot(P("rancho_07b_desvelo.png"));
+            Debug.Log($"[Cosecha] AutoShot rancho: recién levantado: desvelado {Rancho.Desvelado(S)} (faltan {S.sinSueno:0} s), durmiendo {g.Durmiendo}, noches de más {S.noches - otra}; «{Rancho.FraseDesvelo(S)}»");
+            yield return new WaitForSeconds(4.3f);
             // 6. dos noches más sin cumplir: el pedido se vence y llega otro
             int fallados = S.ranFallados;
             // la primera noche trajo uno nuevo (el de antes se cumplió): a la segunda le queda una, a la tercera vence
-            for (int k = 0; k < 2; k++) { if (g.Paused) g.SetPaused(false); g.Dormir(); yield return Hasta(() => !g.Durmiendo, 8f); yield return new WaitForSeconds(0.2f); }
+            for (int k = 0; k < 2; k++) { if (g.Paused) g.SetPaused(false); S.sinSueno = 0; g.Dormir(); yield return Hasta(() => !g.Durmiendo, 8f); yield return new WaitForSeconds(0.2f); }
             yield return new WaitForSeconds(0.4f);
             ScreenCapture.CaptureScreenshot(P("rancho_08_vencido.png"));
             Debug.Log($"[Cosecha] AutoShot rancho: después de dos noches más, vencidos {S.ranFallados - fallados}, pedido {Rancho.Frase(S)} ({S.ranNoches} noches), noches dormidas {S.noches}");
@@ -442,7 +447,7 @@ namespace Cosecha
             for (int c = 0; c < Razas.Count; c++) S.plantas[c] = Economy.PlantasMax;
             foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre" }) S.Give(t);
             S.SetLv("rinde", 3); S.SetLv("fert", 6); S.SetLv("tost", 5); S.SetLv("moch", 8); S.mayor = Economy.Mayor.Length - 1;
-            S.money = 30000000;
+            S.money = 1e8f;   // vuelta 2: las lámparas salen bastante más
             g.field.Sync(S, false); g.viewModel?.SwitchTool(g.Tool);
             var c0 = cv.Centro;
             void Mirar(Vector3 desde, Vector3 hacia)
@@ -549,7 +554,7 @@ namespace Cosecha
             for (int c = 0; c < Razas.Count; c++) S.plantas[c] = Economy.PlantasMax;
             foreach (var t in new[] { "tijeras", "aspi", "boq", "moto", "carre" }) S.Give(t);
             S.SetLv("rinde", 3); S.SetLv("fert", 6); S.SetLv("tost", 5); S.SetLv("moch", 8); S.mayor = Economy.Mayor.Length - 1;
-            S.money = 9000000;
+            S.money = 1e8f;   // vuelta 2: las lámparas salen bastante más
             g.field.Sync(S, false); g.viewModel?.SwitchTool(g.Tool);
             var c0 = cv.Centro;
             void Mirar(Vector3 desde, Vector3 hacia)

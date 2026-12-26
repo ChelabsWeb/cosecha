@@ -9,7 +9,7 @@
 //   adelante entra. La canasta y el abanico se agrandan con compras.
 // - No van al tanque de la aspiradora: la canasta tiene su cuenta. Se venden por el montacargas, como la carga de las macetas.
 // - Cada tanto sale uno raro: gigante (vale ×4) o dorado (vale ×20).
-// - Todos los números son provisorios (25/12, sin pasar por el sim) y están juntos acá abajo.
+// - Los números son de la vuelta 2 (26/12), medidos con sim/cueva.py; el porqué está en ECONOMIA_CUEVA.md. Provisorios.
 using UnityEngine;
 
 namespace Cosecha
@@ -37,31 +37,32 @@ namespace Cosecha
             new Color32(0xf0, 0x40, 0x2c, 255), new Color32(0xff, 0xfa, 0xf0, 255), new Color32(0xff, 0xd7, 0x5a, 255),
         };
 
-        // ───────── números provisorios (25/12) ─────────
-        // Con todo comprado: 48 hongos por especie dan, sin riego, unos $157.000/s si no se te escapa ninguno
-        // (las macetas del nivel 1 andan por los $13.000/s). El primer cantero de Champiñón solo da $2.400/s.
-        public static readonly float[] Valor = { 4000f, 7000f, 11000f, 18000f, 30000f, 55000f };       // $ por hongo
-        public static readonly float[] Crece = { 20f, 24f, 28f, 34f, 40f, 50f };                       // segundos sin riego
+        // ───────── los números de los hongos (vuelta 2, 26/12; sim/cueva.py y ECONOMIA_CUEVA.md) ─────────
+        // Tardan lo mismo que las macetas (un minuto y medio): mientras crecen unos se cosechan los otros, y la ronda
+        // que más rinde es la que pasa por las dos galerías. Con todo comprado cada galería deja cerca de la mitad.
+        // El hongo se vende tal cual (no lleva los multiplicadores del mostrador): por eso el número es grande.
+        public static readonly float[] Valor = { 60000f, 78000f, 100000f, 130000f, 170000f, 220000f }; // $ por hongo
+        public static readonly float[] Crece = { 84f, 88f, 92f, 96f, 100f, 104f };                     // segundos sin riego
         // [especie][cantero que comprás]: el primero de cada especie la desbloquea (el de Champiñón viene con el nivel)
-        static readonly float[][] CostoCantero =
+        public static readonly float[][] CostoCantero =
         {
-            new[] { 0f, 300000f, 600000f, 1200000f },
-            new[] { 1200000f, 1500000f, 2000000f, 2500000f },
-            new[] { 3000000f, 3500000f, 4000000f, 5000000f },
-            new[] { 6000000f, 7000000f, 8000000f, 9000000f },
-            new[] { 12000000f, 13000000f, 15000000f, 17000000f },
-            new[] { 25000000f, 28000000f, 32000000f, 36000000f },
+            new[] { 0f, 3000000f, 3500000f, 4000000f },
+            new[] { 8000000f, 8500000f, 9000000f, 10000000f },
+            new[] { 13000000f, 13500000f, 14000000f, 16000000f },
+            new[] { 20000000f, 21000000f, 22000000f, 24000000f },
+            new[] { 28000000f, 29000000f, 31000000f, 34000000f },
+            new[] { 38000000f, 40000000f, 42000000f, 46000000f },
         };
         public static readonly string[] Riegos = { "Sin riego", "Rociador", "Nebulizador", "Lluvia fina" };
-        public static readonly float[] RiegoVel = { 1f, 1.4f, 1.9f, 2.5f };                           // crecen tantas veces más rápido
+        public static readonly float[] RiegoVel = { 1f, 1.1f, 1.2f, 1.3f };                           // crecen tantas veces más rápido
         public static readonly float[] RiegoHumedad = { 0.55f, 0.7f, 0.85f, 0.98f };                  // lo que marca el medidor
-        static readonly float[] CostoRiego = { 1500000f, 8000000f, 30000000f };
+        public static readonly float[] CostoRiego = { 12000000f, 24000000f, 45000000f };
         public static readonly string[] Canastas = { "Canasta de mimbre", "Canasta honda", "Canasto de feria", "Canasto del Gordo" };
         public static readonly int[] CanastaCap = { 60, 150, 400, 1000 };
-        static readonly float[] CostoCanasta = { 400000f, 2500000f, 10000000f };
+        public static readonly float[] CostoCanasta = { 2000000f, 8000000f, 18000000f };
         public static readonly float[] AbanicoRadio = { 2.2f, 3f, 4f, 5.2f };                         // metros
         public static readonly float[] AbanicoMedio = { 35f, 45f, 55f, 70f };                         // grados a cada lado
-        static readonly float[] CostoAbanico = { 600000f, 4000000f, 15000000f };
+        public static readonly float[] CostoAbanico = { 5000000f, 12000000f, 24000000f };
         public const float GiganteProb = 0.03f, DoradoProb = 0.006f;                                  // al rebrotar
         public const float GiganteMult = 4f, DoradoMult = 20f;
 
