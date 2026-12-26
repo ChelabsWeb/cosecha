@@ -11,9 +11,9 @@ namespace Cosecha
     public static class Deuda
     {
         public const string Key = "cuota";
-        public const float Total = 750000;
+        public const float Total = 4000000;   // 25/12 (línea chacra): eran 750.000 con los corrales de 16 plantas. PROVISORIO
         // El sim (15/12) las paga cada 3 min, más o menos, con el jugador bueno: 4:38 · 8:50 · 11:36 · 15:03 · 18:01 · 20:59 · 24:19 · 28:00.
-        public static readonly float[] Monto = { 100, 200, 350, 700, 2000, 8000, 30000, 708650 };
+        public static readonly float[] Monto = { 200, 450, 900, 2000, 6000, 25000, 120000, 3845450 };
         public static int Cuotas => Monto.Length;
 
         // El plazo de cada cuota, en segundos de juego. Holgado: más o menos el doble de lo que tarda el jugador bueno

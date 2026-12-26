@@ -1,4 +1,4 @@
-// Las tolvas: la del club y la del fondo, que arranca rota. Se arregla con E por $2.500 (ROADMAP §8.5, precio fijado el 14/12);
+// Las tolvas: la del club y la del fondo, que arranca rota. Se arregla con E por $7.500 (eran $2.500 hasta el 25/12; PROVISORIO, ECONOMIA.md);
 // desde ahí el jugador, los peones y Curri descargan en la que tengan más cerca. Funciones puras.
 using UnityEngine;
 
@@ -7,7 +7,7 @@ namespace Cosecha
     public static class Tolvas
     {
         public const string Item = "tolva2";                         // en GameState.tools cuando está arreglada
-        public const float Costo = 2500;               // economía 14/12: se compra apenas abre Abuelo Sigma (sim/economia.py)
+        public const float Costo = 7500;               // economía 14/12: se compra apenas abre Abuelo Sigma (sim/economia.py)
         public static readonly Vector2 Fondo = new Vector2(0, Corrales.ZFondo + 2.2f);  // al final del camino, pasando los dos corrales del fondo (z = 40,1)
         public const float Alcance = 2.6f;                           // a cuántos metros de la tolva rota aparece el arreglo
 

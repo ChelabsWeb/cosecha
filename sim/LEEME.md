@@ -24,7 +24,7 @@ Si la consola tira `UnicodeEncodeError`, usar `PYTHONIOENCODING=utf-8`.
 - **Fin:** la segunda zona se compra apenas alcanza la plata, o cuando esperar por ella es lo más corto.
 
 ## Supuestos
-- **Aspiradora:** plantas por aspirada efectivas de 2,0 / 2,6 / 3,5 (base, boquilla, turbina). Suponen el cono ×1,5. Con el cono de hoy, el bot del prototipo midió de 1,4 a 2; con esos valores pasar `"aspi_n": {"base":1.5,"boq":1.8,"moto":2.6}`.
+- **Plantas por corte (25/12, corrales de 64):** lo nominal de cada escalón (`CORTE_N`: tijeras 2, de podar 4, guadaña 8, aspiradora 6, boquilla 12, turbina 24, ciclón 40) por la parte que entra de verdad (`CORTE_EF`, de 0,5 a 0,9). Medido con `-autoshot-barrido`: un bot que cruza un corral lleno caminando derecho corta de 3,2 plantas por segundo (tijera de podar) a 18 (ciclón). Detalle en la sección del 25/12 de `ECONOMIA.md`.
 - **Corte justo:** el bueno acierta el 60 % de las veces y el lento el 30 %. Con `justo_aspi` también vale para la aspiradora: es una propuesta.
 - **Venta por mayor:** cada escalón multiplica el precio. Con `mayor_rapido`, que es el valor por defecto, además cada tiro a la tolva lleva un paquete entero, así que la descarga se divide por el tamaño del paquete.
 - **Dorado:** 2,5 % ×8, o sea +17,5 % en promedio sobre lo que cosecha el jugador.

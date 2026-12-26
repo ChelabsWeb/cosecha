@@ -52,9 +52,9 @@ namespace Cosecha.Tests
             var s = new GameState { money = 1e6f }; s.Give("tijeras");
             foreach (Pestana p in System.Enum.GetValues(typeof(Pestana)))
                 CollectionAssert.DoesNotContain(Tienda.Claves(s, p), AspiRota.Item);
-            var t = new GameState { money = 1000 };
+            var t = new GameState { money = Economy.Tool(AspiRota.Item).Cost + 700 };
             Assert.IsFalse(Economy.CanBuy(t, AspiRota.Item, out float cost, out string blocked));
-            Assert.AreEqual(300, cost); Assert.AreEqual("Primero comprá las tijeras", blocked);
+            Assert.AreEqual(Economy.Tool(AspiRota.Item).Cost, cost); Assert.AreEqual("Primero comprá las tijeras", blocked);
             t.Give("tijeras");
             Assert.IsTrue(Economy.TryBuy(t, AspiRota.Item));
             Assert.AreEqual(ToolKind.Aspiradora, Economy.CurrentTool(t));
@@ -67,10 +67,10 @@ namespace Cosecha.Tests
             var s = new GameState(); s.Give("guantes"); s.Give("bolso"); s.Give("tijeras"); s.Give("justo"); s.Give("podar"); s.Give("carret"); s.Give(Economy.Guadana);
             s.SetLv("filo", 4); s.SetLv("zap", 5); s.SetLv("fert", 6); s.mayor = 4;
             for (int c = 0; c < Razas.Count; c++) s.plantas[c] = Economy.PlantasMax;
-            // el riego (manguera $150, aspersores desde $150) también se compra afuera y es más barato: ya lo tiene
+            // el riego (manguera y aspersores) también se compra afuera y es más barato: ya lo tiene
             s.Give(Riego.Item); for (int c = 0; c < Razas.Count; c++) s.Give(Riego.KeyAspersor(c));
             Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo, out bool afuera));
-            Assert.AreEqual(300f, costo); Assert.IsTrue(afuera);
+            Assert.AreEqual(Economy.Tool(AspiRota.Item).Cost, costo); Assert.IsTrue(afuera);
             StringAssert.Contains("banco", HudLogic.GordoFrase(null, 0, 10, 100, nombre, costo, afuera));
             s.Give(AspiRota.Item);
             Tienda.Proximo(s, out _, out _, out afuera);

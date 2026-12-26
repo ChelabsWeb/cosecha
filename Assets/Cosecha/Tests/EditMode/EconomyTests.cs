@@ -89,9 +89,9 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Desbloquear_el_corral_2_cuesta_100_y_lo_abre_con_un_cuarto_de_las_plantas()
+        public void Desbloquear_el_corral_2_se_cobra_y_lo_abre_con_un_cuarto_de_las_plantas()
         {
-            var s = new GameState { money = 150 };
+            var s = new GameState { money = Economy.Desbloqueo[1] + 50 };
             Assert.IsTrue(Economy.TryBuy(s, Economy.KeyCorral(1)));
             Assert.AreEqual(50, s.money);
             Assert.AreEqual(Economy.PlantasNuevo, s.Plantas(1));
@@ -99,7 +99,7 @@ namespace Cosecha.Tests
             Assert.AreEqual("Abierto", blocked);
         }
 
-        [TestCase(1, 100), TestCase(2, 1200), TestCase(3, 5000), TestCase(4, 18000), TestCase(5, 60000)]
+        [TestCase(1, 150), TestCase(2, 4500), TestCase(3, 20000), TestCase(4, 90000), TestCase(5, 300000)]
         public void Precio_de_desbloqueo_de_cada_corral(int corral, float precio)
         {
             var s = new GameState();
@@ -162,7 +162,7 @@ namespace Cosecha.Tests
         {
             var s = new GameState { money = 1e6f };
             Assert.AreEqual(1, Economy.Junta(s));
-            var esperado = new[] { (5, 1.2f, 150f), (25, 1.5f, 2500f), (100, 2f, 20000f), (500, 3f, 100000f) };
+            var esperado = new[] { (5, 1.2f, 300f), (25, 1.5f, 7500f), (100, 2f, 75000f), (500, 3f, 450000f) };
             foreach (var (junta, mult, costo) in esperado)
             {
                 float antes = s.money;
@@ -182,13 +182,13 @@ namespace Cosecha.Tests
             CollectionAssert.DoesNotContain(Economy.ChacOrder, "gen");
         }
 
-        [TestCase("aspi", 300f), TestCase("carre", 1800f), TestCase("moto", 4000f), TestCase("dron", 9000f)]
+        [TestCase("aspi", 750f), TestCase("carre", 5000f), TestCase("moto", 12000f), TestCase("dron", 30000f)]
         public void Precios_nuevos_de_las_herramientas(string key, float precio)
         {
             Assert.AreEqual(precio, Economy.Tool(key).Cost);
         }
 
-        [TestCase("fert", 60f, 1.8f, 6), TestCase("rinde", 700f, 4f, 3), TestCase("emp", 250f, 2f, 7)]
+        [TestCase("fert", 120f, 1.95f, 6), TestCase("rinde", 2000f, 4.3f, 3), TestCase("emp", 600f, 2.1f, 7)]
         public void Precios_nuevos_de_las_mejoras(string key, float base_, float mult, int max)
         {
             var u = Economy.Up(key);
@@ -288,8 +288,8 @@ namespace Cosecha.Tests
         public void El_tostadero_tiene_cinco_niveles_cada_vez_mas_caros()
         {
             var s = new GameState();
-            Assert.AreEqual(500f, Economy.Cost(s, "tost"));
-            s.SetLv("tost", 1); Assert.AreEqual(1600f, Economy.Cost(s, "tost"));
+            Assert.AreEqual(Economy.Up("tost").Base, Economy.Cost(s, "tost"));
+            s.SetLv("tost", 1); Assert.AreEqual(UnityEngine.Mathf.Round(Economy.Up("tost").Base * Economy.Up("tost").Mult), Economy.Cost(s, "tost"));
             Assert.AreEqual(5, Economy.Up("tost").Max);
             Assert.AreEqual(1.61f, Economy.TostMult(5), 0.01f);
             CollectionAssert.Contains(Economy.ChacOrder, "tost");

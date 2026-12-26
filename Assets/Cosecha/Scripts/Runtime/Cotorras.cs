@@ -31,7 +31,7 @@ namespace Cosecha
         public const float AlcancePluma = 1.6f;    // pasás por al lado y la levantás
 
         public const string Gomera = "gomera";
-        public const float CostoGomera = 1500;
+        public const float CostoGomera = 4500;
 
         public static bool Activas(GameState s) => s != null && s.Plantas(DesdeCorral) > 0;
         public static bool TieneGomera(GameState s) => s != null && s.Has(Gomera);
@@ -125,7 +125,7 @@ namespace Cosecha
     public static class AutoGomera
     {
         public const string Item = "autogomera";
-        public const float Costo = 5000;
+        public const float Costo = 15000;
         public const float Demora = 3.5f;          // desde que se posan hasta que empieza a estirar
         public const float Estira = 0.9f;          // lo que tarda en estirar
         public const float Cadencia = 1.2f;        // entre un tiro y el siguiente, si siguen ahí

@@ -34,10 +34,10 @@ namespace Cosecha.Tests
             Assert.IsNotNull(bloq);
             s.plantas[3] = 4;
             Assert.IsTrue(Economy.CanBuy(s, Cano.Item, out float c, out bloq), bloq);
-            Assert.AreEqual(9000, c);
+            Assert.AreEqual(Cano.Costo, c);
             Assert.IsTrue(Economy.TryBuy(s, Cano.Item));
             Assert.IsTrue(Cano.Tiene(s));
-            Assert.AreEqual(91000, s.money, 0.01f);
+            Assert.AreEqual(100000 - Cano.Costo, s.money, 0.01f);
         }
 
         [Test]
@@ -192,7 +192,7 @@ namespace Cosecha.Tests
             Assert.IsFalse(Economy.CanBuy(s, Dron.Item, out _, out _));
             s.SetLv("emp", 1);
             Assert.IsTrue(Economy.CanBuy(s, Dron.Item, out float c, out _));
-            Assert.AreEqual(9000, c);
+            Assert.AreEqual(Economy.Tool(Dron.Item).Cost, c);
             float antes = Economy.EmpPeriod(s);
             Economy.TryBuy(s, Dron.Item);
             Assert.AreEqual(antes / 2, Economy.EmpPeriod(s), 1e-4f);

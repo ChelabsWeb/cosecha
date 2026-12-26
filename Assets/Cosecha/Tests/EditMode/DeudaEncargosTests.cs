@@ -20,7 +20,7 @@ namespace Cosecha.Tests
             float t = 0; foreach (var m in Deuda.Monto) t += m;
             Assert.AreEqual(8, Deuda.Cuotas);
             Assert.AreEqual(Deuda.Total, t);
-            Assert.AreEqual(750000f, Deuda.Resta(new GameState()));
+            Assert.AreEqual(Deuda.Total, Deuda.Resta(new GameState()));
             Assert.IsNull(Economy.Tool("campo"));
         }
 
@@ -34,12 +34,12 @@ namespace Cosecha.Tests
         [Test]
         public void Pagar_cobra_la_cuota_y_pasa_a_la_siguiente()
         {
-            var s = new GameState { money = 150 };
+            var s = new GameState { money = Deuda.Monto[0] + 50 };
             Assert.AreEqual("Cuota 1 de 8", Deuda.Nombre(s));
             Assert.AreEqual(0, Deuda.Pagar(s));
             Assert.AreEqual(50f, s.money);
             Assert.AreEqual(1, s.cuotas);
-            Assert.AreEqual(200f, Deuda.Proxima(s));
+            Assert.AreEqual(Deuda.Monto[1], Deuda.Proxima(s));
             Assert.AreEqual("Cuota 2 de 8", Deuda.Nombre(s));
             Assert.AreEqual(-1, Deuda.Pagar(s), "no alcanza");
             Assert.AreEqual(50f, s.money);
@@ -48,11 +48,11 @@ namespace Cosecha.Tests
         [Test]
         public void Se_paga_desde_la_tienda_arriba_de_todo()
         {
-            var s = ConAspi(100);
+            var s = ConAspi(Deuda.Monto[0]);
             var k = Tienda.Claves(s, Pestana.Herramientas);
             Assert.AreEqual(Deuda.Key, k[0]);
             Assert.IsTrue(Economy.CanBuy(s, Deuda.Key, out float c, out string b));
-            Assert.AreEqual(100f, c); Assert.IsNull(b);
+            Assert.AreEqual(Deuda.Monto[0], c); Assert.IsNull(b);
             Assert.IsTrue(Economy.TryBuy(s, Deuda.Key));
             Assert.AreEqual(1, s.cuotas);
             Assert.IsFalse(s.Has(Deuda.Key), "no queda como herramienta comprada");
@@ -63,7 +63,7 @@ namespace Cosecha.Tests
         [Test]
         public void La_ultima_cuota_cierra_la_chacra()
         {
-            var s = new GameState { cuotas = 7, money = 708750 };
+            var s = new GameState { cuotas = 7, money = Deuda.Monto[7] + 100 };
             StringAssert.Contains("La última", Deuda.Desc(s));
             Assert.AreEqual(7, Deuda.Pagar(s));
             Assert.IsTrue(Deuda.Saldada(s));
@@ -77,20 +77,20 @@ namespace Cosecha.Tests
         [Test]
         public void La_multa_se_suma_a_la_cuota_en_curso_y_se_borra_al_pagar()
         {
-            var s = new GameState { cuotas = 2, multa = 40, money = 1000 };
-            Assert.AreEqual(390f, Deuda.Proxima(s));
+            var s = new GameState { cuotas = 2, multa = 40, money = Deuda.Monto[2] + 650 };
+            Assert.AreEqual(Deuda.Monto[2] + 40, Deuda.Proxima(s));
             StringAssert.Contains("multas", Deuda.Desc(s));
-            Assert.AreEqual(750000f - 300 + 40, Deuda.Resta(s));
+            Assert.AreEqual(Deuda.Total - Deuda.Monto[0] - Deuda.Monto[1] + 40, Deuda.Resta(s));
             Deuda.Pagar(s);
             Assert.AreEqual(610f, s.money);
             Assert.AreEqual(0f, s.multa);
-            Assert.AreEqual(700f, Deuda.Proxima(s));
+            Assert.AreEqual(Deuda.Monto[3], Deuda.Proxima(s));
         }
 
         [Test]
         public void La_barra_muestra_cuanto_de_la_cuota_tenes()
         {
-            Assert.AreEqual(0.5f, Deuda.Avance(new GameState { money = 50 }), 1e-4);
+            Assert.AreEqual(0.5f, Deuda.Avance(new GameState { money = Deuda.Monto[0] / 2 }), 1e-4);
             Assert.AreEqual(1f, Deuda.Avance(new GameState { money = 5000 }));
         }
 
@@ -245,7 +245,7 @@ namespace Cosecha.Tests
             var s = GameState.FromJson("{\"money\":10}");
             Assert.AreEqual(0, s.cuotas);
             Assert.IsFalse(Encargos.Hay(s));
-            Assert.AreEqual(100f, Deuda.Proxima(s));
+            Assert.AreEqual(Deuda.Monto[0], Deuda.Proxima(s));
         }
     }
 }
