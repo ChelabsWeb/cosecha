@@ -25,7 +25,7 @@ namespace Cosecha
 
         // A dónde lleva la H desde donde estás (-1 si no hay otra parada): del campo y de las macetas, a los hongos;
         // de los hongos, a las macetas. La E hace el viaje de siempre: campo ↔ macetas, y de los hongos al campo.
-        public int OtraParadaDestino => !Cueva.HongosAbiertos(S) ? -1 : NivelJugador == Cueva.ParadaHongos ? Cueva.ParadaMacetas : Cueva.ParadaHongos;
+        public int OtraParadaDestino => Cueva.OtraParada(Cueva.HongosAbiertos(S), NivelJugador);
 
         public void OtraParada()
         {
@@ -78,8 +78,7 @@ namespace Cosecha
             if (e >= 0)
             {
                 int n = Hongos.Canteros(S, e);
-                // el cantero nuevo arranca de cero: lo ves crecer
-                for (int k = 0; k < Hongos.PorCantero; k++) { int i = Cultivo.Indice(e, n - 1, k); Cultivo.g[i] = 0; Cultivo.Poner(i, Hongos.Normal); }
+                Cultivo.Plantar(e, n - 1);   // el cantero nuevo arranca de cero: lo ves crecer
                 if (hongos && hongos.Armado) fx?.Burst(hongos.Lugar(Cultivo.Indice(e, n - 1, 5)) + Vector3.up * 0.5f, 14, Fx.CoinColors, 2.5f);
                 hud?.Toast(n == 1 ? $"{Hongos.Nombres[e]}. {Hongos.Frases[e]}" : $"{Hongos.Nombres[e]}: ya son {n * Hongos.PorCantero} hongos.", 5);
             }
@@ -105,17 +104,12 @@ namespace Cosecha
         }
 
         // Lo que lleva la jaula, dicho en palabras: cogollos, hongos o las dos cosas.
-        string CargaTexto(int n)
-        {
-            int h = Mathf.Clamp(cargaHongos, 0, n), c = n - h;
-            string hs = h == 1 ? "1 hongo" : $"{h} hongos", cs = c == 1 ? "1 cogollo" : $"{c} cogollos";
-            return h == 0 ? cs : c == 0 ? hs : $"{cs} y {hs}";
-        }
+        string CargaTexto(int n) => Hongos.CargaTexto(n, cargaHongos);
 
         // Se vendió la carga: de los n, cuántos eran hongos (y van a su cuenta, no a la de cogollos).
         int HongosVendidos(int n)
         {
-            int h = Mathf.Clamp(cargaHongos, 0, n);
+            int h = Hongos.DeLaCarga(n, cargaHongos);
             cargaHongos = 0; S.hongosVendidos += h;
             return h;
         }
@@ -212,13 +206,7 @@ namespace Cosecha
                 }
             }
             // el raro más cercano que está maduro, con su brillo
-            int cual = -1; float mejor = 14f * 14f;
-            for (int i = 0; i < Hongos.Total; i++)
-            {
-                if (Cultivo.raro[i] != Hongos.Dorado || !Cultivo.Maduro(i) || !Cultivo.Activo(S, i)) continue;
-                float d = (hongos.Lugar(i) - pies).sqrMagnitude;
-                if (d < mejor) { mejor = d; cual = i; }
-            }
+            int cual = Cultivo.DoradoCerca(S, hongos.Lugares, new Vector2(pies.x, pies.z), 14f);
             if (cual >= 0) fx.Sparkle(hongos.Lugar(cual) + Vector3.up * 0.35f, dt);
         }
 
@@ -227,6 +215,21 @@ namespace Cosecha
             hongosVistos = false; paradaAlBajar = Cueva.ParadaMacetas; cargaDesde = Cueva.ParadaMacetas;
             Cultivo.Reset(); cargaHongos = 0; forzarCanasta = false;
             HongosSync();
+        }
+
+        // ---------- lo de abajo que se guarda (línea cueva, vuelta 2) ----------
+        // Al cargar la partida: el cultivo como quedó (antes volvía todo maduro) y lo que había en la jaula (antes se perdía).
+        void CuevaCargar()
+        {
+            Cultivo.Cargar(S);
+            Carga.Poner(S.cargaN, S.cargaValor); cargaHongos = Hongos.DeLaCarga(Carga.N, S.cargaHongos);
+        }
+
+        // Una vez por cuadro: la partida lleva siempre lo último, la guarde quien la guarde.
+        void CuevaGuardar()
+        {
+            if (Hongos.Abierto(S)) Cultivo.Guardar(S);
+            S.cargaN = Carga.N; S.cargaValor = Carga.Valor; S.cargaHongos = Hongos.DeLaCarga(Carga.N, cargaHongos);
         }
 
         // Después de cargar, reiniciar o tocar la partida en bloque: lo de abajo vuelve a leerla.

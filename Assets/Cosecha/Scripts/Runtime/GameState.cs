@@ -56,6 +56,11 @@ namespace Cosecha
         // reloj para que vuelva una y cuántas partiste
         public int geoRotas, geodas;
         public float geoT;
+        // Línea cueva (vuelta 2) · lo que antes se perdía al cerrar: cuánto creció cada hongo (un byte, 255 = maduro;
+        // las partidas de antes no lo traen y arrancan con todo maduro) y si salió raro, y la carga de la jaula
+        public byte[] hongoG, hongoRaro;
+        public int cargaN, cargaHongos;
+        public float cargaValor;
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // --- línea chacra (25/12): corrales grandes ---

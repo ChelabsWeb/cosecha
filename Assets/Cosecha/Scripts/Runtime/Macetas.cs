@@ -255,5 +255,8 @@ namespace Cosecha
         public void Volvio() => Enviada = false;
 
         public void Reset() { N = 0; Valor = 0; Enviada = false; }
+
+        // Lo que quedó en la jaula al cerrar el juego (vuelta 2: antes se perdía). Vuelve quieta, lista para mandar.
+        public void Poner(int n, float valor) { N = Mathf.Max(0, n); Valor = N > 0 ? Mathf.Max(0, valor) : 0; Enviada = false; }
     }
 }

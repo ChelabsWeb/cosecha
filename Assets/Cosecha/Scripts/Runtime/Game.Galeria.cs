@@ -35,7 +35,7 @@ namespace Cosecha
 
         public bool EnVagoneta => vagoneta && vagoneta.Montada;
         public bool NearVagoneta => vagoneta && vagoneta.Lista && EnCueva && !EnVagoneta && !Fundiendo
-                                    && Flat(player.transform.position - vagoneta.transform.position) < Vagoneta.Alcance;
+                                    && Vagoneta.AlAlcance(player.transform.position, vagoneta.transform.position);
         Vector3 Ojos => player.transform.position + Vector3.up * player.eyeHeight;
         public int GeodaCerca => geodas && EnCueva && !Fundiendo ? geodas.Cerca(S, Ojos, Geodas.Alcance) : -1;
         public int GeodaFaltan => picada.Faltan(GeodaCerca);

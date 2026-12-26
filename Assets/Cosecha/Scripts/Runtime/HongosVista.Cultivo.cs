@@ -17,7 +17,8 @@ namespace Cosecha
         public Transform canasta;                        // la de la mano (hija de la cámara)
         public Transform[] colmo;                        // lo que asoma de la canasta cuando se va llenando
 
-        public const float VueloDura = 0.24f, PopDura = 0.3f, GiganteEscala = 1.75f, DoradoEscala = 1.3f;
+        // Las cuentas (tamaños, vuelo, colmo, carteles) están en HongosForma.cs, con sus pruebas.
+        public const float VueloDura = HongosForma.VueloDura, PopDura = HongosForma.PopDura, GiganteEscala = HongosForma.GiganteEscala, DoradoEscala = HongosForma.DoradoEscala;
 
         // dónde está cada hongo (x, z), para el abanico
         public Vector2[] Lugares { get; private set; }
@@ -51,8 +52,7 @@ namespace Cosecha
                     // el dorado cambia solo el sombrero (M_Hongo_<clave>; el de la Gota es M_Glow_Azul entero): el pie queda como es
                     for (int m = 0; m < dorados[e].Length; m++)
                     {
-                        string nm = normales[e][m] ? normales[e][m].name : "";
-                        bool sombrero = nm.StartsWith("M_Hongo_") || (e == 1 && nm.StartsWith("M_Glow_Azul")) || dorados[e].Length == 1;
+                        bool sombrero = HongosForma.EsSombrero(normales[e][m] ? normales[e][m].name : "", e, dorados[e].Length);
                         dorados[e][m] = oro && sombrero ? oro : normales[e][m];
                     }
                 }
@@ -66,7 +66,7 @@ namespace Cosecha
             if (canteros != null)
                 for (int i = 0; i < canteros.Length; i++)
                 {
-                    bool on = i % Hongos.CanterosMax < Hongos.Canteros(s, i / Hongos.CanterosMax);
+                    bool on = HongosForma.CanteroALaVista(s, i);
                     if (canteros[i] && canteros[i].activeSelf != on) canteros[i].SetActive(on);
                 }
             if (carteles != null)
@@ -74,7 +74,7 @@ namespace Cosecha
                 {
                     if (!carteles[e]) continue;
                     bool abierta = Hongos.Desbloqueada(s, e);
-                    carteles[e].text = abierta ? Hongos.Nombres[e] : Hongos.Nombres[e] + "\nse arma en el tablero";
+                    carteles[e].text = HongosForma.Cartel(s, e);
                     carteles[e].color = abierta ? new Color(0.93f, 0.94f, 0.88f) : new Color(0.55f, 0.62f, 0.6f);
                 }
             if (gVisto != null) for (int i = 0; i < gVisto.Length; i++) gVisto[i] = -1;   // que se vuelvan a pintar
@@ -104,8 +104,8 @@ namespace Cosecha
                         if (vuelo[i] > 0)
                         {
                             float u = 1 - vuelo[i] / VueloDura;
-                            t.position = Vector3.Lerp(pos0[i], boca, u * u) + Vector3.up * (Mathf.Sin(u * Mathf.PI) * 0.45f);
-                            t.localScale = esc0[i] * (Escala(tipoVisto[i]) * Mathf.Lerp(1f, 0.25f, u));
+                            t.position = HongosForma.Vuelo(pos0[i], boca, u);
+                            t.localScale = esc0[i] * HongosForma.VueloTamano(u, tipoVisto[i]);
                             continue;
                         }
                         t.position = pos0[i]; gVisto[i] = -1;
@@ -120,21 +120,16 @@ namespace Cosecha
                     if (pop[i] > 0)
                     {
                         pop[i] -= dt;
-                        float u = 1 - Mathf.Max(0, pop[i]) / PopDura;
-                        t.localScale = esc0[i] * (Escala(tipo) * (1 + 0.28f * Mathf.Sin(u * Mathf.PI)));
+                        t.localScale = esc0[i] * HongosForma.Salto(1 - Mathf.Max(0, pop[i]) / PopDura, tipo);
                         gVisto[i] = g;
                         continue;
                     }
                     if (g == gVisto[i]) continue;
                     gVisto[i] = g;
-                    // de un botón a su tamaño: crece rápido al principio y se asienta
-                    float k01 = 0.08f + 0.92f * Mathf.Sin(Mathf.Clamp01(g) * Mathf.PI * 0.5f);
-                    t.localScale = esc0[i] * (Escala(tipo) * (g >= 1f ? 1f : k01 * 0.92f));
+                    t.localScale = esc0[i] * HongosForma.Tamano(g, tipo);
                 }
             }
         }
-
-        static float Escala(int tipo) => tipo == Hongos.Gigante ? GiganteEscala : tipo == Hongos.Dorado ? DoradoEscala : 1f;
 
         // La canasta en la mano: aparece en la galería, se hamaca al caminar y da un golpecito con cada hongo que entra.
         public void Canasta(bool ver, float llena, float paso, float dt)
@@ -150,7 +145,7 @@ namespace Cosecha
             canasta.localPosition = p;
             canasta.localRotation = canastaRot0 * Quaternion.Euler(Mathf.Sin(t * 2.6f) * 2.2f * paso + canastaGolpe * 5f, 0, Mathf.Sin(t * 5.2f) * 2.5f * paso);
             if (colmo == null) return;
-            int n = llena <= 0 ? 0 : Mathf.Clamp(Mathf.CeilToInt(llena * colmo.Length), 1, colmo.Length);
+            int n = HongosForma.Colmo(llena, colmo.Length);
             if (n == colmoVisto) return;
             colmoVisto = n;
             for (int i = 0; i < colmo.Length; i++) if (colmo[i] && colmo[i].gameObject.activeSelf != i < n) colmo[i].gameObject.SetActive(i < n);

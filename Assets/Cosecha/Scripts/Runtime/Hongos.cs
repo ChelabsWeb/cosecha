@@ -128,6 +128,16 @@ namespace Cosecha
             return n;
         }
 
+        // De los n bultos de la jaula, cuántos son hongos (la cuenta nunca pasa de lo que hay).
+        public static int DeLaCarga(int n, int hongos) => Mathf.Clamp(hongos, 0, Mathf.Max(0, n));
+        // Lo que lleva la jaula, dicho en palabras: cogollos, hongos o las dos cosas.
+        public static string CargaTexto(int n, int hongos)
+        {
+            int h = DeLaCarga(n, hongos), c = Mathf.Max(0, n) - h;
+            string hs = h == 1 ? "1 hongo" : $"{h} hongos", cs = c == 1 ? "1 cogollo" : $"{c} cogollos";
+            return h == 0 ? cs : c == 0 ? hs : $"{cs} y {hs}";
+        }
+
         // Qué sale al rebrotar: casi siempre uno normal.
         public static int Sortear(double azar) => azar < DoradoProb ? Dorado : azar < DoradoProb + GiganteProb ? Gigante : Normal;
 
@@ -238,8 +248,8 @@ namespace Cosecha
         }
     }
 
-    // El cultivo en marcha: cuánto creció cada hongo (0 recién cortado, 1 maduro) y si le tocó ser raro. No se guarda:
-    // al cargar la partida está todo maduro, como las plantas de arriba.
+    // El cultivo en marcha: cuánto creció cada hongo (0 recién cortado, 1 maduro) y si le tocó ser raro. Desde la
+    // vuelta 2 se guarda (Guardar / Cargar): antes, al cargar la partida estaba todo maduro y recargar era plata gratis.
     // El hongo i es de la especie i / 48, del cantero (i % 48) / 12.
     public sealed class Cultivo
     {
@@ -315,5 +325,52 @@ namespace Cosecha
         public void Poner(int i, int tipo) { if (i >= 0 && i < raro.Length) raro[i] = (byte)tipo; }
 
         public void Reset() { for (int i = 0; i < g.Length; i++) { g[i] = 1f; raro[i] = Hongos.Normal; } }
+
+        // Un cantero recién armado arranca de cero y sin raros: lo ves crecer.
+        public void Plantar(int especie, int cantero)
+        {
+            if (especie < 0 || especie >= Hongos.Especies || cantero < 0 || cantero >= Hongos.CanterosMax) return;
+            for (int k = 0; k < Hongos.PorCantero; k++) { int i = Indice(especie, cantero, k); g[i] = 0; raro[i] = Hongos.Normal; }
+        }
+
+        // El dorado maduro más cercano a «pies» a menos de «radio» (-1 si no hay): el que chispea para que no se te pase.
+        public int DoradoCerca(GameState s, Vector2[] lugares, Vector2 pies, float radio)
+        {
+            int cual = -1; float mejor = radio * radio;
+            for (int i = 0; i < Hongos.Total && lugares != null && i < lugares.Length; i++)
+            {
+                if (raro[i] != Hongos.Dorado || !Maduro(i) || !Activo(s, i)) continue;
+                float d = (lugares[i] - pies).sqrMagnitude;
+                if (d < mejor) { mejor = d; cual = i; }
+            }
+            return cual;
+        }
+
+        // ───────── guardado (línea cueva, vuelta 2) ─────────
+        // Un byte por hongo en la partida: 255 es maduro, menos es lo que lleva crecido. El tipo va aparte.
+        public const byte MaduroGuardado = 255;
+        public void Guardar(GameState s)
+        {
+            if (s.hongoG == null || s.hongoG.Length != Hongos.Total) s.hongoG = new byte[Hongos.Total];
+            if (s.hongoRaro == null || s.hongoRaro.Length != Hongos.Total) s.hongoRaro = new byte[Hongos.Total];
+            for (int i = 0; i < Hongos.Total; i++)
+            {
+                s.hongoG[i] = g[i] >= 1f ? MaduroGuardado : (byte)Mathf.Clamp(Mathf.FloorToInt(g[i] * MaduroGuardado), 0, MaduroGuardado - 1);
+                s.hongoRaro[i] = raro[i];
+            }
+        }
+
+        // Lee el cultivo de la partida. Falso si no lo trae (una de antes, o una nueva): queda todo maduro, como era.
+        public bool Cargar(GameState s)
+        {
+            if (s == null || s.hongoG == null || s.hongoG.Length != Hongos.Total) { Reset(); return false; }
+            bool tipos = s.hongoRaro != null && s.hongoRaro.Length == Hongos.Total;
+            for (int i = 0; i < Hongos.Total; i++)
+            {
+                g[i] = s.hongoG[i] >= MaduroGuardado ? 1f : s.hongoG[i] / (float)MaduroGuardado;
+                raro[i] = tipos && s.hongoRaro[i] <= Hongos.Dorado ? s.hongoRaro[i] : (byte)Hongos.Normal;
+            }
+            return true;
+        }
     }
 }

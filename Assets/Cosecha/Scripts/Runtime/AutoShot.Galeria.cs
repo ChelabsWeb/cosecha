@@ -20,7 +20,7 @@ namespace Cosecha
         {
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
-                if (args[i] == "-autoshot-galeria" || args[i] == "-autoshot-razascueva" || args[i] == "-autoshot-vagoneta")
+                if (args[i] == "-autoshot-galeria" || args[i] == "-autoshot-razascueva" || args[i] == "-autoshot-vagoneta" || args[i] == "-autoshot-recorrido")
                 {
                     GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                     var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -35,6 +35,7 @@ namespace Cosecha
             System.IO.Directory.CreateDirectory(dir);
             if (modoCueva == "razascueva") yield return RecorrerRazasCueva(g);
             else if (modoCueva == "vagoneta") yield return RecorrerVagoneta(g);
+            else if (modoCueva == "recorrido") yield return RecorrerRecorrido(g);   // AutoShot.Recorrido.cs
             else yield return RecorrerGaleria(g);
             yield return new WaitForSeconds(0.5f);
             Application.Quit();
@@ -89,6 +90,8 @@ namespace Cosecha
             foreach (var p in g.field.cueva) if (Macetas.Grupo(p.maceta) == gr) { m += p.root.position; n++; }
             return n > 0 ? m / n : g.cueva.Centro;
         }
+        // Desde el centro del salón hacia el grupo: parado de ese lado lo ves de frente, sin macetas en el medio.
+        static Vector3 AfueraC(Game g, int gr) { var c = GrupoC(g, gr); var s = SalonC(g); return new Vector3(c.x - s.x, 0, c.z - s.z).normalized; }
         static Vector3 SalonC(Game g) { var m = Vector3.zero; for (int gr = 0; gr < Macetas.Grupos; gr++) m += GrupoC(g, gr); return m / Macetas.Grupos; }
 
         // Cuadros por segundo, promediando un rato: para vigilar que la galería grande no pese.
@@ -376,7 +379,28 @@ namespace Cosecha
                     yield return null;
                 }
                 g.forzarAspirar = false; g.forzarVagoneta = 0;
-                Debug.Log($"[Cosecha] AutoShot vagoneta: una vuelta de {recorrido:0.0} m en {Time.time - t0:0.0} s (tope {vmax:0.0} m/s); aspiró {S.bag - antes} cogollos desde arriba; tanque {S.bag}");
+                Debug.Log($"[Cosecha] AutoShot vagoneta: una vuelta de {recorrido:0.0} m en {Time.time - t0:0.0} s (tope {vmax:0.0} m/s); aspiró {S.bag - antes} cogollos desde arriba; tanque {S.bag} de {Economy.Capacity(S)}");
+                // vuelta 2: el tanque casi lleno y otra pasada aspirando desde arriba. No tiene que pasarse del tope
+                // (antes quedaba en 370 de 360: lo cortado que venía volando no contaba, ni lo que suma la lámpara).
+                {
+                    int tope = Economy.Capacity(S), falta = tope - S.bag - 25;
+                    if (falta > 0) g.TankAdd(Macetas.MejorRaza(S), falta);
+                    foreach (var p in g.field.cuevaActivas) p.g = 0.999f;
+                    yield return new WaitForSeconds(0.3f);
+                    int desde = S.bag, pico = S.bag; float tL = Time.time;
+                    g.forzarVagoneta = 1; g.forzarAspirar = true;
+                    while (Time.time - tL < 9f)
+                    {
+                        var mira = vg.transform.position + vg.transform.forward * 3.5f; mira += (salon - mira).normalized * 3.2f; mira.y = vg.transform.position.y + 0.9f;
+                        MirarDesdeLaBatea(g, mira);
+                        pico = Mathf.Max(pico, S.bag);
+                        yield return null;
+                    }
+                    g.forzarAspirar = false; g.forzarVagoneta = 0;
+                    yield return new WaitForSeconds(2.5f);   // lo que venía volando termina de entrar
+                    pico = Mathf.Max(pico, S.bag);
+                    Debug.Log($"[Cosecha] AutoShot vagoneta: tanque casi lleno ({desde} de {tope}) y otra pasada aspirando: quedó en {S.bag} de {tope}, el pico fue {pico}; {(pico <= tope ? "no se pasó" : "SE PASÓ DEL TOPE")}");
+                }
                 yield return Medir("andando en la vagoneta", 1.5f);
 
                 // 4. frena sola al soltar y te bajás del lado del salón
