@@ -119,7 +119,7 @@ namespace Cosecha.Tests
             { "space", Accion.Saltar }, { "v", Accion.Camara },
             { "f", Accion.Cosechar }, { "q", Accion.Tirar }, { "e", Accion.Usar }, { "r", Accion.Otra }, { "h", Accion.Parada },
             { "digit1", Accion.Mano }, { "digit2", Accion.Manguera }, { "digit3", Accion.Gomera }, { "g", Accion.Fumar },
-            { "tab", Accion.Cuadrilla }, { "t", Accion.Saltear }, { "m", Accion.Sonido }, { "n", Accion.Tema },
+            { "tab", Accion.Cuadrilla }, { "c", Accion.Llamar }, { "t", Accion.Saltear }, { "m", Accion.Sonido }, { "n", Accion.Tema },
             { "escape", Accion.Pausa }, { "f1", Accion.Admin },
         };
         static readonly HashSet<string> DeMenu = new HashSet<string> { "enter", "numpadEnter", "shift", "digit4", "digit5", "digit6", "delete", "backspace" };

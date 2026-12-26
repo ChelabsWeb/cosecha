@@ -72,6 +72,24 @@ namespace Cosecha.Tests
         }
 
         [Test]
+        public void La_perilla_de_musica_de_opciones_baja_el_fondo()
+        {
+            Assert.AreEqual(MusicaLogic.Volumen, MusicaLogic.Objetivo(false, false, 1f), 1e-6f);
+            Assert.AreEqual(MusicaLogic.Volumen * 0.25f, MusicaLogic.Objetivo(false, false, 0.25f), 1e-6f);
+            Assert.AreEqual(0f, MusicaLogic.Objetivo(false, false, 0f));
+            Assert.AreEqual(MusicaLogic.Volumen, MusicaLogic.Objetivo(false, false, 3f), 1e-6f, "la perilla no pasa de 1");
+            Assert.AreEqual(0f, MusicaLogic.Objetivo(true, false, 1f), "callada con M manda sobre la perilla");
+            Assert.AreEqual(0f, MusicaLogic.Objetivo(false, true, 1f), "apagada manda sobre la perilla");
+        }
+
+        [Test]
+        public void La_perilla_guardada_en_opciones_llega_redondeada_a_su_paso()
+        {
+            var o = new Opciones { volMusica = 0.25f };
+            Assert.AreEqual(MusicaLogic.Volumen * Ajustes.Vol(0.25f), MusicaLogic.Objetivo(false, false, Ajustes.Vol(o.volMusica)), 1e-6f);
+        }
+
+        [Test]
         public void Un_tema_largo_da_paso_cuando_le_queda_el_cruce()
         {
             float largo = 206f;

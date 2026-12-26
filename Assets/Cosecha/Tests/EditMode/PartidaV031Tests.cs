@@ -36,7 +36,9 @@ namespace Cosecha.Tests
             Assert.AreEqual(5, s.Lv("zap")); Assert.AreEqual(3, s.Lv("moch")); Assert.AreEqual(4, s.Lv("emp"));
             Assert.AreEqual(3, s.mayor);
             // la deuda, el encargo en curso y la cuadrilla, tal cual
-            Assert.AreEqual(2, s.cuotas); Assert.AreEqual(150f, s.multa); Assert.AreEqual(310.5f, s.cuotaT); Assert.AreEqual(1, s.recargos);
+            Assert.AreEqual(2, s.cuotas); Assert.AreEqual(150f, s.multa);
+            // el plazo de la cuota en curso y sus recargos arrancan de cero: el monto cambió con la economía nueva (GameState.FromJson, línea chacra)
+            Assert.AreEqual(0f, s.cuotaT); Assert.AreEqual(0, s.recargos);
             Assert.AreEqual(2, s.encRaza); Assert.AreEqual(60, s.encPide); Assert.AreEqual(22, s.encLleva); Assert.AreEqual(48.5f, s.encResta);
             CollectionAssert.AreEqual(new[] { 3, 2, 1, 0, 0, 0, 0 }, s.ritmo);
             CollectionAssert.AreEqual(new[] { 6, 1, 0, 8, 0, 0, 0 }, s.zonaDe);

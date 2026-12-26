@@ -49,6 +49,13 @@ namespace Cosecha
                             : "Todavía no tenés sueño. Dale un minuto más.";
         }
 
+        /// <summary>Lo que dice la cama al acercarse: la tecla para dormir, o por qué todavía no se puede (sin tecla).</summary>
+        public static string PromptCama(GameState s, out bool conTecla)
+        {
+            conTecla = !Desvelado(s);
+            return conTecla ? "Dormir hasta mañana" : FraseDesvelo(s);
+        }
+
         // Negro de 0 a 1 según cuánto va del sueño.
         public static float Negro(float t)
         {

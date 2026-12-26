@@ -11,7 +11,7 @@ namespace Cosecha
     public enum Accion
     {
         Caminar, Mirar, Saltar, Cosechar, Tirar, Usar, Otra, Parada,
-        Mano, Manguera, Gomera, Cuadrilla, Camara, Fumar, Saltear, Sonido, Tema, Pausa, Admin,
+        Mano, Manguera, Gomera, Cuadrilla, Llamar, Camara, Fumar, Saltear, Sonido, Tema, Pausa, Admin,
     }
 
     public enum GrupoTecla { Moverse, Manos, Juego }
@@ -48,6 +48,7 @@ namespace Cosecha
             new Fila(Accion.Gomera,    GrupoTecla.Manos,   "Gomera", "rueda", "3"),
             new Fila(Accion.Fumar,     GrupoTecla.Manos,   "Armarte uno", null, "G"),
             new Fila(Accion.Cuadrilla, GrupoTecla.Juego,   "Cuadrilla", null, "Tab"),
+            new Fila(Accion.Llamar,    GrupoTecla.Juego,   "Llamar a la cuadrilla", null, "C"),   // línea chacra: vienen todos a tu corral (Game.Chacra.cs)
             new Fila(Accion.Saltear,   GrupoTecla.Juego,   "Saltear los pasos", null, "T"),
             new Fila(Accion.Sonido,    GrupoTecla.Juego,   "Sonido", null, "M"),
             new Fila(Accion.Tema,      GrupoTecla.Juego,   "Otro tema", null, "N"),

@@ -239,6 +239,20 @@ namespace Cosecha.Tests
         // ───────── la cama ─────────
 
         [Test]
+        public void La_cama_ofrece_dormir_o_dice_por_que_todavia_no()
+        {
+            var s = Arriba();
+            Assert.AreEqual("Dormir hasta mañana", Rancho.PromptCama(s, out bool conTecla));
+            Assert.IsTrue(conTecla);
+            Rancho.Dormir(s, 0.3f);
+            Assert.AreEqual(Rancho.FraseDesvelo(s), Rancho.PromptCama(s, out conTecla));
+            Assert.IsFalse(conTecla, "desvelado no se ofrece la tecla");
+            Rancho.Tick(s, Rancho.Desvelo + 1);
+            Assert.AreEqual("Dormir hasta mañana", Rancho.PromptCama(s, out conTecla));
+            Assert.IsTrue(conTecla);
+        }
+
+        [Test]
         public void Despues_de_dormir_no_hay_sueno_hasta_que_pasa_el_desvelo()
         {
             var s = Arriba();

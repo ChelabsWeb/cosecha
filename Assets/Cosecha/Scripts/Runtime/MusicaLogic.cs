@@ -28,8 +28,8 @@ namespace Cosecha
             return Mathf.MoveTowards(actual, objetivo, pleno * dt / segundos);
         }
 
-        /// <summary>A qué volumen tiene que llegar: nada si se calló todo con M o si la radio está apagada.</summary>
-        public static float Objetivo(bool callada, bool apagada) => callada || apagada ? 0f : Volumen;
+        /// <summary>A qué volumen tiene que llegar: nada si se calló todo con M o si la radio está apagada; si no, el de fondo por la perilla de «Música» de Opciones (0 a 1).</summary>
+        public static float Objetivo(bool callada, bool apagada, float perilla = 1f) => callada || apagada ? 0f : Volumen * Mathf.Clamp01(perilla);
 
         /// <summary>¿Le toca entrar al tema que sigue? Cuando al que suena le queda menos que el cruce y ya cumplió su rato al aire.</summary>
         public static bool TocaCambiar(float tiempo, float largo, float alAire, int total)

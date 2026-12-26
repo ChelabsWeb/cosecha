@@ -99,7 +99,7 @@ namespace Cosecha
             if (actual < 0) return;
             float dt = Time.unscaledDeltaTime;
             if (Prendida && pausada) { suena.UnPause(); pausada = false; }
-            float objetivo = MusicaLogic.Objetivo(muted, !Prendida);
+            float objetivo = MusicaLogic.Objetivo(muted, !Prendida, Ajustes.Vol(Opciones.Actual.volMusica));   // la perilla de «Música» de Opciones
             suena.volume = MusicaLogic.Fundido(suena.volume, objetivo, dt, objetivo > 0f ? MusicaLogic.Entrada : MusicaLogic.Silencio);
             if (!Prendida && !pausada && suena.volume <= 0f) { suena.Pause(); pausada = true; }
             if (sale.isPlaying)

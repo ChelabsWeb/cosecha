@@ -1055,7 +1055,7 @@ namespace Cosecha
                 if (PromptLineaCueva()) { }   // línea cueva: la vagoneta y las geodas (HudAdminCueva.cs)
                 else if (g.NearMontacargas) SetPrompt(Teclas.Usar, g.Carga.N > 0 ? $"Subir al campo · R manda la carga ({g.Carga.N}/{Macetas.Cap(S)})" : "Subir al campo");
                 else if (g.NearTablero) SetPrompt(Teclas.Usar, "Tablero");
-                else if (g.NearCama) SetPrompt(Teclas.Usar, "Dormir hasta mañana");
+                else if (g.NearCama) { string cama = Rancho.PromptCama(S, out bool conTecla); SetPrompt(conTecla ? Teclas.Usar : "", cama); }
                 else if (g.NearPizarron) SetPrompt("", Rancho.Hay(S) ? $"Pedido: {Rancho.Frase(S)} · {Rancho.Cuenta(S)} · {Rancho.Queda(S)}" : Rancho.Abierto(S) ? "Pedidos · mañana hay más" : "Pedidos · prendé un grupo de macetas");
                 else if (S.bag > 0 && g.JaulaToma && Vector3.Distance(g.player.transform.position, g.JaulaBoca) < 5f) SetPrompt(Teclas.Tirar, "Tirá a la jaula");
                 else if (g.Carga.Enviada) SetPrompt("", "La jaula está arriba, vendiendo");

@@ -992,3 +992,75 @@ Pedido del usuario (25/12, 23 h): «Para la música estaría bueno tener como un
 - La música sigue sonando en toda la chacra: la radio es el control y el adorno, no una fuente con distancia.
 - Lógica pura en `Radio.cs` (10 tests) y `MusicaLogic.cs` (8 tests nuevos); enganche en `Game.Radio.cs` y `HudRadio.cs`; modo de captura `-autoshot-radio`. **832 tests** en verde, `Build/Radio2`, capturas en `Capturas/radio2_radio`.
 - Flojo: el «gastado» del plástico casi no se nota de lejos; las notas se ven poligonales de muy cerca; el volumen de la música todavía no tiene control propio en Opciones (lo trae la pasada del HUD).
+
+### 8.44 Cueva, vuelta 2 (26/12, línea cueva; integrado en `main`, sin publicar, falta opinión)
+- **Tanda 0, seis bugs de abajo con su test:** el tanque se pasaba del tope desde la vagoneta, el crecimiento de los hongos y la carga de la jaula no se guardaban, la E te subía a la vagoneta desde la galería de hongos, al dormir crecían las plantas y no los hongos, y el punto para apuntar a una planta de la cueva caía 23 m arriba.
+- **Tanda 1, las dos galerías vestidas** con el kit de cueva (149 piezas fundidas en 99 mallas): rincón de cristales, desvío viejo con una vagoneta abandonada y la gotera grande arriba; cristales celestes, columnas y raíces del pozo abajo. Piso con manchas de tono y tierra pisada, 10 goteras con sonido y 25 murciélagos en cinco colonias que se largan cuando pasás por debajo o pasa la vagoneta (tarjeta «Murciélagos» en el admin). Los cuadros por segundo no bajaron: 89 contra 90 en macetas, 115 en hongos.
+- **Tanda 2, economía de abajo rehecha** con simulador propio (`sim/cueva.py`, explicada en `ECONOMIA_CUEVA.md`). Antes los hongos eran decorado (0 % del ingreso contando el tiempo del jugador). Ahora la ronda es de un minuto y medio entre macetas y hongos: razas de cueva de 3.000 a 9.200, hongos de $60.000 a $220.000 que tardan 84 a 104 s, abajo no cuenta el abono de arriba, las lámparas dan cogollos de más en vez de apurar, y después de dormir hay **5 minutos sin sueño**. El total de compras de abajo pasa de 466 M a 1.177 M; el jugador bueno termina el nivel 2 en 38:37 y el lento en 59:37, sin huecos de más de 3 minutos ahorrando. **Todo provisorio.**
+- Al integrar: la cama, recién levantado, ya no ofrece la E: dice «Recién te levantaste. En N minutos te vuelve el sueño.» (`Rancho.PromptCama`, con test).
+- Flojo: los murciélagos son planos y lilas (necesitan modelo); la variación del piso de los hongos casi no se ve; el charco de la gotera grande es un disco chato; sonidos sin escuchar; nadie caminó las galerías a mano; los tiempos del simulador son a ojo. Bugs vistos sin arreglar: los paquetes que vuelven al tanque entran enteros, `Hongos.Guardar` suma desde el admin, las macetas no guardan su crecimiento y la jaula puede tragarse un cogollo cortado cerca.
+
+### 8.45 Chacra, vuelta 2 (26/12, línea chacra; integrado en `main`, sin publicar, falta opinión)
+- **Tanda 0:** el corral barrido no se premiaba si la última planta la cortaba un empleado; la racha usaba el rebrote sin regar; las partidas viejas conservaban el reloj de la cuota contra los montos nuevos. Los tres con test.
+- **Gráficos:** shader `Cosecha/Suelo` (camellones con relieve, pasillos claros, tierra oscura al pie de cada planta), camino con huellas, lomo con pasto ralo y charcos después de regar, pasto en matas con manchas secas, lozanas y de trébol. De fondo, cada uno en su rumbo: molino con tanque australiano, tajamar con juncos y vacas, monte de eucaliptos, un cerro chato y tres anillos de sierras con bruma. El monte del borde quedó raleado en grupos (de 89 árboles a 61): 55,6 fps de promedio contra 54,1 antes, y el peor lugar sube de 49,6 a 52,1.
+- **Guadaña y ciclón con modelo propio** (`Herramientas.cs`): en la mano, en el rastafari de la tercera persona y una de cada una en exhibición en el mostrador hasta que las comprás. Modo de captura `-autoshot-herramientas`.
+- **Tierra curtida:** barrer el mismo corral lo curte. A los 4, 10, 20, 35 y 55 barridos sube un nivel, +4 % de valor por nivel con tope de +20 % (`GameState.barridos`, con migración).
+- **Llamar a la cuadrilla con C:** parado en un corral abierto vienen todos 45 segundos; después hay 90 de espera.
+- **Corral 2 a $100** (era $150): el hueco más largo del jugador lento en los primeros diez minutos baja de 206 a 137 segundos.
+- Para decidir (`ECONOMIA.md` de la línea): nombre y escala de la tierra curtida, si el llamado queda gratis con tecla y el precio del corral 2. Todo provisorio.
+- Flojo: la guadaña en reposo deja el puño fuera de cuadro y en tercera persona queda chica; el ciclón de exhibición está parado sobre su mango; charcos planos; el agua del tajamar casi no se ve desde la zona de juego; una vaca con una raya rara; el llamado se probó llamando al método, no con la tecla; su sonido es prestado. Un crash nativo de Unity en una corrida de rendimiento que no se repitió.
+- Pendiente para el HUD: contador de plantas listas por corral, nivel de la tierra en el cartel, indicador del llamado.
+
+### 8.46 Mascota, vuelta 2: Pistaccio en el mundo (26/12, línea móvil; integrado en `main`, sin publicar, falta opinión)
+- **Pistaccio vive en el cartel «Vendé acá»**, al lado de la tolva del club: respira, te sigue con la mirada y reacciona (habla, festeja la carga, se asusta con las cotorras, la bocina y el apuro de la cuota, se duerme si no pasás). Tarjeta en el admin y `-autoshot-pistaccio`.
+- **Tercera persona:** cámara en dos tramos (ya no se pega con una pared en la espalda), gomera y manguera en la mano, braceo con la aspiradora.
+- **Tanda 0:** cuatro bugs de bici, cuatri y tercera persona con su test. Las partidas de la v0.3.1 quedan cubiertas por cinco tests.
+- Flojo: los ojos de «contento» quedan lisos de cerca; sonidos sin escuchar; en tercera el cuerpo tapa la horqueta de la gomera; el tiro libre a la tolva de lejos en tercera no está bien probado.
+- Pendiente para el HUD: globo de frases sobre Pistaccio y su retrato (`Game.Pista`, `Pistaccio.Estado`). Las caras para la interfaz ya están dibujadas (`cosecha-assets/export/ui/Pistaccio_cara_*.png`).
+
+### 8.47 Pasada de HUD, tandas 1, 2 y 6 (25 y 26/12, línea hud; integrado en `main`, sin publicar, falta opinión)
+- **Tanda 1, cimientos de lectura:** letra en seis tamaños con piso de 20 px, tres recetas (ficha, carga, marca), tokens de estado, plata abreviada desde el millón (`Cifras.cs`) y una sola tabla de teclas (`Teclas.cs`).
+- **Tanda 2, la columna:** arriba a la izquierda, hasta cinco piezas: plata con los estados al lado, una carga (tanque o canasta) y hasta tres pendientes ordenados por apuro (cuota en cuatro estados, encargo, pedido, moho). La humedad aparece solo si hay un grupo en problemas y la cuadrilla va plegada.
+- **Tanda 6, opciones y pausa:** Opciones en cinco pestañas (volúmenes general, música y efectos; sensibilidad e invertir; mantener o alternar para cosechar; pantalla y calidad; campo de visión; tamaño de interfaz 100/115/130 %; siglas por raza; menos movimiento) y pausa con cuota, deuda y tiempo de partida. Modo de captura `-autoshot-hud`.
+- Al integrar: **la perilla «Música» ya baja la radio** (`MusicaLogic.Objetivo` la multiplica, con test).
+- Sin probar con mouse y teclado de verdad: deslizadores, Tab entre pestañas, sensibilidad, invertir y cosechar alternando; tampoco el modo de pantalla ni la calidad «Nítida».
+- Flojo: los avisos de arriba se enciman con la ficha de un empleado abierta y con el globo del Gordo; la plata abreviada redondea para abajo; el admin «Todo pendiente a la vez» vuelve a deber la última cuota.
+- Quedan las tandas 3 (tarjeta «Ahora» con Pistaccio, zona única de avisos, subtítulos), 4 (la cosecha que se siente) y 5 (mostrador y tablero: sacar las flechas de las descripciones, nombres largos, teclado). Reasignar teclas, después de la demo.
+
+## 9. Rumbo: un mapa más grande, primero en cajas (propuesta del 26/12; falta el sí del usuario)
+
+Pedido del usuario (26/12, charla de rumbo): «todo está chico y limitado», el cuatriciclo «queda chico y no es muy útil», falta visibilidad en la tienda y que sea «una tienda para cada cosa», más armable («ir armando las cañerías de a poco»), objetivos de levantar X cogollos al estilo de Quadrillion Carrots, ver dónde queda mejor la timba «si se hace un mundo más grande», flojos en animaciones (fumar, manejar) y una repasada de modelado y gráficos del primer nivel con buen balance entre pesado y lindo.
+
+### 9.1 Cómo es hoy, en números
+- La zona jugable es un círculo de **34 m de radio** (`GroundShape.PlayR`). Los seis corrales (10,9 m de lado) van de a pares sobre un camino de 38 m; del club al corral más lejano hay unos 45 m.
+- A pie (4 m/s con las primeras zapatillas) se cruza todo en unos 11 segundos. El cuatri va a 2,5 veces eso: llega en 4. Por eso no sirve.
+- Todo se compra en un solo mostrador, con cuatro pestañas (`Tienda.Pestana`: herramientas, razas, venta, timba).
+
+### 9.2 Qué propongo
+1. **Un solo mapa continuo, sin pantallas de carga**, alargado: un camino de unos **240 m** con el pueblo en una punta y la casa de juego en la otra. A pie son 60 segundos de punta a punta, en bici 35 y en cuatri 24: el vehículo pasa a ser la compra que cambia el día.
+2. **Parcelas que se compran a lo largo del camino.** Los mismos seis corrales y las mismas seis razas, pero cada uno en su parcela, separadas entre 30 y 40 m, con tranquera cerrada hasta comprarla. La economía no se toca en esta etapa: cambia solo la distancia, y la tolva del fondo, el caño y el dron pasan a valer lo que cuestan.
+3. **Un pueblito con locales**, cada uno con su cartel y su mostrador, que abre la pestaña de su rubro: club del Gordo (venta, deuda, encargos), ferretería (herramientas), vivero (razas, plantas, abono), taller (bici, cuatri), riego (manguera, aspersores, caño). La casa de juego (brujo y blackjack) va al fondo del camino. La entrada de la cueva queda donde está respecto del club.
+4. **Metas de cogollos** en escalones (1.000, 10.000, 100.000, 1 millón…), en un cartel grande de la plaza y en el HUD. Cuentan lo vendido (`GameState.sold`, ya existe) y **conviven con la deuda**: la deuda apura, las metas abren parcelas y locales.
+5. **El cuatri con acoplado**: lleva una carga grande hasta la tolva, para que manejar sea parte del circuito y no un paseo.
+6. **Piso de rendimiento:** gráfica integrada a 1080p en calidad «Liviana»; «Nítida» para máquinas mejores. Cada tanda se mide con `-autoshot-chacra-perf`.
+
+Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir tamaños antes de gastar en arte.
+
+### 9.3 Tandas del greybox
+- **G1 · el terreno y las parcelas.** La zona jugable deja de ser un círculo (hoy lo asumen 12 archivos: `GroundShape`, `Bloqueos`, `PlayerController`, `Paisaje` y sus constructores) y pasa a un contorno alargado; los corrales salen de una tabla de parcelas en vez de la fórmula de pares (`Corrales.cs`, que usan 24 archivos). Tests de `Corrales`, `Bloqueos` y `GroundShape` rehechos con el mapa nuevo.
+- **G2 · el pueblo.** Cinco cajas con cartel y mostrador; cada una abre su pestaña. El mostrador del Gordo se queda con venta y deuda.
+- **G3 · metas.** Lógica pura con tests (`Metas.cs`), cartel de la plaza, línea en la columna del HUD y lo que abre cada escalón.
+- **G4 · vehículos.** Acoplado del cuatri, velocidades y tanque revisados con el mapa largo, lugares para dejarlos en cada parcela.
+- **G5 · medir.** Bot de punta a punta a pie, en bici y en cuatri; simulador con las distancias nuevas (bueno y lento); fps en el peor lugar; un plano de arriba para mirar el tamaño.
+
+### 9.4 Lo que viene después del greybox (en este orden)
+1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
+2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.
+3. **Cañerías por tramos** que se colocan en grilla, y una animación de compra o uso en cada objeto.
+
+### 9.5 Para decidir
+- ¿240 m de camino está bien, o más chico o más grande?
+- ¿Los cinco locales, o algunos juntos (ferretería con riego, por ejemplo)?
+- ¿La casa de juego al fondo del camino, o en el pueblo?
+- ¿Las metas abren parcelas y locales, o solo dan premio?
+- ¿La integración de la vuelta 2 se publica como v0.5 antes de arrancar esto?
