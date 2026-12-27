@@ -6,7 +6,7 @@ namespace Cosecha.EditorTools
 {
     public sealed class CosechaImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;      // subirlo cuando cambia algo de acá: Unity reimporta los modelos
+        public override uint GetVersion() => 2;      // subirlo cuando cambia algo de acá: Unity reimporta los modelos
 
         void OnPreprocessModel()
         {
@@ -18,12 +18,12 @@ namespace Cosecha.EditorTools
             mi.importBlendShapes = false;
             mi.importNormals = ModelImporterNormals.Import;
             mi.importTangents = ModelImporterTangents.None;
-            bool rigged = assetPath.Contains("/ArmR") || assetPath.Contains("/ArmL") || assetPath.Contains("Quaternius/Characters") || ConClips;
+            bool rigged = assetPath.Contains("/ArmR") || assetPath.Contains("/ArmL") || assetPath.Contains("Quaternius/Characters") || ConClips || assetPath.EndsWith("/Gordo.fbx");
             mi.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
             mi.importAnimation = assetPath.Contains("Quaternius/Characters") || ConClips;
             if (ConClips) { mi.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel; mi.animationCompression = ModelImporterAnimationCompression.Optimal; mi.maxBonesPerVertex = 4; }
             mi.optimizeGameObjects = false;
-            mi.preserveHierarchy = ConClips || assetPath.Contains("/GorroBrujo") || assetPath.Contains("/BarbaBrujo");   // un solo objeto: sin esto se colapsa en la raíz y se pierde el pivote del cuello
+            mi.preserveHierarchy = ConClips || assetPath.EndsWith("/Gordo.fbx") || assetPath.Contains("/GorroBrujo") || assetPath.Contains("/BarbaBrujo");   // un solo objeto: sin esto se colapsa en la raíz y se pierde el pivote del cuello
             if (assetPath.Contains("/ArmR") || assetPath.Contains("/ArmL")) mi.isReadable = true;   // el guante se arma leyendo la malla de la mano (Guante.cs)
         }
 

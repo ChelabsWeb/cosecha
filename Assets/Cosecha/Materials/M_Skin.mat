@@ -45,12 +45,12 @@ Material:
     - _RampCenter: 0.48
     - _RampSoft: 0.18
     - _RimPower: 3.5
-    - _RimStrength: 0.4
+    - _RimStrength: 0.35
     - _Smoothness: 0.6
     - _Specular: 0
     - _SpherizeNormals: 0
     - _SrcBlend: 1
-    - _Translucency: 0.12
+    - _Translucency: 0.08
     - _VertexColorStrength: 1
     - _Wind: 0
     - _WindAmount: 0.15
@@ -58,12 +58,12 @@ Material:
     - _WindHeight: 1
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.8901961, b: 0.8156863, a: 1}
+    - _BaseColor: {r: 0.6745098, g: 0.4627451, b: 0.3137255, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GradBottom: {r: 1, g: 1, b: 1, a: 1}
     - _GradTop: {r: 1, g: 1, b: 1, a: 1}
     - _RimColor: {r: 1, g: 0.86, b: 0.62, a: 1}
-    - _ShadowTint: {r: 0.7882353, g: 0.5647059, b: 0.6039216, a: 1}
+    - _ShadowTint: {r: 0.37254903, g: 0.23137255, b: 0.18039216, a: 1}
     - _SphereCenter: {r: 0, g: 1, b: 0, a: 0}
     - _TransColor: {r: 0.75, g: 0.95, b: 0.34999996, a: 1}
   m_BuildTextureStacks: []

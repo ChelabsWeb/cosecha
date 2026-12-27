@@ -16,14 +16,17 @@ namespace Cosecha
         public float estira = 1;                        // el miembro, más largo que el modelo (Estirar)
         Quaternion cSup, cInf, cPunta;                  // cómo los dejó el clip este cuadro
 
-        // fin: un punto que da la dirección de la mano o del pie; lomo y lomoPunta: en el mundo, con el modelo derecho.
+        // fin: un punto que da la dirección de la mano o del pie; lomo y lomoPunta: en el mundo, con el modelo derecho (lomo cero:
+        // se saca de cómo viene doblado).
         public Miembro(Transform sup, Transform inf, Transform punta, Vector3 fin, float lado, bool rodilla, Vector3 lomo, Vector3 lomoPunta)
         {
             this.rodilla = rodilla; this.sup = sup; this.inf = inf; this.punta = punta; this.lado = lado;
             Vector3 a = sup.position, b = inf.position, c = punta.position;
             lSup = Vector3.Distance(a, b); lInf = Vector3.Distance(b, c);
-            oSup = Quaternion.Inverse(Quaternion.LookRotation(b - a, lomo)) * sup.rotation;
-            oInf = Quaternion.Inverse(Quaternion.LookRotation(c - b, lomo)) * inf.rotation;
+            // sin lomo, el de la articulación como viene doblada: así, llevado a su propio reposo, queda igual que en el modelo
+            Vector3 bis = Vector3.Cross((c - b).normalized, (b - a).normalized).normalized * (rodilla ? -1 : 1); bool suyo = lomo == Vector3.zero;
+            oSup = Quaternion.Inverse(Quaternion.LookRotation(b - a, suyo ? Lomo(b - a, bis) : lomo)) * sup.rotation;
+            oInf = Quaternion.Inverse(Quaternion.LookRotation(c - b, suyo ? Lomo(c - b, bis) : lomo)) * inf.rotation;
             oPunta = Quaternion.Inverse(Quaternion.LookRotation(fin - c, lomoPunta)) * punta.rotation;
         }
 

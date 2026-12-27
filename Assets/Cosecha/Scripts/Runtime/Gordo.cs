@@ -1,12 +1,12 @@
 // El Gordo, dueño del club: atiende detrás del despacho, te sigue con la mirada y cada tanto te apura.
-// Animación procedural (sin rig): respira, parpadea, mueve la boca al hablar, frunce las cejas y levanta el puño.
+// Acá está qué dice y cuándo; cómo se mueve, en Gordo.Cuerpo.cs.
 // Los comentarios salen por contexto (quieto, bolso lleno, venta, dorado, mostrador) o al azar cada 20-35 s.
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Cosecha
 {
-    public sealed class Gordo : MonoBehaviour
+    public sealed partial class Gordo : MonoBehaviour
     {
         public Transform cuerpo, cabeza, ojos, boca, cejaL, cejaR, brazoR, brazoL, frente;
         // Dónde atiende (Casa.cs): el del mostrador, el primo (brujo) en la mesa de los dados o el Gordo de crupier en el
@@ -241,33 +241,17 @@ namespace Cosecha
 
         // ---------- estado ----------
         Game g;
-        Quaternion headRest, armRRest, armLRest, cejaLRest, cejaRRest;
-        Vector3 bodyScale, headPos, armRPos, armLPos, mouthScale, eyesScale, cejaLPos, cejaRPos;
-        Vector3 fwd, up = Vector3.up, right;
-        float nextLine = 10f, gap, blinkT = 2.5f, blink, blipT, talk, fist, angry, playT;
+        float nextLine = 10f, gap, blipT, playT;
         string line; float lineT, lineDur; int shownChars;
         float idleT, sinceSale = 99, pendingSale = -1, pendingFull = -1;
         int lastSold, lastGold, lastSmoked, lastPapel, lastSaltos, lastEmp; bool wasFull, wasShop; ToolKind lastTool;
-        Vector3 headScale = Vector3.one;
         Vector3 lastPlayer;
 
         void Start()
         {
             g = Game.I;
-            // jerarquía: los rasgos siguen a la cabeza
-            foreach (var t in new[] { ojos, boca, cejaL, cejaR }) if (t && cabeza) t.SetParent(cabeza, true);
-            fwd = frente ? Vector3.ProjectOnPlane(frente.position - transform.position, up).normalized : transform.forward;
-            right = Vector3.Cross(up, fwd);
-            if (cuerpo) bodyScale = cuerpo.localScale;
-            if (cabeza) { headRest = cabeza.rotation; headPos = cabeza.position; }
-            if (brazoR) { armRRest = brazoR.rotation; armRPos = brazoR.position; }
-            if (brazoL) { armLRest = brazoL.rotation; armLPos = brazoL.position; }
-            if (boca) mouthScale = boca.localScale;
-            if (ojos) eyesScale = ojos.localScale;
-            if (cejaL) { cejaLRest = cejaL.localRotation; cejaLPos = cejaL.localPosition; }
-            if (cejaR) { cejaRRest = cejaR.localRotation; cejaRPos = cejaR.localPosition; }
+            ArmarCuerpo();
             if (g) { lastSold = g.S.sold; lastGold = g.S.gold; lastSmoked = g.S.smoked; lastPapel = g.S.papel; lastSaltos = g.S.saltos; lastEmp = g.S.Lv("emp"); lastTool = g.Tool; lastPlayer = g.player.transform.position; }
-            if (cabeza) headScale = cabeza.localScale;
         }
 
         void Update()
@@ -338,16 +322,16 @@ namespace Cosecha
             if (playT > nextLine && gap <= 0) Say(puesto == Puesto.Crupier ? "bj_quieto" : "brujo_quieto", 0);
         }
 
-        float sayDelay; string queued;
-        public void SayNow(string cat) { line = null; queued = Pick(cat); sayDelay = 0; }
+        float sayDelay; string queued, categoria;      // categoria: de qué grupo es la frase (elige el gesto)
+        public void SayNow(string cat) { line = null; queued = Pick(cat); categoria = cat; sayDelay = 0; }
         // Una frase armada afuera (el resultado de una tirada): pisa lo que esté diciendo.
-        public void Decir(string texto, float demora = 0) { line = null; queued = texto; sayDelay = demora; }
-        public void DecirDe(string cat, float demora = 0) => Decir(Pick(cat), demora);
+        public void Decir(string texto, float demora = 0) { line = null; queued = texto; categoria = null; sayDelay = demora; }
+        public void DecirDe(string cat, float demora = 0) { Decir(Pick(cat), demora); categoria = cat; }
         void Say(string cat, float delay, bool force = false)
         {
             if (line != null && !force) return;
             if (!force && gap > 0 && cat != "dorado" && cat != "lleno") return;
-            queued = Pick(cat); sayDelay = delay;
+            queued = Pick(cat); categoria = cat; sayDelay = delay;
         }
 
         void UpdateLine(float dt, bool playing)
@@ -357,7 +341,7 @@ namespace Cosecha
                 sayDelay -= dt;
                 if (sayDelay <= 0)
                 {
-                    line = queued; queued = null; lineT = 0; shownChars = 0;
+                    line = queued; queued = null; lineT = 0; shownChars = 0; gesticula = false;
                     lineDur = line.Length / 30f + 2.4f + line.Length * 0.025f;
                 }
             }
@@ -384,79 +368,5 @@ namespace Cosecha
         }
 
         bool Revealing => line != null && shownChars < line.Length;
-
-        // ---------- animación ----------
-        void Animate(float dt, float t)
-        {
-            float k = 1 - Mathf.Exp(-dt * 10f);
-            talk = Mathf.Lerp(talk, Revealing ? 1 : 0, k);
-            fist = Mathf.Lerp(fist, line != null && lineT < lineDur - 0.6f ? 1 : 0, 1 - Mathf.Exp(-dt * 6f));
-            angry = Mathf.Lerp(angry, line != null ? 1 : 0.35f, 1 - Mathf.Exp(-dt * 5f));
-
-            // respirar: el cuerpo se infla y la cabeza y los hombros acompañan
-            float breath = Mathf.Sin(t * 1.7f);
-            if (cuerpo) cuerpo.localScale = Vector3.Scale(bodyScale, new Vector3(1 + 0.008f * breath, 1 + 0.012f * breath, 1 + 0.012f * breath));
-            Vector3 lift = up * (0.012f * breath);
-
-            // mirar al jugador (con límite), y un cabeceo al hablar
-            if (cabeza)
-            {
-                Vector3 target = g ? g.player.cam.transform.position : transform.position + fwd * 3;
-                Vector3 d = (target - cabeza.position).normalized;
-                Vector3 flat = Vector3.ProjectOnPlane(d, up).normalized;
-                float yaw = Mathf.Clamp(Vector3.SignedAngle(fwd, flat, up), -55, 55);
-                float pitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(Vector3.Dot(d, up), -1, 1)) * Mathf.Rad2Deg, -20, 25);
-                pitch += talk * Mathf.Sin(t * 9f) * 3f;
-                Vector3 look = Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(-pitch, right) * fwd;
-                var want = Quaternion.FromToRotation(fwd, look) * headRest;
-                cabeza.rotation = Quaternion.Slerp(cabeza.rotation, want, 1 - Mathf.Exp(-dt * 4f));
-                cabeza.position = headPos + lift * 1.3f;
-                // Abuelo Sigma: el Gordo se ve cabezón (Pegue.Cabezon)
-                float cab = g && g.pegue ? g.pegue.Cabezon : 0;
-                cabeza.localScale = headScale * (1 + cab);
-            }
-
-            // parpadeo
-            blinkT -= dt;
-            if (blinkT <= 0) { blink = 0.16f; blinkT = 2.2f + (float)rnd.NextDouble() * 3.5f; }
-            blink = Mathf.Max(0, blink - dt);
-            if (ojos) { float s = blink > 0 ? Mathf.Lerp(1f, 0.12f, Mathf.Sin(blink / 0.16f * Mathf.PI)) : 1f; ojos.localScale = new Vector3(eyesScale.x, eyesScale.y * s, eyesScale.z); }
-
-            // boca: abre y cierra mientras va saliendo el texto
-            if (boca)
-            {
-                float open = talk * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 17f) * Mathf.Sin(t * 6.3f + 1)));
-                boca.localScale = new Vector3(mouthScale.x * (1 + 0.15f * open), mouthScale.y * (1 + 1.6f * open), mouthScale.z * (1 + 0.2f * open));
-            }
-
-            // cejas: fruncidas, más al hablar
-            Brow(cejaL, cejaLRest, cejaLPos);
-            Brow(cejaR, cejaRRest, cejaRPos);
-
-            // puño derecho arriba, sacudiéndolo; el izquierdo queda con el mate
-            if (brazoR)
-            {
-                float a = fist * (48f + 7f * Mathf.Sin(t * 13f) * talk);
-                Vector3 to = Vector3.RotateTowards(fwd, up, a * Mathf.Deg2Rad, 0);
-                brazoR.rotation = Quaternion.FromToRotation(fwd, to) * armRRest;
-                brazoR.position = armRPos + lift;
-            }
-            if (brazoL) brazoL.position = armLPos + lift * 0.6f;
-        }
-
-        void Brow(Transform b, Quaternion rest, Vector3 pos)
-        {
-            if (!b || !cabeza) return;
-            // lado del ceño: la punta de adentro baja
-            Vector3 side = Vector3.ProjectOnPlane(b.parent.TransformPoint(pos) - cabeza.position, cabeza.rotation * Quaternion.Inverse(headRest) * up);
-            float sgn = Mathf.Sign(Vector3.Dot(side, cabeza.rotation * Quaternion.Inverse(headRest) * right));
-            Vector3 headUp = cabeza.rotation * Quaternion.Inverse(headRest) * up;
-            Vector3 headRight = cabeza.rotation * Quaternion.Inverse(headRest) * right;
-            Vector3 outDir = headRight * sgn;
-            Vector3 to = Vector3.RotateTowards(outDir, headUp, angry * 14f * Mathf.Deg2Rad, 0);
-            Quaternion world = Quaternion.FromToRotation(outDir, to) * (b.parent.rotation * rest);
-            b.rotation = world;
-            b.localPosition = pos + b.parent.InverseTransformDirection(-headUp) * (0.008f * angry);
-        }
     }
 }

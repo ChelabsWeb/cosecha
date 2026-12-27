@@ -1123,7 +1123,15 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - **Sombras en 2 cascadas:** no se aplicó; se ahorraban 2,85 ms a cambio de sombras peores, y no hace falta.
 
 ### 9.4 Lo que viene después del greybox (en este orden)
-1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
+1. **Personajes con esqueleto y clips.** Jugador y Gordo, HECHO (27/12, falta opinión); **sigue el plantel** (los siete empleados todavía son piezas rígidas).
+   - **El jugador** (`rasta.py`, `Rasta.fbx`): una sola piel de 11.000 triángulos y 64 huesos, modelada en A, con dedos, párpados, boca de soplar y nueve rastas de dos huesos. Las piezas rígidas quedaron en `rasta_v1.py` y `backup/Rasta_v1.fbx`.
+   - **Clips:** quieto, caminar, trotar, correr, saltar, aire, caer y sentado, de la Universal Animation Library de Quaternius (CC0, `cosecha-assets/ual`), pasados a nuestro esqueleto por `_esqueleto.py`. El ritmo del paso sale de lo que avanza cada clip («PISADA» al exportar, `Paso.cs`), así el pie no patina.
+   - **Arriba del clip** (`CuerpoVista.cs`, `Miembro.cs`): IK de manos y pies, torso con inercia al acelerar, frenar y doblar, subirse y bajarse pasando la pierna, la izquierda sosteniendo la herramienta, rastas con resortes, parpadeo.
+   - **Fumar en tercera persona** (`CuerpoVista.Fumar.cs`): lo arma, lo prende, pita, larga anillos, tose y tira la colilla, con las mismas curvas de `Fumar.cs`. Fumar ya no fuerza la primera persona.
+   - **Manejar en primera persona:** se ven los brazos al manubrio y las piernas. El ojo de la bici va más atrás (0,5 m) para que el manubrio entre en cuadro. La mano de siempre tiene la piel y la remera del rasta (antes, piel clara y manga a cuadros: `backup/Sleeve_cuadros.png`).
+   - **El Gordo, su primo y el crupier** (`gordo.py`, `Gordo.cs`, `Gordo.Cuerpo.cs`, `GestosGordo.cs`): la misma forma aprobada, con codos, muñecas, bigote y una panza que rebota. Puño, golpe en la mesa, señalar o revolear la mano según la frase, y toma mate cuando está callado. La versión rígida, en `gordo_v2.py` y `backup/Gordo_v2_rigido.fbx`.
+   - 1380 tests. Capturas en tiras: `-autoshot-cuerpo` y `-autoshot-gordo`. Cuadros por segundo en primera persona: 44,7 (antes 44,8); en tercera no se midió.
+   - **Flojo:** el ruedo de la remera deja ver un poco de bermuda en la zancada más larga; el puño del Gordo no abre los dedos; el golpe en la mesa no tiene sonido; en una bajada los pies no siguen la pendiente; las capturas no reemplazan jugarlo un rato.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.
 3. **Cañerías por tramos** que se colocan en grilla, y una animación de compra o uso en cada objeto.
 

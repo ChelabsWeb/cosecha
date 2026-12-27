@@ -1,7 +1,8 @@
 // El cuerpo con esqueleto, de cerca. Con -autoshot-cuerpo C:/carpeta una cámara aparte lo sigue y arma tiras: cada archivo es
 // un movimiento (parado, caminando, corriendo, saltando, con la herramienta, fumando, subiéndose, manejando), con los cuadros
 // en orden de izquierda a derecha y de arriba a abajo. Así se juzga el movimiento y no una pose suelta. Al final, lo que se
-// ve en primera persona arriba de los vehículos.
+// ve en primera persona arriba de los vehículos. Con -autoshot-gordo, lo mismo con el Gordo en el mostrador: callado,
+// tomando mate y con cada gesto; y el primo y el crupier en la casa.
 using System.Collections;
 using UnityEngine;
 
@@ -9,16 +10,16 @@ namespace Cosecha
 {
     public sealed partial class AutoShot
     {
-        bool cuerpo;
+        bool cuerpo, elGordo;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void InstallCuerpo()
         {
             var args = System.Environment.GetCommandLineArgs();
-            for (int i = 0; i < args.Length; i++) if (args[i] == "-autoshot-cuerpo")
+            for (int i = 0; i < args.Length; i++) if (args[i] == "-autoshot-cuerpo" || args[i] == "-autoshot-gordo")
             {
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
-                var a = new GameObject("AutoShot").AddComponent<AutoShot>(); a.cuerpo = true;
+                var a = new GameObject("AutoShot").AddComponent<AutoShot>(); a.cuerpo = args[i] == "-autoshot-cuerpo"; a.elGordo = !a.cuerpo;
                 a.dir = i + 1 < args.Length ? args[i + 1] : Application.persistentDataPath;
             }
         }
@@ -28,7 +29,7 @@ namespace Cosecha
 
         // Una tira de n cuadros, uno cada «cada» segundos. desde: respecto del cuerpo (x a su derecha, z adelante); mira: la altura
         // del punto que mira. fija = la cámara no gira con el cuerpo.
-        IEnumerator Tira(string nombre, Game g, int n, float cada, Vector3 desde, float mira = 1.05f, float fov = 34f, int columnas = 6, bool fija = false)
+        IEnumerator Tira(string nombre, Game g, int n, float cada, Vector3 desde, float mira = 1.05f, float fov = 34f, int columnas = 6, bool fija = false, Transform quien = null)
         {
             if (!camTira)
             {
@@ -38,14 +39,14 @@ namespace Cosecha
             camTira.fieldOfView = fov;
             int filas = (n + columnas - 1) / columnas;
             var tira = new Texture2D(Lado * columnas, Lado * filas, TextureFormat.RGB24, false);
-            float t0 = Time.time; Quaternion giro = Quaternion.Euler(0, g.cuerpo.transform.eulerAngles.y, 0);
+            if (!quien) quien = g.cuerpo.transform;
+            float t0 = Time.time; Quaternion giro = Quaternion.Euler(0, quien.eulerAngles.y, 0);
             for (int i = 0; i < n; i++)
             {
                 while (Time.time - t0 < i * cada) yield return null;
                 yield return new WaitForEndOfFrame();
-                Transform c = g.cuerpo.transform;
-                if (!fija) giro = Quaternion.Euler(0, c.eulerAngles.y, 0);
-                Vector3 centro = c.position + Vector3.up * mira;
+                if (!fija) giro = Quaternion.Euler(0, quien.eulerAngles.y, 0);
+                Vector3 centro = quien.position + Vector3.up * mira;
                 camTira.transform.position = centro + giro * desde; camTira.transform.LookAt(centro);
                 camTira.Render();
                 var antes = RenderTexture.active; RenderTexture.active = rtTira;
@@ -128,6 +129,40 @@ namespace Cosecha
                 pl.forzarPaso = Vector2.zero; g.SetTercera(true); yield return new WaitForSeconds(1.4f);
                 g.Bajarse(); yield return Tira(n + "9_baja", g, 12, 0.05f, new Vector3(-2.6f, 0.7f, 2.6f), 1f, 40f, 6, true);
                 yield return espera;
+            }
+            Application.Quit();
+        }
+
+        IEnumerator RecorrerGordo(Game g, Gordo gordo)
+        {
+            var pl = g.player;
+            g.SetPaused(false);
+            Transform Ejes(Gordo x)
+            {
+                var t = new GameObject("EjesDe" + x.name).transform; Vector3 f = x.frente.position - x.transform.position; f.y = 0;
+                t.SetPositionAndRotation(x.transform.position, Quaternion.LookRotation(f)); return t;
+            }
+            var e = Ejes(gordo); Vector3 frente = new Vector3(0.5f, 0.15f, 2.1f), costado = new Vector3(1.7f, 0.25f, 1.3f);
+            Vector3 p = g.shopSpot.position; pl.Teleport(p, g.shopSpot.eulerAngles.y * Mathf.Deg2Rad, 0.02f);
+            yield return new WaitForSeconds(0.8f); yield return Shot("go_00_mostrador");
+            yield return Tira("go_01_callado", g, 6, 0.5f, frente, 1.5f, 40f, 6, true, e);
+            gordo.Callar(); gordo.MateYa(); yield return Tira("go_02_mate", g, 12, 0.27f, frente, 1.5f, 40f, 6, true, e);
+            gordo.Callar(); gordo.MateYa(); yield return new WaitForSeconds(GestosGordo.Lleva + 0.4f); yield return Tira("go_02b_mate_costado", g, 3, 0.2f, costado, 1.55f, 36f, 3, true, e);
+            yield return new WaitForSeconds(2.2f);
+            foreach (GestoGordo x in System.Enum.GetValues(typeof(GestoGordo)))
+            {
+                gordo.Decir("¡Trabajá más rápido, nene! Dale, que la deuda no se paga sola."); yield return null; yield return null;
+                gordo.GestoYa(x);
+                yield return Tira("go_1" + (int)x + "_" + x, g, 12, 0.11f, frente, 1.5f, 40f, 6, true, e);
+                gordo.Callar(); yield return new WaitForSeconds(0.6f);
+            }
+            gordo.SayNow("lento"); yield return new WaitForSeconds(1f); yield return Shot("go_20_mostrador_habla");
+            g.AdminCasa(); yield return new WaitForSeconds(0.3f); g.EntrarCasa(); yield return new WaitForSeconds(Casa.Fundido * 2f + 1.6f);
+            foreach (var x in new[] { g.casa.brujo, g.casa.gordo })
+            {
+                var ee = Ejes(x); x.Decir("Elegí cómo tirás y cuánto ponés. El empate es mío, como siempre."); yield return null; yield return null; x.GestoYa(GestoGordo.Revolea);
+                yield return Tira("go_3_" + x.name, g, 6, 0.2f, frente, 1.55f, 42f, 6, true, ee);
+                x.Callar(); x.MateYa(); yield return new WaitForSeconds(0.6f); yield return Tira("go_3b_mate_" + x.name, g, 3, 0.3f, frente, 1.55f, 42f, 3, true, ee);
             }
             Application.Quit();
         }

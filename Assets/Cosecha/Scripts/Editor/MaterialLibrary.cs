@@ -143,8 +143,8 @@ namespace Cosecha.EditorTools
             ["M_Tape"] = new Spec { color = "#ffffff", spec = 0.5f, smooth = 0.5f, rim = 0.3f, noise = 0 },
             ["M_LighterBody"] = new Spec { color = "#ffffff", spec = 0.6f, smooth = 0.7f, rim = 0.5f, noise = 0 },
             // --- manos
-            ["M_Skin"] = new Spec { color = "#ffe3d0", rim = 0.4f, trans = 0.12f, noise = 0, shadow = "#c9909a", rampS = 0.18f },
-            ["M_Nail"] = new Spec { color = "#ffffff", spec = 0.4f, smooth = 0.6f, rim = 0.4f, noise = 0 },
+            ["M_Skin"] = new Spec { color = "#ac7650", rim = 0.35f, trans = 0.08f, noise = 0, shadow = "#5f3b2e", rampS = 0.18f },   // la mano de primera persona: la misma piel que el cuerpo (M_RastaPiel, un punto más clara porque el color por vértice la baja)
+            ["M_Nail"] = new Spec { color = "#dcb598", spec = 0.4f, smooth = 0.6f, rim = 0.4f, noise = 0 },
             ["M_Sleeve"] = new Spec { color = "#ffffff", tex = MyTex + "Sleeve.png", rim = 0.3f, noise = 0 },
             // --- el Gordo (color desde el FBX)
             ["M_GordoSkin"] = new Spec { color = "#ffffff", rim = 0.35f, trans = 0.06f, noise = 0, shadow = "#c48a8e", rampS = 0.2f },
