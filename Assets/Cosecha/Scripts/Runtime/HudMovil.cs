@@ -25,7 +25,8 @@ namespace Cosecha
             else if (g.NearPuertaCasa && Casa.Abierta(g.S)) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "a la casa"));
             else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "al mostrador"));
             else if (g.NearLocal != Local.Ninguno) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, Pueblo.Nombre(g.NearLocal).ToLowerInvariant()));
-            else if (g.S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirale: va por el caño" : "Tirale a Pistaccio");
+            else if (g.PuedeVolcar) SetPrompt(Teclas.Tirar, Acoplado.Volcar);
+            else if (g.S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.TiraleTexto);
             else if (g.player.marcha.rapidez < QuietoParaBajar) SetPrompt(Teclas.Usar, Vehiculos.Bajarte(v));
             else SetPrompt("", "");
             return true;
@@ -50,6 +51,8 @@ namespace Cosecha
             filaVehiculos = AdminFila("Vehículos", "Te deja la bici o el cuatri adelante, los tengas o no. Con E te subís.", null,
                       ("Bici acá", () => g.AdminVehiculo(Vehiculo.Bici)), ("Cuatri acá", () => g.AdminVehiculo(Vehiculo.Cuatri)));
             filaVehiculos.AddToClassList("item--grupo");
+            AdminFila("Acoplado", "Te deja el cuatri con el acoplado cargado a tres cuartos. Volcalo al lado de un pistaccio.", null,
+                      ("Cargado acá", () => g.AdminAcoplado())).AddToClassList("item--grupo");
         }
     }
 }

@@ -276,3 +276,19 @@ Cada meta paga el **10 % de todo lo que ganaste hasta ahí** (`Metas.Parte`; en 
 
 - **Duración con las metas** (seeds 1 a 5): bueno 22,9 a 23,1 min · lento 39,3 a 40,4. Sin metas daba 24,3 a 24,4 y 41,5 a 42,7: la chacra se acorta 1,3 y 2,2 minutos. Para volver a lo de antes, bajar el premio al 5 % recupera la mitad, o subir los corrales 3 a 6.
 - **Lo que se probó y no va:** pagar una parte de los cogollos del tramo al precio de la mejor raza. Con el 25 %, la meta de 50.000 pagaba $3,6 M, casi la última cuota entera.
+
+## 26/12/26 · El acoplado y el precio del cuatri (todo provisorio)
+- **Corrección del simulador:** a los empleados les contaba el caño de vacío, que es solo tuyo (y del dron). Sin eso el jugador bueno tarda 23,2 a 23,3 min (daba 22,9 a 23,1) y el lento 39,3 a 40,3 (39,2 a 40,4).
+- **Cuatriciclo: de $100.000 a $20.000.** Con el precio viejo llegaba después que el caño y casi no cambiaba nada.
+- **Acoplado: $50.000**, 5.000 cogollos, y lo que se vuelca paga ×1,2 (`Acoplado.Costo`, `Cap`, `Premio`; en el simulador, `aco_cap`, `aco_premio` y el precio en `UNICAS`).
+
+| | Bueno | Lento |
+|---|---|---|
+| Cuatriciclo | 14:49 a 15:03 | 27:31 a 28:52 |
+| Acoplado | 16:29 a 16:44 | 32:09 a 33:07 |
+| Caño de vacío | 17:31 a 17:38 | 31:39 a 32:36 |
+| Fin de la chacra | 23,2 a 23,3 min | 39,6 a 40,6 min |
+
+- **Cuánto rinde tenerlo:** en el minuto 16 del bueno, unos 28 % más por segundo; con el caño ya comprado, entre 2 y 16 %. En el lento, entre 26 y 43 % antes del caño y entre 4 y 15 % después.
+- **Supuestos sin medir con gente:** 8 segundos entre estacionar y volcar, y que el acoplado está siempre en el corral que más rinde.
+- **Lo que se probó y no va:** sin el premio del 20 %, después del caño no servía para nada (×1,00).

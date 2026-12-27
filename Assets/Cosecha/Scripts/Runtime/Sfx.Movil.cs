@@ -81,6 +81,12 @@ namespace Cosecha
             else
                 for (int i = 0; i < 2; i++) { Play(Tone(392, 0.17f, Wave.Square, 0.09f, 392), i * 0.21f); Play(Tone(494, 0.17f, Wave.Square, 0.07f, 494), i * 0.21f); }
         }
+        // La caja del acoplado: el quejido del gato al subir y las tablas (k = 1), o solo el golpe de la carga que cae (menos).
+        public void Volcar(float k)
+        {
+            Play(Aire(700, 0.35f, 0.09f * k, 0.25f)); Play(Tone(96, 0.12f, Wave.Triangle, 0.14f, 60), 0.04f);
+            if (k >= 1) { Play(Tone(150, 0.5f, Wave.Saw, 0.05f, 240)); Play(Hiss(1500, 0.05f, 0.08f), 0.42f); }
+        }
         public void Traer() { Play(Aire(1800, 0.3f, 0.07f, 0.3f)); Play(Tone(660, 0.1f, Wave.Triangle, 0.09f, 880), 0.18f); }
     }
 }

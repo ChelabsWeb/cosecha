@@ -83,7 +83,8 @@ namespace Cosecha
         }
 
         public Vector3 Tolva => g ? g.HopperPos : new Vector3(4.4f, 1.4f, -7.8f);
-        public Vector3 TolvaPara(Vector3 desde) => g ? g.TolvaPara(desde) : Tolva;
+        public Vector3 TolvaPara(Vector3 desde) => g ? g.DescargaPara(desde) : Tolva;   // el pistaccio más cercano, o el acoplado estacionado (Game.Acoplado.cs)
+        public bool AlAcoplado(Vector3 boca) => g && g.EsAcoplado(boca);
         public GameState Estado => g ? g.S : null;
 
         public void Tick(float dt)
@@ -170,6 +171,7 @@ namespace Cosecha
 
         Cuadrilla cq;
         Vector3 boca;                                  // la tolva a la que va a descargar: la andando más cercana
+        bool alAcoplado;                               // esa boca es la del acoplado, que se puede ir
         Transform modelo, cuerpo, cabeza, brazoL, brazoR, anteL, anteR, parpados, piernaL, piernaR, canasto;
         Quaternion qCuerpo, qCabeza, qBrazoL, qBrazoR, qAnteL, qAnteR, qPiernaL, qPiernaR;
         Vector3 posModelo;
@@ -319,6 +321,7 @@ namespace Cosecha
                     if (faseT >= Peones.Cosecha(g.S, Indice)) Cosechar(g);
                     break;
                 case Fase.Vuelve:
+                    if (alAcoplado != g.EsAcoplado(boca)) { IrATolva(); break; }   // se lo llevaron (o ya se llenó): busca otra boca
                     if (Peones.Tira(Golpe) && !EsCurri && TiraDesdeAca()) { Cambiar(Fase.Prepara); golpeo = false; pelota = null; break; }
                     if (Caminar(dt, boca, Golpe == Golpe.Volcada ? 1.15f : 1.5f)) Cambiar(Golpe == Golpe.Volcada ? Fase.Volcada : Fase.Vuelca);
                     break;
@@ -424,7 +427,7 @@ namespace Cosecha
             // el manojo: de paso corta las maduras de al lado
             cq.Manojo(p, manojo);
             foreach (var v in manojo) { valorCarga += Peones.ValorPlanta(g.S, v.raza, v.gold, v.arco); carga++; g.CosechaPeon(v); }
-            if (EsCurri) { boca = cq.TolvaPara(transform.position); Cambiar(Fase.Tira); hacia = boca; return; }
+            if (EsCurri) { ElegirBoca(); Cambiar(Fase.Tira); hacia = boca; return; }
             if (canasto) canasto.gameObject.SetActive(true);
             if (carga >= Peones.CargaDe(Indice)) IrATolva();
             else { Cambiar(Fase.Quieto); esperaT = 0.15f; }
@@ -439,7 +442,7 @@ namespace Cosecha
             festejo = FestejoFijo ?? Peones.FestejoCurri(distTiro, Rnd);
             if (erro) aro = Errada(g, aro);
             float t = Peones.Vuelo(distTiro);
-            g.TiroCurri(Indice, mano, Peones.Tiro(mano, aro, t), t, valorCarga, carga * Economy.YieldP(g.S.Lv("rinde")), erro);
+            g.TiroCurri(Indice, mano, Peones.Tiro(mano, aro, t), t, valorCarga, carga * Economy.YieldP(g.S.Lv("rinde")), erro, alAcoplado);
             grito = Peones.Grito(distTiro);
             if (distTiro >= Peones.Triple || Rnd < 0.3f) g.hud?.FloatText(transform.position + Vector3.up * 2.1f, grito, new Color(1f, 0.95f, 0.8f));
             g.sfx?.Swish();
@@ -460,9 +463,11 @@ namespace Cosecha
             return Lejos(t, 4f) && !Lejos(t, rango);
         }
 
+        void ElegirBoca() { boca = cq.TolvaPara(transform.position); alAcoplado = cq.AlAcoplado(boca); }
+
         void IrATolva()
         {
-            boca = cq.TolvaPara(transform.position);
+            ElegirBoca();
             rango = Peones.Alcance(Golpe) * (0.7f + 0.3f * Rnd);
             Cambiar(Fase.Vuelve);
         }
@@ -504,7 +509,7 @@ namespace Cosecha
                     Vector3 extra = Golpe == Golpe.TiroLibre ? Peones.Comba(desde, aro, true) : Vector3.zero;
                     Vector3 eje = Vector3.Cross(Vector3.up, d.normalized);
                     float bamb = Golpe == Golpe.Bombazo ? Peones.Jabulani : 0f;
-                    g.Golpear(pelota, Peones.Tiro(desde, aro, t, extra), extra, eje, bamb, t, erro);
+                    g.Golpear(pelota, Peones.Tiro(desde, aro, t, extra), extra, eje, bamb, t, erro, alAcoplado);
                     grito = "x";
                     g.hud?.FloatText(transform.position + Vector3.up * 2.4f, Peones.Grito(Golpe, distTiro), new Color(1f, 0.95f, 0.8f));
                 }

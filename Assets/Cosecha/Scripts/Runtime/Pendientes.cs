@@ -1,11 +1,12 @@
 // Lo pendiente en el HUD (HUD_PASADA.md, tanda 2): las fichas que van debajo de la carga. Lógica pura, con tests.
-// Hay cinco cosas que pueden estar pendientes: la cuota del Gordo, su encargo, el pedido del pizarrón, la humedad de las
-// macetas y la próxima meta de cogollos (Metas.cs). Cada una tiene un estado (normal, lista, aviso o urgente) y se ven como mucho tres, ordenadas por
+// Hay seis cosas que pueden estar pendientes: la cuota del Gordo, su encargo, el pedido del pizarrón, la humedad de las
+// macetas, la carga del acoplado (Acoplado.cs) y la próxima meta de cogollos (Metas.cs). Cada una tiene un estado (normal, lista, aviso o urgente) y se ven como mucho tres, ordenadas por
 // apuro: primero lo urgente, después lo que avisa, después lo que está listo y al final lo que solo corre; a igual
 // estado, lo que vence antes. Así la columna de la izquierda no pasa de cinco piezas (plata, carga y tres fichas).
 // - La cuota: corriendo, lista (te alcanza: «pagala en el mostrador»), por vencer (último minuto) y vencida.
 // - La humedad va por excepción: mientras ningún grupo se acerca al umbral no hay ficha. Los seis medidores quedan
 //   en el tablero.
+// - El acoplado aparece cuando tiene algo adentro; lleno pasa a «lista»: hasta que lo volcás, esa plata no la tenés.
 // - La meta no apura nunca: va última y, si hay otras tres cosas, deja su lugar. Aparece con la primera venta.
 using System.Collections.Generic;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace Cosecha
 {
     public static class Pendientes
     {
-        public enum Tipo { Cuota, Encargo, Pedido, Moho, Meta }
+        public enum Tipo { Cuota, Encargo, Pedido, Moho, Acoplado, Meta }
         public enum Estado { Normal, Lista, Aviso, Urgente }   // de menos a más apuro
 
         public const int Tope = 3;                 // fichas a la vista
@@ -142,6 +143,7 @@ namespace Cosecha
             if (Encargos.Hay(s)) Poner(l, new Ficha(Tipo.Encargo, Encargo(s.encResta), s.encResta));
             if (enCueva && Rancho.Hay(s)) Poner(l, new Ficha(Tipo.Pedido, Pedido(s.ranNoches)));
             if (enCueva) { var e = Humedades(s).Estado; if (e != Estado.Normal) Poner(l, new Ficha(Tipo.Moho, e)); }
+            if (!enCueva && Cosecha.Acoplado.Carga(s) > 0) Poner(l, new Ficha(Tipo.Acoplado, Cosecha.Acoplado.Lleno(s) ? Estado.Lista : Estado.Normal));
             if (s.sold > 0 && !Metas.Todas(s)) Poner(l, new Ficha(Tipo.Meta, Estado.Normal));
             return l;
         }
@@ -172,7 +174,7 @@ namespace Cosecha
             return Todos(s, true).Count;
         }
 
-        // Inserta en su lugar (son cinco como mucho: no hace falta ordenar después).
+        // Inserta en su lugar (son seis como mucho: no hace falta ordenar después).
         static void Poner(List<Ficha> l, Ficha f)
         {
             int i = 0; while (i < l.Count && Comparar(l[i], f) <= 0) i++;

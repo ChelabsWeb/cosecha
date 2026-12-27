@@ -93,7 +93,8 @@ namespace Cosecha.Tests
             Assert.IsTrue(Economy.TryBuy(s, Vehiculos.Bici));
             Assert.AreEqual(61250.5f - Vehiculos.CostoBici, s.money, 0.01f);
             Assert.AreEqual(tanque, Economy.Capacity(s));
-            // el cuatri queda destrabado, pero con la plata de esa partida todavía no le alcanza
+            // el cuatri queda destrabado: falta solo la plata
+            s.money = Vehiculos.CostoCuatri - 1;
             Assert.IsFalse(Economy.CanBuy(s, Vehiculos.Cuatri, out costo, out trabado)); Assert.IsNull(trabado);
             Assert.AreEqual(Vehiculos.CostoCuatri, costo);
             Assert.IsFalse(Economy.TryBuy(s, Vehiculos.Cuatri)); Assert.IsFalse(Vehiculos.Tiene(s, Vehiculo.Cuatri));

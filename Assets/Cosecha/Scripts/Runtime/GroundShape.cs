@@ -74,6 +74,7 @@ namespace Cosecha
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
             w = Mathf.Max(w, Pueblo.Tierra(x, z));   // la plaza y los locales
+            w = Mathf.Max(w, Bahias.Tierra(x, z));   // los lugares para dejar los vehículos
             return w;
         }
 

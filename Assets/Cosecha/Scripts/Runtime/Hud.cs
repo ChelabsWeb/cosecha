@@ -324,8 +324,8 @@ namespace Cosecha
                     Section("El caño", claves.FindAll(k => k == Cano.Item));
                     break;
                 default:
-                    Section("Vehículos", claves.FindAll(Vehiculos.Es));
-                    Section("Para la cuadrilla", claves.FindAll(k => !Vehiculos.Es(k)));
+                    Section("Vehículos", claves.FindAll(k => Vehiculos.Es(k) || k == Acoplado.Item));
+                    Section("Para la cuadrilla", claves.FindAll(k => !Vehiculos.Es(k) && k != Acoplado.Item));
                     break;
             }
             if (rows.Count == 0 && tab != Pestana.Timba) shopList.Add(L("section", "Ya compraste todo lo de este local"));
@@ -1099,9 +1099,10 @@ namespace Cosecha
             else if (g.NearLocal != Local.Ninguno) SetPrompt(Teclas.Usar, Pueblo.Nombre(g.NearLocal));
             else if (g.NearCartel >= 0) CartelPrompt(g.NearCartel);
             else if (g.NearTolvaRota) TolvaRotaPrompt();
+            else if (g.PuedeVolcar) SetPrompt(Teclas.Tirar, Acoplado.Volcar);
             else if (g.ConManguera) SetPrompt(Teclas.Mano, g.regando ? "Guardar la manguera" : $"{Teclas.Cosechar} riega · {Teclas.Mano} guarda la manguera");
             else if (g.ConGomera) SetPrompt(Teclas.Mano, g.Tension > 0 ? "Soltá para tirar" : $"Mantené el clic para estirar · {Teclas.Mano} guarda la gomera");
-            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirale: va por el caño" : "Tirale a Pistaccio");
+            else if (S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.TiraleTexto);
             else SetPrompt("", "");
             // el subtítulo del Gordo va arriba de la indicación: la tarjeta del cartel llega a tener tres renglones
             float ph = promptBox.childCount > 0 ? promptBox.resolvedStyle.height : 0;

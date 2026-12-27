@@ -1102,6 +1102,16 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - Rendimiento: 41,2 cuadros por segundo de promedio y 36,7 en el fondo. Capturas y comprobaciones: `-autoshot-metas`.
 - **Falta:** qué dice el Gordo al llegar a una meta (la frase la escribe el usuario) y el modelo del cartel.
 
+**G4, los vehículos (26/12, 24 h; hecho, sin publicar, falta opinión):** el acoplado del cuatri y un lugar para dejar los vehículos en cada parcela.
+- **Lo que se encontró:** el simulador les contaba a los empleados el caño de vacío, que no usan. Corregido, y con eso se vio por qué el cuatri no servía: costaba $100.000 y llegaba medio minuto después que el caño, que ya te deja descargar en la entrada del corral.
+- **El acoplado** (`Acoplado.cs`, $50.000 en el taller, pide el cuatri): lleva 5.000 cogollos. Estacionado es una boca más: los empleados descargan ahí si les queda más cerca que un pistaccio, y vos también, de a pie. Arriba del cuatri, el tanque lleno pasa solo al acoplado y seguís aspirando. La plata llega recién al volcarlo en un pistaccio (clic derecho cerca), que paga 20 % más. En los caños no entra.
+- **El cuatri bajó a $20.000:** el jugador bueno lo compra en el minuto 15 (antes 18), el acoplado en el 16:30 y el caño en el 17:30. La duración no cambia. Números en `ECONOMIA.md`, al final.
+- **Los lugares** (`Bahias.cs`): enfrente de la entrada de cada corral, del segundo en adelante, aparecen al abrirlo. Parado ahí, con E traés la bici o el cuatri desde donde estén; el cuatri con el acoplado cargado no, hay que ir a buscarlo.
+- **HUD:** una ficha más de lo pendiente (`Pendientes.Tipo.Acoplado`), que lleno dice «volcalo». En el admin, «Acoplado: cargado acá».
+- **Velocidades y tanque:** se revisaron y quedan igual (bici ×1,7, cuatri ×2,5, tanque ×1,5).
+- En tercera persona, con el acoplado la cámara va más lejos y más alta.
+- Modelo: `cosecha-assets/blender/vehiculos.py only=acoplado`. Rendimiento: 41,2 cuadros por segundo de promedio y 36,8 en el fondo. Capturas y comprobaciones: `-autoshot-acoplado`.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

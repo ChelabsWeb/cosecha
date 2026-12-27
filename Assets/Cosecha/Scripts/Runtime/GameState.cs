@@ -40,6 +40,9 @@ namespace Cosecha
         public int encRaza, encUltima, encPide, encLleva, encHechos, encFallados;
         public float encResta, encPremio, encEspera, encRitmo;
         public int metas;                                                       // metas de cogollos cumplidas (Metas.cs)
+        // el acoplado del cuatri (Acoplado.cs): cuántos lleva, lo que valen sin el premio, la mejor raza y cuáles juntaste vos
+        public int acoN, acoRaza; public float acoValor;
+        public int[] acoTuyos = new int[Acoplado.Lugares];
         public int canos, dronados;                                             // tiros que entraron por el caño · cogollos que juntó el dron
         // la cueva (Humedad.cs): el medidor de cada grupo de macetas y los cogollos con moho del tanque
         public float[] humedad = new float[Macetas.Grupos];
@@ -127,6 +130,7 @@ namespace Cosecha
             // las partidas de antes no traen las metas: las que ya pasaron quedan cumplidas, sin cobrarlas todas juntas
             s.metas = json.Contains("\"metas\"") ? Metas.Cumplidas(s) : Metas.Pasadas(s.sold);
             Hongos.AlDia(s);   // línea hongos: las partidas de antes no traen canasta
+            Acoplado.AlDia(s);
             s.ritmo = Medida(s.ritmo, 0);
             s.zonaDe = Medida(s.zonaDe, 0);
             s.corralDe = Medida(s.corralDe, -1);

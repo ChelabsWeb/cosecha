@@ -33,11 +33,13 @@ namespace Cosecha
             if (!vehiculos) return;
             if (Rodando && (reset || !Vehiculos.Tiene(S, EnVehiculo))) Soltar();
             vehiculos.Sync(S, reset, false);
-            if (reset) { explicoBici = explicoCuatri = false; }
+            if (reset) { explicoBici = explicoCuatri = false; volcado.Cortar(); }
         }
 
         void MovilCompra(string key)
         {
+            if (key == Acoplado.Item) { AcopladoCompra(); return; }
+            if (key.StartsWith("corral")) vehiculos?.SyncBahias(S);
             var v = Vehiculos.De(key);
             if (v == Vehiculo.Ninguno || !vehiculos) return;
             vehiculos.Sync(S, false, true);
@@ -57,7 +59,7 @@ namespace Cosecha
             }
         }
         // El que quedó lejos y estás parado en su lugar: se puede traer.
-        public Vehiculo VehiculoParaTraer => !vehiculos || Abajo || Rodando ? Vehiculo.Ninguno : vehiculos.ParaTraer(player.transform.position);
+        public Vehiculo VehiculoParaTraer => !vehiculos || Abajo || Rodando ? Vehiculo.Ninguno : vehiculos.ParaTraer(S, player.transform.position, out _, out _);
 
         // Arriba, la E siempre es bajarte. De a pie: subirte al que mirás o traer el que quedó lejos.
         public bool MovilE()
@@ -66,8 +68,9 @@ namespace Cosecha
             if (Rodando) { Bajarse(); return true; }
             var v = VehiculoCerca;
             if (v != Vehiculo.Ninguno) { Subirse(v); return true; }
-            v = VehiculoParaTraer;
-            if (v != Vehiculo.Ninguno) { Traer(v); return true; }
+            if (Abajo) return false;
+            v = vehiculos.ParaTraer(S, player.transform.position, out var donde, out float rumbo);
+            if (v != Vehiculo.Ninguno) { Traer(v, donde, rumbo); return true; }
             return false;
         }
 
@@ -95,7 +98,7 @@ namespace Cosecha
             Soltar();
             for (int i = 0; i < Vehiculos.Bajadas; i++)
             {
-                var b = Vehiculos.Bajada(v, new Vector2(p.x, p.z), rumbo, i);
+                var b = Vehiculos.Bajada(v, new Vector2(p.x, p.z), rumbo, i, v == Vehiculo.Cuatri && HayAcoplado);
                 var q = new Vector3(b.x, GroundShape.Height(b.x, b.y) + 0.05f, b.y);
                 if (Vehiculos.CruzaValla(new Vector2(p.x, p.z), b) || !Libre(q)) continue;
                 player.Teleport(q, player.yaw, player.pitch);
@@ -121,9 +124,11 @@ namespace Cosecha
             return !Physics.CheckCapsule(pies + Vector3.up * 0.75f, pies + Vector3.up * 1.4f, 0.33f, ~0, QueryTriggerInteraction.Ignore);
         }
 
-        void Traer(Vehiculo v)
+        void Traer(Vehiculo v, Vector2 donde, float rumbo)
         {
-            vehiculos.Estacionar(v, true);
+            // cargado no: volcarlo es ir a buscarlo
+            if (v == Vehiculo.Cuatri && Acoplado.Tiene(S) && Acoplado.Carga(S) > 0) { hud?.Toast(Acoplado.ConCarga, 4f); sfx?.Thud(); return; }
+            vehiculos.Estacionar(v, donde, rumbo, true);
             sfx?.Traer();
             hud?.Toast(Vehiculos.Trajiste(v), 3f);
         }
@@ -139,6 +144,7 @@ namespace Cosecha
             var p = player.transform.position; var f = Mira;
             var x = vehiculos.De(v);
             x.Estacionar(p + new Vector3(f.x, 0, f.y) * 1.8f, player.yaw + Mathf.PI * 0.5f, true);
+            if (v == Vehiculo.Cuatri && vehiculos.acoplado) vehiculos.acoplado.Enderezar(x);
             if (x.choque) x.choque.enabled = false;
             AdminSync();
         }
@@ -149,6 +155,7 @@ namespace Cosecha
             TerceraTick(dt);
             PistaccioTick(dt);   // línea mascota (Game.Pistaccio.cs)
             avisoMovilCd -= dt; bocinaCd -= dt;
+            AcopladoTick(dt);   // Game.Acoplado.cs
             var v = EnVehiculo;
             if (v == Vehiculo.Ninguno) return;
             if (!Vehiculos.Tiene(S, v) || EnCasa || EnCueva || Montado) { Soltar(); return; }

@@ -1,6 +1,7 @@
 // La bici y el cuatriciclo (PROGRESION.md, tanda 2). Funciones puras: las usan el jugador, el juego, el HUD y los tests.
 // Se compran en el taller del pueblo y quedan estacionados a su lado, contra el camino. Con E te subís y te bajás;
-// donde te bajás, ahí queda. En el estacionamiento, con E lo traés de vuelta si quedó lejos.
+// donde te bajás, ahí queda. En el estacionamiento del taller o en el de cualquier corral abierto (Bahias.cs), con E lo
+// traés si quedó lejos. El acoplado del cuatri está en Acoplado.cs.
 //  · Bici: viaje ×1,7. No entra a los corrales y pedaleando no cosechás (no da el equilibrio); tirar a la tolva, sí.
 //  · Cuatriciclo: viaje ×2,5 y el tanque rinde ×1,5 (siempre, vayas arriba o no). Entra a los corrales por la tranquera
 //    y arriba aspirás y tirás.
@@ -44,7 +45,7 @@ namespace Cosecha
         public const string Bici = "bici", Cuatri = "cuatri";
 
         // ---------- economía (PROGRESION.md, «Precios simulados»: provisorios) ----------
-        public const float CostoBici = 2000f, CostoCuatri = 100000f;   // reescalados con la economía del 25/12 (sim/economia.py)
+        public const float CostoBici = 2000f, CostoCuatri = 20000f;   // sim/economia.py. El cuatri salía 100.000 hasta el 26/12 y llegaba después que el caño, cuando ya no hacía falta
         public const float VelBici = 1.7f, VelCuatri = 2.5f;
         public const float TanqueCuatri = 1.5f;
 
@@ -116,7 +117,7 @@ namespace Cosecha
         public static string Traer(Vehiculo v) => v == Vehiculo.Cuatri ? "Traer el cuatri" : "Traer la bici";
         // Arriba de un vehículo la E siempre es bajarte; frente a lo que se hace de a pie, la indicación dice por qué.
         public static string BajartePara(Vehiculo v, string que) => $"{Bajarte(v)} · {que}, de a pie";
-        public static string Trajiste(Vehiculo v) => v == Vehiculo.Cuatri ? "El cuatri volvió a su lugar." : "La bici volvió a su lugar.";
+        public static string Trajiste(Vehiculo v) => v == Vehiculo.Cuatri ? "Te trajeron el cuatri." : "Te trajeron la bici.";
         public static string ComoSeManeja(Vehiculo v) => v == Vehiculo.Cuatri
             ? "Cuatri: W acelera hacia donde mirás, Espacio toca bocina, E te bajás. Aspirás y tirás sin bajarte."
             : "Bici: W pedalea hacia donde mirás, Espacio toca timbre, E te bajás. Queda donde la dejes.";
@@ -222,18 +223,19 @@ namespace Cosecha
         }
 
         // Dónde quedás parado al bajarte: a la izquierda, a la derecha o atrás (intento 0, 1, 2), el primero que esté libre.
+        // Con el acoplado enganchado, en vez de atrás es adelante.
         // Siempre afuera del bulto del vehículo.
         public const int Bajadas = 3;
         public static float Costado(Vehiculo v) => Perfil(v).Ancho * 0.5f + Aire;
         public const float Aire = 0.75f;          // del costado del vehículo a tus pies
-        public static Vector2 Bajada(Vehiculo v, Vector2 vehiculo, float rumbo, int intento)
+        public static Vector2 Bajada(Vehiculo v, Vector2 vehiculo, float rumbo, int intento, bool acoplado = false)
         {
             var f = Rumbo(rumbo); var der = new Vector2(f.y, -f.x);
             switch (intento)
             {
                 case 0: return vehiculo - der * Costado(v);
                 case 1: return vehiculo + der * Costado(v);
-                default: return vehiculo - f * (Perfil(v).Largo * 0.5f + Aire);
+                default: return vehiculo - f * ((Perfil(v).Largo * 0.5f + Aire) * (acoplado ? -1 : 1));
             }
         }
 

@@ -11,14 +11,14 @@ namespace Cosecha
 {
     public sealed partial class AutoShot
     {
-        string movil;   // "movil" o "tercera": qué recorrido de esta línea se pidió
+        string movil;   // "movil", "tercera" o "acoplado": qué recorrido de esta línea se pidió
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void InstalarMovil()
         {
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
-                if (args[i] == "-autoshot-movil" || args[i] == "-autoshot-tercera")
+                if (args[i] == "-autoshot-movil" || args[i] == "-autoshot-tercera" || args[i] == "-autoshot-acoplado")
                 {
                     GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                     var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -31,6 +31,7 @@ namespace Cosecha
         {
             System.IO.Directory.CreateDirectory(dir);
             if (movil == "tercera") { yield return RecorrerTercera(g); yield break; }
+            if (movil == "acoplado") { yield return RecorrerAcoplado(g); yield break; }   // AutoShot.Acoplado.cs
             var pl = g.player; var vv = g.vehiculos;
             if (!vv || !vv.bici || !vv.cuatri) { Debug.LogWarning("[Cosecha] autoshot-movil: no hay vehículos en la escena"); Application.Quit(); yield break; }
             g.SetPaused(false);

@@ -310,7 +310,7 @@ namespace Cosecha.EditorTools
             if (Vector2.Distance(new Vector2(x, z), Tolvas.Fondo) < 2.6f + pad || Vector2.Distance(new Vector2(x, z), Mapa.Final) < Mapa.ClaroFinal + pad) return true;
             if (x > -7 - pad && x < 7 + pad && z < -5.5f + pad && z > -17 - pad) return true;   // club
             if (Mathf.Abs(x - Cueva.Trampilla.x) < 2.6f + pad && Mathf.Abs(z - Cueva.Trampilla.y) < 2.1f + pad) return true;   // trampilla y castillete
-            if (GroundShape.PathMask(x, z) > 0.2f || Pueblo.Ocupa(new Vector2(x, z), 1f + pad)) return true;
+            if (GroundShape.PathMask(x, z) > 0.2f || Pueblo.Ocupa(new Vector2(x, z), 1f + pad) || Bahias.Ocupa(new Vector2(x, z), 0.4f + pad)) return true;
             return false;
         }
 

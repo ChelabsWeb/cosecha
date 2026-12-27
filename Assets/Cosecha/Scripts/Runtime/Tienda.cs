@@ -24,7 +24,7 @@ namespace Cosecha
         static readonly string[] DelClub = { "tost", "emp" };
         static readonly string[] DeFerreteria = { Cotorras.Gomera, AutoGomera.Item, "zap", Salto.Item };
         static readonly string[] DeVivero = { "fert", Economy.Abono, "rinde" };
-        static readonly string[] DeTaller = { Vehiculos.Bici, Vehiculos.Cuatri, Dron.Item };
+        static readonly string[] DeTaller = { Vehiculos.Bici, Vehiculos.Cuatri, Acoplado.Item, Dron.Item };
 
         public static bool Visible(GameState s, Pestana p) => p != Pestana.Timba || (s != null && Timba.Abierta(s));
 

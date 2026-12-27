@@ -63,6 +63,9 @@ namespace Cosecha
         public static Vector3 Brazo(bool rodando) =>
             rodando ? new Vector3(HombroRodando, ArribaRodando, -AtrasRodando) : new Vector3(Hombro, Arriba, -Atras);
 
+        // Con el acoplado atrás la cámara va más lejos y más alta: si no, la caja tapa la mitad del cuadro.
+        public static readonly Vector3 PorAcoplado = new Vector3(0f, 0.75f, -1.7f);
+
         // El brazo va en dos tramos: primero al costado y arriba de los ojos (el hombro) y después para atrás. Si algo
         // tapa, cada tramo se acorta por su lado: con una pared en la espalda la cámara queda cerca pero al costado del
         // hombro y el cuerpo se sigue viendo. (Con un solo tramo se metía en la cabeza y el cuerpo se ocultaba.)

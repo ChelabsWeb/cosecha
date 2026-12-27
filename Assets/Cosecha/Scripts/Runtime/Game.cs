@@ -27,6 +27,7 @@ namespace Cosecha
         public bool mio;               // lo tiró el jugador: sale con rebote y deja estela (Tiro.cs)
         public float trago = -1;       // ≥ 0: la tolva se lo está tragando (segundos desde que entró)
         public bool boca;              // puede entrar por la boca del caño (los tiros tuyos y lo que suelta el dron)
+        public bool aco;               // va al acoplado del cuatri (Game.Acoplado.cs)
         public bool dron;              // lo lleva colgado el dron: no cae ni se aspira
         public float quieto;           // segundos que lleva quieto en el pasto (el dron espera un poco antes de ir)
         public Vector3 tp0, tboca;     // de dónde arrancó el trago y la boca que se lo traga
@@ -137,8 +138,9 @@ namespace Cosecha
             }
             return t;
         }
-        Vector3 Hop => HopPara(player.transform.position, out _);
-        public bool HopEsCano { get { HopPara(player.transform.position, out int c); return c >= 0; } }
+        // La tuya: además cuenta el acoplado estacionado, yendo de a pie (Game.Acoplado.cs).
+        Vector3 Hop => HopEsAcoplado ? AcoBoca : HopPara(player.transform.position, out _);
+        public bool HopEsCano { get { if (HopEsAcoplado) return false; HopPara(player.transform.position, out int c); return c >= 0; } }
         public Vector3 Banco { get { if (aspiRota) return aspiRota.transform.position; var l = AspiRota.Lugar(HopClub.x); return new Vector3(l.x, 0, l.y); } }
 
         void Awake()
@@ -1013,23 +1015,21 @@ namespace Cosecha
             shotCd -= dt;
             bool shoot = !ui.Any && Cosecha_ && fumada == null && Saco == Extra.Nada && !trabaDerecho && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
             bool nh = EnCueva ? JaulaToma && Flat(player.transform.position - JaulaBoca) < 3.6f : NearHop;
-            if (shoot && S.bag > 0 && shotCd <= 0)
+            // al lado del pistaccio con el acoplado, el clic lo vuelca: el tanque sale solo si la boca queda a tiro
+            if (shoot && S.bag > 0 && shotCd <= 0 && (nh || !PuedeVolcar && !volcado.Activo))
             {
                 // venta por mayor: cada tiro lleva un paquete entero (o lo que quede en el tanque)
                 // ne: los de la raza del encargo que corre (abajo, el pedido del pizarrón; los con moho no cuentan)
                 int n = Mathf.Min(Economy.Junta(S), S.bag), ng = 0, na = 0, nm = 0, raza = 0, er = EnCueva ? Rancho.Raza(S) : Encargos.Raza(S), ne = 0; float valor = 0;
                 for (int k = 0; k < n; k++)
                 {
-                    bool g1 = S.gold > 0 && Random.value < (float)S.gold / S.bag;
-                    bool m1 = !g1 && S.moho > 0 && Random.value < (float)S.moho / Mathf.Max(1, S.bag - S.gold);
-                    bool a1 = g1 && S.arco > 0 && Random.value < (float)S.arco / S.gold;
-                    if (g1) { S.gold--; ng++; }
-                    if (a1) { S.arco--; na++; }
-                    if (m1) { S.moho--; nm++; }
-                    S.bag--; Humedad.Acotar(S);
-                    int rz = TakeFromTank(); if (rz > raza) raza = rz;
+                    float v1 = SacarUno(out int rz, out bool g1, out bool a1, out bool m1);   // Game.Acoplado.cs
+                    if (g1) ng++;
+                    if (a1) na++;
+                    if (m1) nm++;
+                    if (rz > raza) raza = rz;
                     if (rz == er && !m1) ne++;
-                    valor += Economy.ValorCogollo(S, rz) * (g1 ? Economy.MultEspecial(true, a1) : m1 ? Humedad.MohoMult : 1);
+                    valor += v1;
                 }
                 bool gold = ng > 0;
                 shotCd = nh ? (T == ToolKind.Aspiradora ? 1 / 30f : 1 / 16f) : (T == ToolKind.Aspiradora ? 1 / 7f : 1 / 5f);
@@ -1041,7 +1041,7 @@ namespace Cosecha
                 }
                 else v = fwd * (T == ToolKind.Aspiradora ? 15 : 8) + Vector3.up * 1.6f + player.velocity;
                 var sb = Spawn(nozzleWorld, v, gold, 0, 0.5f, false, raza);
-                sb.n = n; sb.ng = ng; sb.valor = valor; sb.mio = true; sb.boca = true; sb.ne = ne; sb.er = er;
+                sb.n = n; sb.ng = ng; sb.valor = valor; sb.mio = true; sb.boca = true; sb.ne = ne; sb.er = er; sb.aco = nh && !EnCueva && HopEsAcoplado;
                 sb.na = na; if (na > 0) Arcoiris(sb);
                 sb.nm = nm; if (!gold && nm * 2 > n) Mohoso(sb);   // más de la mitad con moho: el paquete se ve mohoso
                 if (n > 1 && sb.t) Vestir(sb, n, 1 + 0.45f * Mathf.Log(n, 5));   // el paquete se ve más grande
@@ -1096,7 +1096,8 @@ namespace Cosecha
                 bool remate = b.curri && !b.erra && !b.rest;   // un tiro de un empleado que va derecho al aro
                 int bocaC = -1;
                 bool abajo = cueva && cueva.Abajo(b.p);
-                var hop = abajo ? JaulaBoca : b.boca ? HopPara(b.p, out bocaC) : dosTolvas && Flat(b.p - hopFondo) < Flat(b.p - hopClub) ? hopFondo : hopClub;
+                if (b.aco && !HayAcoplado) b.aco = false;
+                var hop = abajo ? JaulaBoca : b.aco ? AcoBoca : b.boca ? HopPara(b.p, out bocaC) : dosTolvas && Flat(b.p - hopFondo) < Flat(b.p - hopClub) ? hopFondo : hopClub;
                 if (abajo) bocaC = -2;
                 bool toma = !abajo || jaulaToma;   // abajo, la jaula agarra solo si está abajo, sin viajar y con lugar
                 Vector3 antes = b.p;
@@ -1113,7 +1114,7 @@ namespace Cosecha
                     if (b.bamb > 0) { float t0 = b.vt; b.vt += dt; b.p += b.eje * (Peones.Bamboleo(b.vt, b.vuelo, b.bamb) - Peones.Bamboleo(t0, b.vuelo, b.bamb)); }
                 }
                 // viene volando hacia una boca: el pistaccio la abre
-                if (!att && !b.rest && !abajo && Flat(b.p - hop) < Comilon.Viene && Vector3.Dot(b.v, hop - b.p) > 0) { var pv = PistaDe(hop, bocaC); if (pv) pv.viene = Time.time; }
+                if (!att && !b.rest && !abajo && !b.aco && Flat(b.p - hop) < Comilon.Viene && Vector3.Dot(b.v, hop - b.p) > 0) { var pv = PistaDe(hop, bocaC); if (pv) pv.viene = Time.time; }
                 // el embudo de la tolva (Tiro.cs): lo tuyo (y lo que suelta el dron) que pasa por arriba de la boca cae adentro
                 if (!att && !b.rest && !remate && !b.erra && !abajo && bocaC < 0 && toma && b.trago < 0 && b.pull <= 0 && Tiro.Embudo(antes, b.p, hop, out var enEmbudo))
                 {
@@ -1138,28 +1139,7 @@ namespace Cosecha
                                        : Flat(b.p - hop) < 0.66f && b.p.y < hop.y + 0.12f && b.p.y > hop.y - 0.7f))
                 {
                     b.trago = 0; b.tp0 = b.p; b.tboca = hop; b.grab = false;
-                    if (bocaC >= 0) { cano.Chupar(bocaC, b.n); S.canos++; sfx?.Chupon(Tiro.Fuerza(b.n)); }
-                    // el pistaccio de esa boca se lo come (Comilon.cs): lo que tira va a parar adentro de la boca, esté como esté
-                    var pista = PistaDe(hop, bocaC);
-                    if (pista) { pista.Traga(b.n, !b.curri && b.peon < 0); b.tboca = pista.Garganta + Vector3.up * Tiro.TragoHondo; }
-                    if (bocaC < 0 && hop == hopFondo && dosTolvas) ventasFondo++;
-                    float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
-                    if (b.curri)
-                    {
-                        Earn(val); S.sold += b.n; S.triples++; sfx?.Red();
-                        if (b.peon >= 0) cuadrilla?.Cobro(b.peon, val);
-                        fx?.Burst(hop, 8, Fx.CoinColors, 3);
-                        hud?.FloatText(hop + Vector3.up * 0.7f, "+" + Economy.Money(val), new Color(1f, 0.85f, 0.3f));
-                    }
-                    else
-                    {
-                        if (b.peon < 0) { if (b.mio) EncargoEntrega(b.er, b.ne, b.n - b.ne, hop); else EncargoEntrega(b.raza, b.n, 0, hop); }
-                        Earn(val); S.sold += b.n; saleAcc += val; saleT = 1.6f;
-                        if (S.time - lastSale > 0.8f) sellIdx = 0;
-                        sfx?.Cash(sellIdx++); lastSale = S.time;
-                        fx?.Burst(hop, b.gold ? 18 : 3, b.arco ? Fx.ArcoColors : b.gold ? Fx.GoldColors : Fx.CoinColors, b.gold ? 4 : 2.5f);
-                        hud?.SaleFloat(hop + Vector3.up * 0.9f, saleAcc);
-                    }
+                    if (b.aco) AcopladoEntra(b); else CobrarTiro(b, hop, bocaC);   // en el acoplado se cobra recién al volcarlo
                 }
                 // piso
                 float floor = (abajo ? cueva.PisoEn(b.p.x, b.p.z) : GroundShape.Height(b.p.x, b.p.z)) + b.radio;
@@ -1200,6 +1180,33 @@ namespace Cosecha
 
         public void Earn(float v) { S.money += v; S.earned += v; }
 
+        // Un tiro que entró por la boca de un pistaccio o de un caño: se lo come y se cobra.
+        void CobrarTiro(LooseBud b, Vector3 hop, int bocaC)
+        {
+            if (bocaC >= 0) { cano.Chupar(bocaC, b.n); S.canos++; sfx?.Chupon(Tiro.Fuerza(b.n)); }
+            // el pistaccio de esa boca se lo come (Comilon.cs): lo que tira va a parar adentro de la boca, esté como esté
+            var pista = PistaDe(hop, bocaC);
+            if (pista) { pista.Traga(b.n, !b.curri && (b.peon < 0 || b.peon == PeonDelAcoplado)); b.tboca = pista.Garganta + Vector3.up * Tiro.TragoHondo; }
+            if (bocaC < 0 && hop == HopFondo && Tolvas.Arreglada(S)) ventasFondo++;
+            float val = b.valor > 0 ? b.valor : Humedad.Valor(S, b.raza, b.gold, b.moho, b.arco);
+            if (b.curri)
+            {
+                Earn(val); S.sold += b.n; S.triples++; sfx?.Red();
+                if (b.peon >= 0) cuadrilla?.Cobro(b.peon, val);
+                fx?.Burst(hop, 8, Fx.CoinColors, 3);
+                hud?.FloatText(hop + Vector3.up * 0.7f, "+" + Economy.Money(val), new Color(1f, 0.85f, 0.3f));
+            }
+            else
+            {
+                if (b.peon < 0) { if (b.mio) EncargoEntrega(b.er, b.ne, b.n - b.ne, hop); else EncargoEntrega(b.raza, b.n, 0, hop); }
+                Earn(val); S.sold += b.n; saleAcc += val; saleT = 1.6f;
+                if (S.time - lastSale > 0.8f) sellIdx = 0;
+                sfx?.Cash(sellIdx++); lastSale = S.time;
+                fx?.Burst(hop, b.gold ? 18 : 3, b.arco ? Fx.ArcoColors : b.gold ? Fx.GoldColors : Fx.CoinColors, b.gold ? 4 : 2.5f);
+                hud?.SaleFloat(hop + Vector3.up * 0.9f, saleAcc);
+            }
+        }
+
         // ---------- la cuadrilla ----------
         // Un peón cosechó una planta: queda pelada como si la hubieras cosechado vos (sin cogollos sueltos).
         public void CosechaPeon(Plant p)
@@ -1214,6 +1221,7 @@ namespace Cosecha
         public void VentaPeon(int quien, float val, int n, Vector3 at)
         {
             if (val <= 0) return;
+            if (EnElAcoplado(at)) { AcopladoVentaPeon(quien, val, n); return; }
             Earn(val); S.sold += n;
             var pista = PistaDe(at, -1); if (pista) pista.Traga(n, false);
             if (Tolvas.Arreglada(S) && Flat(at - HopFondo) < 0.5f) ventasFondo++;
@@ -1224,9 +1232,10 @@ namespace Cosecha
         }
 
         // El Chef Churri tira la cosecha de una planta a la tolva. Mientras vuela no se puede aspirar.
-        public void TiroCurri(int quien, Vector3 desde, Vector3 v, float vuelo, float valor, int n, bool erra)
+        public void TiroCurri(int quien, Vector3 desde, Vector3 v, float vuelo, float valor, int n, bool erra, bool alAcoplado = false)
         {
             var b = Spawn(desde, v, false, 0, vuelo + 0.3f, false, 0);
+            b.aco = alAcoplado;
             b.n = Mathf.Max(1, n); b.valor = valor; b.curri = true; b.erra = erra; b.peon = quien;
             Vestir(b, b.n, 1.5f);
         }
@@ -1292,8 +1301,9 @@ namespace Cosecha
         }
 
         // El golpe: sale para la tolva (o afuera, si la erró). 'acc' es la comba; 'bamb', cuánto se mueve en el aire.
-        public void Golpear(LooseBud b, Vector3 v, Vector3 acc, Vector3 eje, float bamb, float vuelo, bool erra)
+        public void Golpear(LooseBud b, Vector3 v, Vector3 acc, Vector3 eje, float bamb, float vuelo, bool erra, bool alAcoplado = false)
         {
+            b.aco = alAcoplado;
             b.v = v; b.acc = acc; b.eje = eje; b.bamb = bamb; b.vuelo = vuelo; b.vt = 0;
             b.rest = false; b.curri = true; b.erra = erra; b.shot = vuelo + 0.3f; b.age = 0;
             b.w = new Vector3(Random.Range(-20f, 20f), Random.Range(-20f, 20f), Random.Range(-20f, 20f));
@@ -1490,7 +1500,7 @@ namespace Cosecha
             b.radio = 0.06f; b.id = ++budSerial; b.acc = Vector3.zero; b.eje = Vector3.zero; b.bamb = 0; b.vuelo = 0; b.vt = 0;
             b.p = p; b.v = v; b.q = Random.rotation; b.w = new Vector3(Random.Range(-9f, 9f), Random.Range(-9f, 9f), Random.Range(-9f, 9f));
             b.pull = pull; b.shot = shot; b.rest = false; b.age = 0; b.gold = gold; b.grab = grab; b.dead = false; b.raza = raza;
-            b.mio = false; b.trago = -1; b.boca = false; b.dron = false; b.quieto = 0;
+            b.mio = false; b.trago = -1; b.boca = false; b.dron = false; b.quieto = 0; b.aco = false;
             if (!b.t)
             {
                 var go = looseBudPrefab ? Instantiate(looseBudPrefab, transform) : GameObject.CreatePrimitive(PrimitiveType.Sphere);

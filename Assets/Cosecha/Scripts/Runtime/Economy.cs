@@ -85,6 +85,7 @@ namespace Cosecha
             // Línea movil (Vehiculos.cs, PROGRESION.md tanda 2): quedan estacionados al costado del taller y se manejan con E.
             new ToolItem { Key = Vehiculos.Bici, Name = "Bicicleta", Cost = Vehiculos.CostoBici, Desc = Vehiculos.DescBici, Stage = A, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
             new ToolItem { Key = Vehiculos.Cuatri, Name = "Cuatriciclo", Cost = Vehiculos.CostoCuatri, Desc = Vehiculos.DescCuatri, Stage = A, Req = s => s.Has(Vehiculos.Bici), ReqText = "Primero comprá la Bicicleta" },
+            new ToolItem { Key = Acoplado.Item, Name = "Acoplado", Cost = Acoplado.Costo, Desc = Acoplado.Desc, Stage = A, Req = s => s.Has(Vehiculos.Cuatri), ReqText = "Primero comprá el Cuatriciclo" },
         };
 
         public static readonly string[] HerrOrder = { "guantes", "bolso", "tijeras", "filo", "podar", Guadana, "justo", "carret", "tij", "moch", "boq", "carre", "moto", Ciclon };

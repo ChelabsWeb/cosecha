@@ -66,6 +66,8 @@ BASE = dict(
     bici_vel=1.7, cuatri_vel=2.5, cuatri_tanque=1.5,
     cotorras_desde=2,        # bajan cuando abre el corral 3 (Mandarina)
     cotorras_pierde=0.15, gomera_pierde=0.02, plumas=0.015,
+    aco_cap=5000, aco_dist=16.0, aco_maniobra=8.0, aco_premio=1.2,   # Acoplado.cs: cuánto lleva, del centro del corral a su lugar (m), estacionar + volcar (s) y lo que paga de más
+    precios={},
     cano_dist=13.0,          # con el caño de vacío descargás en la boca del corral (del centro a la tranquera)
     tanque_base=160, tanque_paso=40,   # Economy.Capacity con la aspiradora (antes 40 + 10 por nivel)
     canasto=(60, 150),       # tijeras: canasto y carretilla (antes 30 y 60)
@@ -90,11 +92,11 @@ UNICAS = dict(
     guadana=(150, 'podar'), ciclon=(100000, 'moto'),   # nuevas (25/12): el abanico de las tijeras y el último escalón de la aspiradora
     dron=(30000, 'emp1'), resorte=(1200, 'zap1'), tolva2=(7500, None),
     # nuevas (15/12)
-    manguera=(300, 'tijeras'), bici=(2000, 'aspi'), gomera=(4500, 'raza3'), cano=(30000, 'raza4'), cuatri=(100000, 'bici'),
+    manguera=(300, 'tijeras'), bici=(2000, 'aspi'), gomera=(4500, 'raza3'), cano=(30000, 'raza4'), cuatri=(20000, 'bici'), acoplado=(50000, 'cuatri'),   # 26/12: el cuatri bajó de 100.000 para que llegue antes que el caño
 )
-NUEVAS_K = ('manguera', 'bici', 'gomera', 'cano', 'cuatri')
+NUEVAS_K = ('manguera', 'bici', 'gomera', 'cano', 'cuatri', 'acoplado')
 # lo que cuenta como «cosa nueva» (cambia cómo se juega o se ve en el mundo), para medir el pozo del medio
-COSAS = ('tijeras', 'podar', 'guadana', 'aspi', 'boq', 'moto', 'ciclon', 'carre', 'resorte', 'tolva2', 'emp1', 'dron', 'manguera', 'bici', 'gomera', 'cano', 'cuatri')
+COSAS = ('tijeras', 'podar', 'guadana', 'aspi', 'boq', 'moto', 'ciclon', 'carre', 'resorte', 'tolva2', 'emp1', 'dron', 'manguera', 'bici', 'gomera', 'cano', 'cuatri', 'acoplado')
 def es_cosa(k):
     return k in COSAS or k.startswith('raza') or k.startswith('mayor') or k.startswith('aspersor') or k == 'tost1'
 
@@ -130,11 +132,11 @@ METAS_PARTE = 0.10
 def meta(i):
     return (100, 250, 500)[i % 3] * 10 ** (i // 3)
 
-HITOS = ['tijeras', 'manguera', 'aspi', 'bici', 'gomera', 'cano', 'cuatri', 'aspersor1', 'aspersor3', 'aspersor6', 'resorte', 'tost1', 'tost3', 'tost5', 'raza2', 'raza3', 'raza4', 'raza5', 'raza6',
+HITOS = ['tijeras', 'manguera', 'aspi', 'bici', 'gomera', 'cano', 'cuatri', 'acoplado', 'aspersor1', 'aspersor3', 'aspersor6', 'resorte', 'tost1', 'tost3', 'tost5', 'raza2', 'raza3', 'raza4', 'raza5', 'raza6',
          'mayor1', 'mayor2', 'mayor3', 'mayor4', 'moto', 'tolva2', 'emp1', 'emp2', 'emp4', 'emp7', 'campo']
 NOMBRE_HITO = dict(tijeras='Tijeras', aspi='Aspiradora', resorte='Zapatillas con resorte', tost1='Tostadero 1', tost3='Tostadero 3', tost5='Tostadero 5', moto='Turbina',
                    tolva2='Tolva del fondo', emp1='Chef Curri (empleado 1)', emp2='Lionel Pesci (2)', emp4='Lebrote James (4)', emp7='Novak Porrovic (7)',
-                   campo='Segunda zona (fin)', manguera='Manguera', bici='Bici', gomera='Gomera', cano='Caño de vacío', cuatri='Cuatriciclo',
+                   campo='Segunda zona (fin)', manguera='Manguera', bici='Bici', gomera='Gomera', cano='Caño de vacío', cuatri='Cuatriciclo', acoplado='Acoplado',
                    aspersor1='Aspersor 1', aspersor3='Aspersor 3', aspersor6='Aspersor 6', **{f'raza{i+1}': RAZAS[i][0] for i in range(6)},
                    **{f'mayor{i}': BASE['mayor'][i][0] for i in range(1, 5)})
 
@@ -166,6 +168,24 @@ def herramienta(s):
 
 def ingreso(s, cfg, perf, detalle=False):
     """$ por segundo con el estado s, en régimen."""
+    if 'acoplado' not in s.tools: return _ingreso(s, cfg, perf, detalle)
+    # El acoplado (Acoplado.cs): estacionado al lado de un corral, los empleados descargan ahí en vez de caminar hasta un
+    # pistaccio. A cambio, lo que juntan lo tenés que llevar vos: cada acoplado lleno es un viaje en el cuatri y el volcado.
+    # Va en el corral donde más rinde; llevarlo sale del tiempo del jugador.
+    mejor = _ingreso(s, cfg, perf, detalle)
+    valor = lambda r: r[0] if detalle else r
+    vel = 4 * 1.1 ** s.lv['zap'] * cfg['cuatri_vel']
+    for i in range(len(RAZAS)):
+        if s.plantas[i] <= 0: continue
+        d = min(DIST_CLUB[i], DIST_FONDO[i] if 'tolva2' in s.tools else math.inf)
+        _, det = _ingreso(s, cfg, perf, True, i)
+        viaje = det['por_corral'].get(i, 0.0) / cfg['aco_cap'] * (2 * d / vel + cfg['aco_maniobra']) / perf['eff']
+        r = _ingreso(s, cfg, perf, detalle, i, min(0.9, viaje))
+        if valor(r) > valor(mejor): mejor = r
+    return mejor
+
+
+def _ingreso(s, cfg, perf, detalle=False, aco=-1, manejando=0.0):
     eff = perf['eff']
     spd = 4 * 1.1 ** s.lv['zap']
     viaje = spd * (cfg['cuatri_vel'] if 'cuatri' in s.tools else cfg['bici_vel'] if 'bici' in s.tools else 1.0)   # en el camino
@@ -196,7 +216,7 @@ def ingreso(s, cfg, perf, detalle=False):
     mv = max(mv, PASO_PLANTAS * math.sqrt(n) / spd)
 
     # oferta de cada corral (cogollos/s si se cosecha todo lo que rebrota)
-    corrales = []
+    corrales = []; premio = {}
     for i, (nom, val, reb, dist, _, _) in enumerate(RAZAS):
         p = s.plantas[i]
         if p <= 0: continue
@@ -212,11 +232,18 @@ def ingreso(s, cfg, perf, detalle=False):
         tiros = cap / cfg['mayor'][s.mayor][1] if cfg['mayor_rapido'] else cap   # cada tiro lleva un paquete entero
         ciclo = Np / n * (cut * clics + mv) + 2 * dist / viaje + max(1, tiros) * un
         thr = cap / ciclo * eff
+        # arriba del cuatri con el acoplado: lo que no entra en el tanque pasa atrás; un viaje largo cada tanto y paga más
+        if 'acoplado' in s.tools:
+            NpA = cfg['aco_cap'] / bpp; d0 = min(RAZAS[i][3], DIST_FONDO[i] if 'tolva2' in s.tools else math.inf)
+            cicloA = NpA / n * (cut * clics + mv) + 2 * d0 / viaje + cfg['aco_maniobra']
+            thrA = cfg['aco_cap'] / cicloA * eff
+            if thrA * cfg['aco_premio'] > thr: thr = thrA; premio[i] = cfg['aco_premio']
         if cfg.get('curtido', True): val = val * (1 + CURTIDO_PASO * curtido_nivel(s.barridos[i]))
-        corrales.append(dict(i=i, val=val, plantas_s=plantas_s, thr=thr, plantas=p, reb=R))
+        val_emp = val * (cfg['aco_premio'] if i == aco else 1.0); val = val * premio.get(i, 1.0)
+        corrales.append(dict(i=i, val=val, val_emp=val_emp, plantas_s=plantas_s, thr=thr, plantas=p, reb=R))
 
     # jugador primero: mochila fraccional por valor por segundo de su tiempo
-    tiempo = 1.0 - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; cog = 0.0; uso = {}; resto = {}; barre = {}
+    tiempo = 1.0 - manejando - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; cog = 0.0; uso = {}; resto = {}; barre = {}
     for c in sorted(corrales, key=lambda c: -c['val'] * c['thr']):
         oferta = c['plantas_s'] * bpp           # cogollos/s disponibles
         t = min(tiempo, oferta / c['thr']); tiempo -= t
@@ -232,21 +259,24 @@ def ingreso(s, cfg, perf, detalle=False):
     # Como en Cuadrilla.cs y Peones.cs (12/12): uno por nivel de Empleados, el primero es Curri.
     # Curri tira cada planta desde donde está; los demás juntan 3 plantas y caminan hasta el alcance de su remate.
     per = cfg['dron_periodo'] if 'dron' in s.tools else cfg['emp_periodo']
-    v_emp = 0.0
+    v_emp = 0.0; por_corral = {}      # cogollos/s de los empleados en cada corral
     dist = {}
     for i in range(len(RAZAS)):
         d = RAZAS[i][3]
         if 'tolva2' in s.tools: d = min(d, DIST_FONDO[i])
-        if 'cano' in s.tools: d = min(d, cfg['cano_dist'])
+        # el caño es solo tuyo (y del dron): hasta el 26/12 acá se les contaba también a los empleados, y no lo usan
+        if cfg.get('cano_empleados', False) and 'cano' in s.tools: d = min(d, cfg['cano_dist'])
+        if i == aco: d = min(d, cfg['aco_dist'])
         dist[i] = d
     def cuadrilla(horas, seg_por_planta):
         nonlocal v_emp, cog
-        for c in sorted(corrales, key=lambda c: -c['val']):
+        for c in sorted(corrales, key=lambda c: -c['val_emp']):
             if horas <= 0: break
             sp = seg_por_planta(dist[c['i']])
             toma = min(horas / sp, max(0.0, resto[c['i']]))
             horas -= toma * sp; resto[c['i']] -= toma
-            v_emp += toma * y * c['val']; cog += toma * y
+            v_emp += toma * y * c['val_emp']; cog += toma * y
+            por_corral[c['i']] = por_corral.get(c['i'], 0.0) + toma * y
     for e in range(s.lv.get('emp', 0)):
         r = s.ritmo[e]
         cos = (per * cfg['ritmo_cosecha'] ** r + cfg['peon_paso_planta']) / cfg['peon_manojo']   # por planta: cada parada corta un manojo
@@ -261,7 +291,7 @@ def ingreso(s, cfg, perf, detalle=False):
     plumas = 1 + (cfg['plumas'] if 'gomera' in s.tools else 0.0)
     tot = (v_jug * dorado + v_emp) * W * plumas
     if detalle:
-        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp, barre=barre, cogollos=cog)
+        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp, barre=barre, cogollos=cog, por_corral=por_corral, aco=aco, manejando=manejando, granel=sorted(premio))
     return tot
 
 
@@ -277,7 +307,7 @@ def candidatos(s, cfg):
         if k in s.tools or not s.has(req): continue
         if k == 'tolva2': c = cfg['tolva2']
         if k in NUEVAS_K and not cfg['nuevas']: continue
-        if k in cfg.get('precios', {}): c = cfg['precios'][k]
+        if k in cfg['precios']: c = cfg['precios'][k]     # --cfg '{"precios": {"cuatri": 50000}}' para probar otros
         if k in ('guantes', 'bolso') and h != 'mano': continue
         if k in ('podar', 'justo', 'carret', 'guadana') and h != 'tijeras': continue
         out.append((c, k, ('tool', k)))

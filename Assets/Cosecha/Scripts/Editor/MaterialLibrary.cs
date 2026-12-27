@@ -115,6 +115,8 @@ namespace Cosecha.EditorTools
             ["M_Radio_Metal"] = new Spec { color = "#c3ccd4", spec = 1.0f, smooth = 0.75f, rim = 0.5f, noise = 0, shadow = "#7f88b0" },
             // --- el pueblo en cajas (SceneBuilder.Pueblo.cs, 26/12): un color por local
             ["M_Pueblo_Pared"] = new Spec { color = "#f1e2c4", noise = 0.07f, noiseScale = 2.5f, rim = 0.2f },
+            ["M_AcopladoMadera"] = new Spec { color = "#ffffff", noise = 0.12f, noiseScale = 5f, rim = 0.2f },   // el color va en los vértices
+            ["M_AcopladoMonton"] = new Spec { color = "#5d7f36", noise = 0.35f, noiseScale = 14f, rim = 0.15f, shadow = "#5a6a3a" },   // lo de abajo del montón (AcopladoVista.cs)
             ["M_Pueblo_Zocalo"] = new Spec { color = "#a89a88", noise = 0.12f, noiseScale = 5f, rim = 0.15f },
             ["M_Pueblo_Madera"] = new Spec { color = "#9a6438", noise = 0.14f, noiseScale = 6f, rim = 0.2f, shadow = "#a07a6a" },
             ["M_Pueblo_MaderaClara"] = new Spec { color = "#d3a062", noise = 0.12f, noiseScale = 7f, rim = 0.25f, shadow = "#b0805a" },

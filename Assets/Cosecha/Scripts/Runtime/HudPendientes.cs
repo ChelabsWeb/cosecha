@@ -23,7 +23,7 @@ namespace Cosecha
             public VisualElement el, pic, track, fill; public Label titulo, dato, cola, monto;
             public int raza = -1; public float pulso;
         }
-        readonly FichaUi[] fichas = new FichaUi[5];
+        readonly FichaUi[] fichas = new FichaUi[6];
         readonly List<Pendientes.Ficha> pendLista = new List<Pendientes.Ficha>();
         int pendOrden = -1; float pendT;
         const float Pulso = 0.5f;
@@ -70,6 +70,8 @@ namespace Cosecha
             var moho = fichas[(int)Pendientes.Tipo.Moho] = Ficha(false, false, false, null);
             var gota = Caja("pz-gota"); gota.generateVisualContent += DibujarGota; moho.el.Insert(0, gota); moho.pic = gota;
 
+            fichas[(int)Pendientes.Tipo.Acoplado] = Ficha(false, true, false, "pz-fill--hoja");
+            fichas[(int)Pendientes.Tipo.Acoplado].cola.style.display = DisplayStyle.None;
             fichas[(int)Pendientes.Tipo.Meta] = Ficha(false, true, false, "pz-fill--oro");
             fichas[(int)Pendientes.Tipo.Meta].cola.style.display = DisplayStyle.None;
 
@@ -112,6 +114,7 @@ namespace Cosecha
         public void EncargoPulso() => fichas[(int)Pendientes.Tipo.Encargo].pulso = Pulso;
         public void PedidoPulso() => fichas[(int)Pendientes.Tipo.Pedido].pulso = Pulso;
 
+        public void AcopladoPulso() => fichas[(int)Pendientes.Tipo.Acoplado].pulso = Pulso;
         public void MetaPulso() => fichas[(int)Pendientes.Tipo.Meta].pulso = Pulso;
 
         // Crece a 1,08 y vuelve, como el latido de la plata pero más chico.
@@ -197,7 +200,7 @@ namespace Cosecha
             var S = g.S;
             bool abajo = g.EnCueva && !g.EnCasa;
             Pendientes.Lista(S, abajo, pendLista);
-            int orden = 0; foreach (var f in pendLista) orden = orden * 6 + (int)f.Tipo + 1;
+            int orden = 0; foreach (var f in pendLista) orden = orden * 7 + (int)f.Tipo + 1;
             if (orden != pendOrden)
             {
                 pendOrden = orden; pendT = 0;
@@ -244,6 +247,11 @@ namespace Cosecha
                         f.titulo.text = Pendientes.MohoTitulo(gr);
                         f.dato.text = Pendientes.MohoDato(gr);
                         f.pic.MarkDirtyRepaint();
+                        break;
+                    case Pendientes.Tipo.Acoplado:
+                        f.titulo.text = "Acoplado";
+                        f.dato.text = p.Estado == Pendientes.Estado.Lista ? "lleno, volcalo" : Acoplado.Cuenta(S);
+                        f.fill.style.width = Length.Percent(Acoplado.Avance(S) * 100);
                         break;
                     case Pendientes.Tipo.Meta:
                         f.titulo.text = "Meta";

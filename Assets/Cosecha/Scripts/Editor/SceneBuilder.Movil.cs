@@ -21,11 +21,15 @@ namespace Cosecha.EditorTools
             vista.bici = BuildVehiculo(root, Vehiculo.Bici, vista.lugarBici);
             vista.cuatri = BuildVehiculo(root, Vehiculo.Cuatri, vista.lugarCuatri);
             BuildEstacionamiento(vista.lugarBici);
+            vista.acoplado = BuildAcoplado(root, vista.cuatri);
             MaterialLibrary.Remap(root.gameObject, "Placeholder");     // los colores de las primitivas pasan a ser materiales toon
+            vista.bahias = BuildBahias(root);   // después del Remap: le cambiaba el shader al texto de los carteles
             foreach (var m in movilMats.Values) Object.DestroyImmediate(m);
             movilMats.Clear();
             // aparecen cuando los comprás (VehiculosVista.Sync)
             vista.bici.gameObject.SetActive(false); vista.cuatri.gameObject.SetActive(false);
+            if (vista.acoplado) vista.acoplado.gameObject.SetActive(false);
+            foreach (var b in vista.bahias) b.SetActive(false);   // cada una con su corral (VehiculosVista.SyncBahias)
             Debug.Log($"[Cosecha] Vehículos: bici en {vista.lugarBici.position:F2}, cuatri en {vista.lugarCuatri.position:F2}");
             return vista;
         }
@@ -358,6 +362,66 @@ namespace Cosecha.EditorTools
             foreach (var r in root.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
             Debug.Log($"[Cosecha] Cuerpo del jugador: {(cv.provisorio ? "Peon.fbx (provisorio)" : "Rasta.fbx")}");
             return cv;
+        }
+
+        // El acoplado del cuatri: Acoplado.fbx (vehiculos.py, «ACOPLADO»). El portón viene suelto y acá se cuelga de la caja.
+        static AcopladoVista BuildAcoplado(Transform root, VehiculoVista cuatri)
+        {
+            var pf = Prefab(Models + "Acoplado.fbx", "Placeholder");
+            if (!pf) { Debug.LogError("[Cosecha] Falta Acoplado.fbx (cosecha-assets/blender/vehiculos.py only=acoplado)"); return null; }
+            var go = new GameObject("Acoplado"); go.transform.SetParent(root, false);
+            var v = go.AddComponent<AcopladoVista>();
+            var bc = go.AddComponent<BoxCollider>(); bc.center = new Vector3(0, Acoplado.Alto * 0.5f, Acoplado.Atras); bc.size = new Vector3(Acoplado.Ancho, Acoplado.Alto, Acoplado.Largo);
+            v.choque = bc;
+            var cuerpo = new GameObject("Cuerpo").transform; cuerpo.SetParent(go.transform, false); v.cuerpo = cuerpo;
+            var m = (GameObject)PrefabUtility.InstantiatePrefab(pf, cuerpo);
+            PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            m.transform.localPosition = Vector3.zero;
+            Transform F(string n) => PlantField.FindDeep(m.transform, n);
+            var frente = F("Frente");
+            if (frente) { Vector3 d = frente.position - cuerpo.position; d.y = 0; if (d.sqrMagnitude > 1e-4f) m.transform.RotateAround(cuerpo.position, Vector3.up, Vector3.SignedAngle(d, cuerpo.forward, Vector3.up)); }
+            v.caja = F("Caja"); v.porton = F("Porton"); v.carga = F("Carga");
+            v.porton.SetParent(v.caja, true); v.carga.SetParent(v.caja, true);
+            v.ruedas = new[] { F("Rueda_I"), F("Rueda_D") };
+            v.relleno = MaterialLibrary.Get("M_AcopladoMonton");
+            foreach (var r in m.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            cuatri.Estacionar(cuatri.transform.position, Vehiculos.LugarRumbo, false); v.Enderezar(cuatri);
+            var bocha = F("Enganche").position; var atras = cuatri.transform.TransformPoint(new Vector3(0, bocha.y - cuatri.transform.position.y, -Acoplado.Enganche));
+            Debug.Log($"[Cosecha] Acoplado: la bocha a {Vector3.Distance(bocha, atras):0.000} m del enganche del cuatri");
+            return v;
+        }
+
+        // El lugar de cada parcela para dejar los vehículos (Bahias.cs): dos troncos en el fondo y un cartel. La tierra la pinta el terreno.
+        static GameObject[] BuildBahias(Transform root)
+        {
+            var l = new GameObject[Bahias.Cuantas];
+            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Crema/DynaPuff-700.ttf");
+            for (int i = 0; i < l.Length; i++)
+            {
+                int c = i + Bahias.Primera; var r = Bahias.Planta(c); float lado = Bahias.Lado(c);
+                var t = new GameObject("Bahia" + (c + 1)).transform; t.SetParent(root, false); l[i] = t.gameObject;
+                float fondo = r.center.x + lado * (Bahias.Ancho / 2 - 0.12f);
+                Vector3 P(float x, float z, float y) => new Vector3(x, GroundShape.Height(x, z) + y, z);
+                foreach (float dz in new[] { -2.3f, 2.3f })
+                {
+                    Vector3 a = P(fondo, r.center.y + dz - 1.35f, 0.13f), b = P(fondo, r.center.y + dz + 1.35f, 0.13f);
+                    var tr = CajaPueblo(t, "Tronco", (a + b) / 2, new Vector3(0.3f, (b - a).magnitude / 2, 0.3f), "M_Pueblo_Madera", PrimitiveType.Cylinder);
+                    tr.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (b - a).normalized);
+                }
+                // el cartel, entre los dos troncos y mirando al camino
+                var k = new GameObject("Cartel").transform; k.SetParent(t, false);
+                k.SetPositionAndRotation(P(fondo + lado * 0.1f, r.center.y, 0), Quaternion.Euler(0, lado * 90f, 0));   // -z local mira al camino
+                CajaPueblo(k, "Poste", new Vector3(0, 0.75f, 0.05f), new Vector3(0.11f, 1.7f, 0.11f), "M_Pueblo_Madera");
+                CajaPueblo(k, "Marco", new Vector3(0, 1.55f, 0), new Vector3(1.86f, 0.56f, 0.06f), "M_Pueblo_Madera");
+                CajaPueblo(k, "Tabla", new Vector3(0, 1.55f, -0.02f), new Vector3(1.74f, 0.44f, 0.06f), "M_Pueblo_Cartel_Taller");
+                if (!font) continue;
+                var go = new GameObject("Texto"); go.transform.SetParent(k, false); go.transform.localPosition = new Vector3(0, 1.555f, -0.056f);
+                var tm = go.AddComponent<TextMesh>();
+                tm.font = font; tm.fontSize = 96; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = PuebloVista.Crema;
+                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = TextoMaterial(font, "M_TextoPueblo"); mr.shadowCastingMode = ShadowCastingMode.Off;
+                PuebloVista.Escribir(tm, "Estacionamiento", 0.024f, 1.6f);
+            }
+            return l;
         }
 
         // Un bicicletero al lado de donde queda la bici: está desde el principio, para que se vea dónde van.
