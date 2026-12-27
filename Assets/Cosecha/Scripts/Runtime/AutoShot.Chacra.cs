@@ -24,7 +24,7 @@ namespace Cosecha
             {
                 string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido"
                     : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : args[i] == "-autoshot-herramientas" ? "herramientas"
-                    : args[i] == "-autoshot-entradas" ? "entradas" : args[i] == "-autoshot-pueblo" ? "pueblo" : null;
+                    : args[i] == "-autoshot-entradas" ? "entradas" : args[i] == "-autoshot-pueblo" ? "pueblo" : args[i] == "-autoshot-metas" ? "metas" : null;
                 if (modo == null) continue;
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                 var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -46,6 +46,7 @@ namespace Cosecha
             if (chacra == "herramientas") return ChacraHerramientas(g);
             if (chacra == "entradas") return ChacraEntradas(g);
             if (chacra == "pueblo") return RecorrerPueblo(g);
+            if (chacra == "metas") return RecorrerMetas(g);   // AutoShot.Metas.cs
             return ChacraPerf(g);
         }
 

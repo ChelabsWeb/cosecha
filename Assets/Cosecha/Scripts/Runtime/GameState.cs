@@ -39,6 +39,7 @@ namespace Cosecha
         // segundos que le quedan, premio, espera hasta el próximo, cumplidos, vencidos y tu ritmo en cogollos por segundo
         public int encRaza, encUltima, encPide, encLleva, encHechos, encFallados;
         public float encResta, encPremio, encEspera, encRitmo;
+        public int metas;                                                       // metas de cogollos cumplidas (Metas.cs)
         public int canos, dronados;                                             // tiros que entraron por el caño · cogollos que juntó el dron
         // la cueva (Humedad.cs): el medidor de cada grupo de macetas y los cogollos con moho del tanque
         public float[] humedad = new float[Macetas.Grupos];
@@ -123,6 +124,8 @@ namespace Cosecha
             s.mayor = Mathf.Clamp(s.mayor, 0, Economy.Mayor.Length - 1);
             // Hasta el 12/12 el Chef Churri se compraba aparte; ahora es el primero del plantel: suma un empleado.
             if (s.tools.Remove("curri")) s.SetLv("emp", Mathf.Min(s.Lv("emp") + 1, CuadrillaMax));
+            // las partidas de antes no traen las metas: las que ya pasaron quedan cumplidas, sin cobrarlas todas juntas
+            s.metas = json.Contains("\"metas\"") ? Metas.Cumplidas(s) : Metas.Pasadas(s.sold);
             Hongos.AlDia(s);   // línea hongos: las partidas de antes no traen canasta
             s.ritmo = Medida(s.ritmo, 0);
             s.zonaDe = Medida(s.zonaDe, 0);

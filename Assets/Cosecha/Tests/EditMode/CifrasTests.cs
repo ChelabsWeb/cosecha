@@ -24,6 +24,14 @@ namespace Cosecha.Tests
         [TestCase(9999999f, "$9,99 M")]
         public void Hasta_diez_millones_lleva_dos_decimales(float v, string esperado) => Assert.AreEqual(esperado, Cifras.Hud(v));
 
+        [TestCase(-5, "0")]
+        [TestCase(642, "642")]
+        [TestCase(999999, "999.999")]
+        [TestCase(1000000, "1 M")]
+        [TestCase(1259999, "1,25 M")]
+        [TestCase(1000000000, "1.000 M")]
+        public void Las_cantidades_siguen_la_misma_regla_sin_el_signo(int n, string esperado) => Assert.AreEqual(esperado, Cifras.Cantidad(n));
+
         [TestCase(10000000f, "$10 M")]
         [TestCase(695500000f, "$695,5 M")]
         [TestCase(20000000f, "$20 M")]

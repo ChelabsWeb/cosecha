@@ -1087,10 +1087,20 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - **El cartel dice cuántas cosas te alcanzan** ahí; si no te alcanza ninguna, dice el rubro. El Gordo te manda al local que vende lo próximo.
 - **A pie desde el club** (4 m/s): ferretería 3,5 s, vivero 4,8, riego 6,5, taller 7,8.
 - La bici y el cuatri ahora se estacionan al lado del taller; la guadaña y el ciclón de muestra están en el mostrador de la ferretería. Los empleados rodean los locales (`Pueblo.Rumbo`).
-- El cantero del medio de la plaza (`Pueblo.Isla`) está reservado para el cartel de las metas (G3).
+- El cantero del medio de la plaza (`Pueblo.Isla`) lleva el cartel de las metas (G3).
 - Rendimiento: 41,8 cuadros por segundo de promedio y 37,4 en el fondo; el pueblo no se nota. Capturas y comprobaciones: `-autoshot-pueblo`.
 - **Falta:** quién atienda en cada local (sin personaje ni frases: las escribe el usuario) y los modelos.
 - De paso: jugando en primera persona se veía una boquilla de aspiradora suelta en el origen del mapa (`Herramientas.Kit` prendía una malla del cuerpo escondido). Arreglado, con test.
+
+**G3, las metas (26/12, 22 h; hecho, sin publicar, falta opinión):** 100, 250, 500, 1.000, 2.500… hasta mil millones de cogollos vendidos (`Metas.cs`). Cuentan también los que venden los empleados; los hongos no.
+- **Por qué esos escalones y no de ×10:** en la chacra entera se venden unos 72.000 cogollos. De a ×10 habría 9 minutos entre una meta y otra; así cae una cada 2 o 3 minutos (bueno: 1:57, 3:47, 5:31, 7:31, 10:08, 13:04, 15:42, 18:42, 21:05). La de 100.000 y las que siguen quedan para la cueva.
+- **Premio:** el 10 % de todo lo que ganaste hasta ahí, redondeado a dos cifras. No abren ni bloquean nada (lo de abrir parcelas y locales sigue en 9.5). Números en `ECONOMIA.md`, al final.
+- **El cartel de la plaza** (`MetasVista.cs`, `SceneBuilder.Metas.cs`): lo vendido, la barra y la próxima meta, de los dos lados; arriba, un cogollo de oro que crece con cada una (de 0,85 a 3 m).
+- **En el HUD** es una ficha más de lo pendiente (`Pendientes.Tipo.Meta`): aparece con la primera venta, va última y deja su lugar si hay otras tres cosas.
+- Las partidas viejas dan por cumplidas las que ya habían pasado, sin cobrarlas. En el admin, «Metas de cogollos» deja lo vendido justo en la próxima.
+- El cantero se corrió un metro: el zócalo cortaba la línea recta del club al local de riego, y los empleados ahora también lo rodean.
+- Rendimiento: 41,2 cuadros por segundo de promedio y 36,7 en el fondo. Capturas y comprobaciones: `-autoshot-metas`.
+- **Falta:** qué dice el Gordo al llegar a una meta (la frase la escribe el usuario) y el modelo del cartel.
 
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
@@ -1101,5 +1111,5 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - ¿240 m de camino está bien, o más chico o más grande?
 - ¿Los cinco locales, o algunos juntos (ferretería con riego, por ejemplo)?
 - ¿La casa de juego al fondo del camino, o en el pueblo?
-- ¿Las metas abren parcelas y locales, o solo dan premio?
+- ¿Las metas abren parcelas y locales, o solo dan premio? (Hoy solo dan premio.)
 - ¿La integración de la vuelta 2 se publica como v0.5 antes de arrancar esto?

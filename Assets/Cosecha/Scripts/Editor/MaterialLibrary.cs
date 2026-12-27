@@ -129,6 +129,9 @@ namespace Cosecha.EditorTools
             ["M_Pueblo_Cartel_Vivero"] = new Spec { color = "#34702a", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#0f2a0a" },
             ["M_Pueblo_Cartel_Riego"] = new Spec { color = "#1d669e", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#08263e" },
             ["M_Pueblo_Cartel_Taller"] = new Spec { color = "#5e3a8c", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#211035" },
+            // el cartel de las metas (SceneBuilder.Metas.cs)
+            ["M_Metas_Tabla"] = new Spec { color = "#6b3a1e", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#24120a" },
+            ["M_Metas_Barra"] = new Spec { color = "#ffc936", noise = 0, rim = 0.2f, emission = "#5a4204", shadow = "#e0a030" },
             ["M_Ent_Letra"] = new Spec { color = "#fff0d2", rim = 0.2f, noise = 0, emission = "#6b6350", shadow = "#fff0d2" },   // los nombres de las entradas: algo de luz propia, para que a contraluz no queden grises
             ["M_Radio_Luz"] = new Spec { color = "#ffb347", rim = 0, noise = 0, shadow = "#ffb347" },   // el color y la emisión los pone RadioVista
             ["M_Radio_Nota"] = new Spec { color = "#e8456a", rim = 0.3f, noise = 0, shadow = "#e8456a", emission = "#5a1424" },

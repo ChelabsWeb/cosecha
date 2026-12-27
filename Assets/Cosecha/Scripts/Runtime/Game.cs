@@ -957,6 +957,7 @@ namespace Cosecha
             CotorrasTick(dt);
             EncargosTick(dt);
             DeudaTick(dt);
+            MetasTick();   // Game.Metas.cs
             cano?.Tick(dt, fx, n => { if (pistaccio) pistaccio.Traga(n, false); sfx?.CanoLlega(Flat(player.transform.position - HopClub)); });
             dron?.Tick(dt, this);
             sfx?.SetDron(dron && dron.Volando && !Abajo ? Flat(player.transform.position - dron.Pos) : -1, dron && dron.Piloto != null && dron.Piloto.Cargado);

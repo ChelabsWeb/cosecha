@@ -4,7 +4,7 @@
 //    la galería de hongos es la canasta, con la misma forma y un tramo por especie. Avisa en naranja desde el 85 % y en
 //    rojo, con la palabra, cuando ya no entra nada. Al lado va lo que vale la canasta.
 // 3) Lo pendiente: hasta tres fichas ordenadas por apuro (Pendientes.cs): la cuota con sus cuatro estados, el encargo
-//    del Gordo, el pedido del pizarrón y la humedad, que aparece solo cuando un grupo se acerca al moho.
+//    del Gordo, el pedido del pizarrón, la humedad, que aparece solo cuando un grupo se acerca al moho, y la meta.
 // Debajo quedan, por ahora, los primeros pasos (HudTutorial.cs). La esquina de abajo a la izquierda queda libre.
 using System.Collections.Generic;
 using UnityEngine;
@@ -23,7 +23,7 @@ namespace Cosecha
             public VisualElement el, pic, track, fill; public Label titulo, dato, cola, monto;
             public int raza = -1; public float pulso;
         }
-        readonly FichaUi[] fichas = new FichaUi[4];
+        readonly FichaUi[] fichas = new FichaUi[5];
         readonly List<Pendientes.Ficha> pendLista = new List<Pendientes.Ficha>();
         int pendOrden = -1; float pendT;
         const float Pulso = 0.5f;
@@ -70,6 +70,9 @@ namespace Cosecha
             var moho = fichas[(int)Pendientes.Tipo.Moho] = Ficha(false, false, false, null);
             var gota = Caja("pz-gota"); gota.generateVisualContent += DibujarGota; moho.el.Insert(0, gota); moho.pic = gota;
 
+            fichas[(int)Pendientes.Tipo.Meta] = Ficha(false, true, false, "pz-fill--oro");
+            fichas[(int)Pendientes.Tipo.Meta].cola.style.display = DisplayStyle.None;
+
             BuildTutorial(colIzq);   // HudTutorial.cs: los primeros pasos, hasta que los termina o los saltea con T
         }
 
@@ -108,6 +111,8 @@ namespace Cosecha
         public void CuotaPulso() => fichas[(int)Pendientes.Tipo.Cuota].pulso = Pulso;
         public void EncargoPulso() => fichas[(int)Pendientes.Tipo.Encargo].pulso = Pulso;
         public void PedidoPulso() => fichas[(int)Pendientes.Tipo.Pedido].pulso = Pulso;
+
+        public void MetaPulso() => fichas[(int)Pendientes.Tipo.Meta].pulso = Pulso;
 
         // Crece a 1,08 y vuelve, como el latido de la plata pero más chico.
         static void Latir(VisualElement e, float t)
@@ -192,7 +197,7 @@ namespace Cosecha
             var S = g.S;
             bool abajo = g.EnCueva && !g.EnCasa;
             Pendientes.Lista(S, abajo, pendLista);
-            int orden = 0; foreach (var f in pendLista) orden = orden * 5 + (int)f.Tipo + 1;
+            int orden = 0; foreach (var f in pendLista) orden = orden * 6 + (int)f.Tipo + 1;
             if (orden != pendOrden)
             {
                 pendOrden = orden; pendT = 0;
@@ -239,6 +244,11 @@ namespace Cosecha
                         f.titulo.text = Pendientes.MohoTitulo(gr);
                         f.dato.text = Pendientes.MohoDato(gr);
                         f.pic.MarkDirtyRepaint();
+                        break;
+                    case Pendientes.Tipo.Meta:
+                        f.titulo.text = "Meta";
+                        f.dato.text = Metas.Dato(S);
+                        f.fill.style.width = Length.Percent(Metas.Avance(S) * 100);
                         break;
                 }
             }

@@ -64,6 +64,7 @@ namespace Cosecha.EditorTools
             game.vehiculos = BuildVehiculos();
             game.cuerpo = BuildCuerpo();
             var pueblo = BuildPueblo(game);   // los locales de la plaza (SceneBuilder.Pueblo.cs)
+            game.metas = BuildMetas(game, pueblo.textoMat);   // el cartel de la plaza (SceneBuilder.Metas.cs)
             BuildHerramientas(game, vm, game.cuerpo, pueblo.ferreteria);   // línea chacra: guadaña y ciclón con modelo propio (SceneBuilder.Chacra.cs)
             game.pistaccio = BuildPistaccio(hopper);   // línea mascota (SceneBuilder.Pistaccio.cs)
 

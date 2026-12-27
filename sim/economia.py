@@ -124,6 +124,12 @@ MINIMO_LIMPIO = 64          # Barrido.MinimoLimpio: con menos plantas el corral 
 def curtido_nivel(barridos):
     return sum(1 for u in CURTIDO_UMBRAL if barridos >= u)
 
+# Metas de cogollos vendidos (Metas.cs, 26/12): 100, 250, 500, 1.000, 2.500… Cada una paga una parte de todo lo que
+# ganaste hasta ahí. PROVISORIO.
+METAS_PARTE = 0.10
+def meta(i):
+    return (100, 250, 500)[i % 3] * 10 ** (i // 3)
+
 HITOS = ['tijeras', 'manguera', 'aspi', 'bici', 'gomera', 'cano', 'cuatri', 'aspersor1', 'aspersor3', 'aspersor6', 'resorte', 'tost1', 'tost3', 'tost5', 'raza2', 'raza3', 'raza4', 'raza5', 'raza6',
          'mayor1', 'mayor2', 'mayor3', 'mayor4', 'moto', 'tolva2', 'emp1', 'emp2', 'emp4', 'emp7', 'campo']
 NOMBRE_HITO = dict(tijeras='Tijeras', aspi='Aspiradora', resorte='Zapatillas con resorte', tost1='Tostadero 1', tost3='Tostadero 3', tost5='Tostadero 5', moto='Turbina',
@@ -142,6 +148,8 @@ class Estado:
         s.ritmo = [0] * 7
         s.aspersor = [False] * 6
         s.barridos = [0.0] * 6     # corrales barridos, por corral (tierra curtida)
+        s.vendidos = 0.0           # cogollos vendidos (Metas.cs)
+        s.metas = []               # (segundo, meta, premio) de las cumplidas
 
     def has(s, k):
         if k is None: return True
@@ -208,11 +216,11 @@ def ingreso(s, cfg, perf, detalle=False):
         corrales.append(dict(i=i, val=val, plantas_s=plantas_s, thr=thr, plantas=p, reb=R))
 
     # jugador primero: mochila fraccional por valor por segundo de su tiempo
-    tiempo = 1.0 - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; uso = {}; resto = {}; barre = {}
+    tiempo = 1.0 - (cfg['manguera_tiempo'] if 'manguera' in s.tools else 0.0); v_jug = 0.0; cog = 0.0; uso = {}; resto = {}; barre = {}
     for c in sorted(corrales, key=lambda c: -c['val'] * c['thr']):
         oferta = c['plantas_s'] * bpp           # cogollos/s disponibles
         t = min(tiempo, oferta / c['thr']); tiempo -= t
-        v_jug += t * c['thr'] * c['val']; uso[c['i']] = t
+        v_jug += t * c['thr'] * c['val']; cog += t * c['thr']; uso[c['i']] = t
         resto[c['i']] = c['plantas_s'] - t * c['thr'] / bpp
         # corrales barridos por segundo: las pasadas enteras del jugador (como mucho una por rebrote), si el corral ya
         # cuenta y si la mitad o más la corta él (Barrido.ParteLimpio)
@@ -232,13 +240,13 @@ def ingreso(s, cfg, perf, detalle=False):
         if 'cano' in s.tools: d = min(d, cfg['cano_dist'])
         dist[i] = d
     def cuadrilla(horas, seg_por_planta):
-        nonlocal v_emp
+        nonlocal v_emp, cog
         for c in sorted(corrales, key=lambda c: -c['val']):
             if horas <= 0: break
             sp = seg_por_planta(dist[c['i']])
             toma = min(horas / sp, max(0.0, resto[c['i']]))
             horas -= toma * sp; resto[c['i']] -= toma
-            v_emp += toma * y * c['val']
+            v_emp += toma * y * c['val']; cog += toma * y
     for e in range(s.lv.get('emp', 0)):
         r = s.ritmo[e]
         cos = (per * cfg['ritmo_cosecha'] ** r + cfg['peon_paso_planta']) / cfg['peon_manojo']   # por planta: cada parada corta un manojo
@@ -253,7 +261,7 @@ def ingreso(s, cfg, perf, detalle=False):
     plumas = 1 + (cfg['plumas'] if 'gomera' in s.tools else 0.0)
     tot = (v_jug * dorado + v_emp) * W * plumas
     if detalle:
-        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp, barre=barre)
+        return tot, dict(ocioso=tiempo, uso=uso, v_jug=v_jug, v_emp=v_emp, barre=barre, cogollos=cog)
     return tot
 
 
@@ -303,6 +311,18 @@ def aplicar(s, cfg, acc):
     elif t == 'aspersor': s.aspersor[k] = True
 
 
+def esperar(s, cfg, perf, t, seg, ganado):
+    """pasan seg segundos vendiendo: suma lo barrido y lo vendido, y devuelve la plata de las metas que se cumplieron."""
+    I, det = ingreso(s, cfg, perf, True)
+    for i, b in det['barre'].items(): s.barridos[i] += b * seg
+    antes = s.vendidos; s.vendidos += det['cogollos'] * seg; plata = 0.0
+    while cfg.get('metas', True) and s.vendidos >= meta(len(s.metas)):
+        n = len(s.metas); dt = (meta(n) - antes) / max(1e-9, det['cogollos'])
+        p = cfg.get('metas_parte', METAS_PARTE) * (ganado + dt * I + plata); plata += p
+        s.metas.append((t + dt, meta(n), p))
+    return plata
+
+
 def jugar(cfg, perf, seed=1, tmax=7200):
     rng = random.Random(seed)
     s = Estado(cfg); money = 0.0; t = 0.0; ganado = 0.0
@@ -336,16 +356,16 @@ def jugar(cfg, perf, seed=1, tmax=7200):
         if best is None or wait_campo <= max(0.0, (best[1] - money) / I):
             cs = [cc for cc, *_ in candidatos(s, cfg)]
             nada = min(wait_campo, max(0.0, (min(cs) - money) / I)) if cs else wait_campo
-            for i, b in ingreso(s, cfg, perf, True)[1]['barre'].items(): s.barridos[i] += b * wait_campo
-            t += wait_campo; money += wait_campo * I; ganado += wait_campo * I
+            extra = esperar(s, cfg, perf, t, wait_campo, ganado)
+            t += wait_campo; money += wait_campo * I + extra; ganado += wait_campo * I + extra
             log.append((t, 'campo', cfg['campo'], I, 0.0, nada)); curva.append((t, money, I, ganado))
             break
         _, c, k, acc = best
         wait = max(0.0, (c - money) / I)
-        for i, b in ingreso(s, cfg, perf, True)[1]['barre'].items(): s.barridos[i] += b * wait
         cmin = min(cc for cc, *_ in candidatos(s, cfg))
         nada = min(wait, max(0.0, (cmin - money) / I))   # tiempo sin nada que se pueda pagar
-        t += wait; money += wait * I; ganado += wait * I
+        extra = esperar(s, cfg, perf, t, wait, ganado)   # el premio de una meta llega al final del tramo: a lo sumo una compra tarde
+        t += wait; money += wait * I + extra; ganado += wait * I + extra
         curva.append((t, money, I, ganado))
         money -= c; aplicar(s, cfg, acc)
         I2, det = ingreso(s, cfg, perf, True)
@@ -456,4 +476,5 @@ if __name__ == '__main__':
     else:
         log, _, fin = jugar(cfg, PERFILES[a.perfil], a.seed)
         imprimir(log, a.perfil, a.seed, a.todo)
+        print(f'  metas ({fin.vendidos:,.0f} cogollos vendidos): ' + ' · '.join(f'{n:,} a los {mmss(t)} (${p:,.0f})' for t, n, p in fin.metas))
         print('  tierra curtida al final (nivel · barridos): ' + ' · '.join(f'{RAZAS[i][0].split()[0]} {curtido_nivel(b)} ({b:.0f})' for i, b in enumerate(fin.barridos)))

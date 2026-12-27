@@ -18,14 +18,21 @@ namespace Cosecha
         // La plata para el HUD: entera hasta $999.999, en millones desde $1 M.
         public static string Hud(float v)
         {
-            if (!(v >= Millon)) return Economy.Money(Math.Max(0f, v));
-            double m = v / (double)Millon;
+            return v >= Millon ? "$" + EnMillones(v) : Economy.Money(Math.Max(0f, v));
+        }
+
+        // Una cuenta de cosas, con la misma regla y sin el signo: «642», «21.487», «1,25 M».
+        public static string Cantidad(int n) => n >= Millon ? EnMillones(n) : Economy.Num(Math.Max(0, n), 0);
+
+        static string EnMillones(double v)
+        {
+            double m = v / Millon;
             int dec = Decimales(m);
             double p = Math.Pow(10, dec);
             // la plata es un float: 1.899.000.000 llega como 1898,99999994 millones. El margen (una parte en diez
             // millones) lo corrige sin que se note en ninguna cifra que el float pueda distinguir.
             m = Math.Floor(m * p * (1 + 1e-7)) / p;
-            return "$" + m.ToString(dec == 0 ? "#,0" : "#,0." + new string('#', dec), UY) + " M";
+            return m.ToString(dec == 0 ? "#,0" : "#,0." + new string('#', dec), UY) + " M";
         }
 
         // Lo mismo para algo que se junta por segundo: «$2,4/s», «$1.235/s», «$1,25 M/s».

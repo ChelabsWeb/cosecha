@@ -43,8 +43,12 @@ namespace Cosecha
 
         // ---------- la plaza ----------
         public static readonly Rect Plaza = Rect.MinMaxRect(2.6f, -1.5f, 13.4f, 25.6f);
-        public static readonly Vector2 Isla = new Vector2(6.8f, 10f);   // el cantero del medio: ahí va el cartel de las metas (G3)
+        public static readonly Vector2 Isla = new Vector2(6.84f, 11f);   // el cantero del medio, con el cartel de las metas (Metas.cs): entre la línea recta del club a riego y la del club al taller
         public const float IslaR = 2.4f;
+        // El cartel de las metas: la cara de adelante mira al club y al primer corral, la de atrás a los locales y al norte.
+        public static readonly Vector2 MetasFrente = new Vector2(-0.72f, -0.69f).normalized;
+        public const float MetasBase = 1.2f, MetasPoste = 4.2f;   // el zócalo (de diámetro) y el alto hasta arriba de la tabla
+        public static readonly Rect MetasPlanta = new Rect(Isla.x - MetasBase / 2, Isla.y - MetasBase / 2, MetasBase, MetasBase);
         static readonly Rect Estacionamiento = Rect.MinMaxRect(3f, 24f, 6f, 29.4f);   // la bici y el cuatri (Vehiculos.Lugar)
         // Cuánta tierra pisada hay (0..1): la plaza y lo que ocupan los locales, menos el cantero.
         public static float Tierra(float x, float z)
@@ -69,14 +73,15 @@ namespace Cosecha
         }
         // Edificio y mostrador, vistos de arriba.
         public static Rect Planta(Local l) => Plantas[(int)l - 1];
+        // ¿Ahí hay un local o el zócalo de las metas?
         public static bool Ocupa(Vector2 p, float margen)
         {
-            foreach (var r in Plantas)
-                if (p.x > r.xMin - margen && p.x < r.xMax + margen && p.y > r.yMin - margen && p.y < r.yMax + margen) return true;
-            return false;
+            foreach (var r in Plantas) if (Adentro(r, p, margen)) return true;
+            return Adentro(MetasPlanta, p, margen);
         }
+        static bool Adentro(Rect r, Vector2 p, float margen) => p.x > r.xMin - margen && p.x < r.xMax + margen && p.y > r.yMin - margen && p.y < r.yMax + margen;
 
-        // Las cajas que frenan a los cogollos sueltos (Bloqueos.cs): primero el club y su mostrador, después los locales.
+        // Las cajas que frenan a los cogollos sueltos (Bloqueos.cs): primero el club y su mostrador, después los locales y el cartel de las metas.
         public static Bounds[] Cajas()
         {
             var c = new List<Bounds> { new Bounds(new Vector3(0, 1.75f, -12.4f), new Vector3(10.3f, 3.5f, 6.2f)), new Bounds(new Vector3(0, 0.54f, -8.45f), new Vector3(6.3f, 1.08f, 1.9f)) };
@@ -85,6 +90,8 @@ namespace Cosecha
                 c.Add(Caja(Huella(l, Ancho, -Fondo, 0), Alto));
                 c.Add(Caja(Huella(l, MostradorAncho, MostradorDesde, MostradorHasta), MostradorAlto));
             }
+            c.Add(Caja(MetasPlanta, 0.45f));
+            c.Add(Caja(new Rect(Isla.x - 0.15f, Isla.y - 0.15f, 0.3f, 0.3f), MetasPoste));
             return c.ToArray();
         }
         // La base va enterrada: el piso ondula unos centímetros y nada tiene que pasar por abajo.
@@ -100,14 +107,14 @@ namespace Cosecha
         }
 
         // ---------- rodearlo ----------
-        // Los empleados caminan derecho del corral al pistaccio: si en el medio hay un local, primero van hasta la esquina del
+        // Los empleados caminan derecho del corral al pistaccio: si en el medio hay un local o el cartel, primero van hasta la esquina del
         // camino, de donde se ve todo.
         public const float MargenPaso = 0.5f;
         public static readonly Vector2 Esquina = new Vector2(3f, 33f);
         public static Vector2 Rumbo(Vector2 de, Vector2 a)
         {
             foreach (var r in Plantas) if (Corta(r, MargenPaso, de, a)) return Esquina;
-            return a;
+            return Corta(MetasPlanta, MargenPaso, de, a) ? Esquina : a;
         }
         // ¿El tramo a→b pasa por el rectángulo, agrandado con el margen?
         public static bool Corta(Rect r, float margen, Vector2 a, Vector2 b)

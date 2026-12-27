@@ -116,6 +116,8 @@ namespace Cosecha
             if (!Deuda.Saldada(S))
                 AdminFila("Reloj de la cuota", Deuda.Vencida(S) ? $"Vencida, con {S.recargos} de {Deuda.MaxRecargos} recargos." : $"Vence en {Encargos.Reloj(Deuda.Vence(S))}. Vencida, el Gordo le suma 10 % cada 2 minutos.", null,
                           ("Dejarle 1:05", () => g.AdminPlazo(65)), ("Vencerla", () => g.AdminPlazo(0)));
+            AdminFila("Metas de cogollos", Metas.Todas(S) ? "Las cumpliste todas." : $"Llevás {Metas.Dato(S)}. Lo deja justo en la meta: el premio llega al cerrar el panel.",
+                      Metas.Todas(S) ? "Hecho" : Metas.Llego(S) ? "Cerrá el panel" : null, ("Llegar", g.AdminMeta));
             int c = Admin.ProximoCorral(S);
             if (c < 0) AdminFila("Razas", "Los seis corrales están abiertos.", "Hecho");
             else AdminFila("Abrir " + Razas.Nombres[c], "El próximo corral, con su tarjeta de raza nueva.", null, ("Abrir", () => g.AdminComprar(Economy.KeyCorral(c))));

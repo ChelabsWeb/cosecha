@@ -62,7 +62,7 @@ namespace Cosecha.Tests
         public void Las_cajas_empiezan_por_el_club_y_cubren_cada_local()
         {
             var c = Pueblo.Cajas();
-            Assert.AreEqual(2 + 2 * Pueblo.Nuevos.Length, c.Length);
+            Assert.AreEqual(2 + 2 * Pueblo.Nuevos.Length + 2, c.Length, "y al final el zócalo y el poste de las metas");
             Assert.AreEqual(new Vector3(0, 1.75f, -12.4f), c[0].center);
             foreach (var l in Pueblo.Nuevos)
             {
@@ -85,7 +85,7 @@ namespace Cosecha.Tests
                 Assert.Greater(Pueblo.Tierra(p.x, p.y), 0.9f, l.ToString());
                 var o = Pueblo.OrigenDe(l); Assert.AreEqual(0f, GroundShape.GrassMask(o.x, o.y), l + ": sin pasto adentro");
             }
-            Assert.Greater(GroundShape.GrassMask(Pueblo.Isla.x, Pueblo.Isla.y), 0.5f, "el cantero tiene pasto");
+            Assert.Greater(GroundShape.GrassMask(Pueblo.Isla.x + 1.5f, Pueblo.Isla.y), 0.5f, "el cantero tiene pasto alrededor del cartel");
         }
 
         // ---------- rodearlos ----------

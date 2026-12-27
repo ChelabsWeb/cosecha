@@ -584,6 +584,7 @@
 .pz-track { flex-shrink: 0; width: 110px; height: 14px; border-radius: 7px; background-color: var(--papel-osc); border-width: 2px; border-color: var(--papel-canto); overflow: hidden; margin: 0 10px 0 0; }
 .pz-fill { height: 100%; width: 0; background-color: var(--celeste); }
 .pz-fill--hoja { background-color: var(--leaf-soft); }
+.pz-fill--oro { background-color: var(--gold); }
 .pz-monto { flex-shrink: 0; height: 32px; font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 16px; padding: 0 13px; margin: 0; -unity-text-align: middle-center; }
 .pz-ficha.es-lista .pz-monto { background-color: var(--celeste-osc); }
 .pz-ficha.es-urgente .pz-monto { background-color: var(--falta); }

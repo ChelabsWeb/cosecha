@@ -35,6 +35,7 @@ namespace Cosecha.Tests
             foreach (var k in new[] { "tijeras", "aspi", "resorte", "manguera", "gomera", "tolva2" }) Assert.IsTrue(s.Has(k), k);
             Assert.AreEqual(5, s.Lv("zap")); Assert.AreEqual(3, s.Lv("moch")); Assert.AreEqual(4, s.Lv("emp"));
             Assert.AreEqual(3, s.mayor);
+            Assert.AreEqual(7, s.metas, "las metas que ya había pasado quedan cumplidas");
             // la deuda, el encargo en curso y la cuadrilla, tal cual
             Assert.AreEqual(2, s.cuotas); Assert.AreEqual(150f, s.multa);
             // el plazo de la cuota en curso y sus recargos arrancan de cero: el monto cambió con la economía nueva (GameState.FromJson, línea chacra)

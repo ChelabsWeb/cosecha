@@ -280,6 +280,7 @@ namespace Cosecha
         public void Campanita() { Play(Tone(1568, 0.5f, Wave.Sine, 0.09f)); Play(Tone(2093, 0.45f, Wave.Sine, 0.06f), 0.12f); }
         public void EncargoBien() { int[] st = { 0, 4, 7, 12, 16 }; for (int i = 0; i < st.Length; i++) Play(Tone(523 * Mathf.Pow(2, st[i] / 12f), i == st.Length - 1 ? 0.35f : 0.12f, Wave.Triangle, 0.12f), i * 0.06f); Play(Aire(6000, 0.2f, 0.05f, 0.04f), 0.25f); }
         public void EncargoMal() { Play(Tone(330, 0.22f, Wave.Triangle, 0.11f, 300)); Play(Tone(247, 0.4f, Wave.Triangle, 0.11f, 220), 0.2f); }
+        public void Meta() { int[] st = { 0, 7, 12, 16, 19, 24 }; for (int i = 0; i < st.Length; i++) Play(Tone(349 * Mathf.Pow(2, st[i] / 12f), i == st.Length - 1 ? 0.9f : 0.16f, Wave.Triangle, 0.14f), i * 0.09f); Campanita(); }   // una meta de cogollos (Metas.cs)
         public void Sello() { Play(Tone(120, 0.16f, Wave.Sine, 0.28f, 60)); Play(Aire(1800, 0.08f, 0.08f, 0.01f)); Buy(); }
         public void Thud() => Play(Tone(150, 0.18f, Wave.Sine, 0.25f, 70));
         public void Gold() { int[] st = { 0, 7, 12, 19 }; for (int i = 0; i < 4; i++) { Play(Tone(880 * Mathf.Pow(2, st[i] / 12f), 0.22f, Wave.Triangle, 0.1f), i * 0.045f); Play(Tone(1760 * Mathf.Pow(2, st[i] / 12f), 0.12f, Wave.Sine, 0.03f), i * 0.045f); } }

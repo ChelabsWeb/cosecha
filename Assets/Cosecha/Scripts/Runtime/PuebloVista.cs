@@ -40,13 +40,13 @@ namespace Cosecha
         }
 
         // Escribe el renglón y, si no entra en la tabla, lo achica.
-        public static void Escribir(TextMesh tm, string texto, float letra)
+        public static void Escribir(TextMesh tm, string texto, float letra, float entra = AnchoTexto)
         {
             if (tm.text == texto) return;
             tm.text = texto; tm.characterSize = letra;
             var b = tm.GetComponent<MeshRenderer>().bounds.size;
-            float ancho = Mathf.Max(b.x, b.z);   // los locales miran a lo largo de un eje: el otro lado es el grosor
-            if (ancho > AnchoTexto) tm.characterSize *= AnchoTexto / ancho;
+            float ancho = Mathf.Sqrt(b.x * b.x + b.z * b.z);   // el texto es plano: la diagonal de su caja, vista de arriba, es su ancho mire a donde mire
+            if (ancho > entra) tm.characterSize *= entra / ancho;
         }
     }
 }

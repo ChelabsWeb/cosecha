@@ -45,6 +45,15 @@ namespace Cosecha
         public static bool Cuota(GameState s) => Gratis(s, Deuda.Key);
         public static int Saldar(GameState s) => AlMaximo(s, Deuda.Key);
 
+        // ---------- las metas de cogollos ----------
+        // Lo vendido pasa a ser justo lo que pide la próxima meta (Metas.cs).
+        public static bool Meta(GameState s)
+        {
+            if (Metas.Todas(s)) return false;
+            s.sold = Mathf.Max(s.sold, Metas.Proxima(s));
+            return true;
+        }
+
         // ---------- corrales ----------
         // El próximo corral cerrado, en el orden en que se abren; -1 si están los seis.
         public static int ProximoCorral(GameState s)

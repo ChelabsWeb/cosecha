@@ -256,3 +256,23 @@ El usuario aprobó el mapa de 230 m y pidió corrales más grandes. Pasaron de 8
 - **Alcances:** aspiradora 8 plantas, boquilla 16, turbina 32, ciclón 64 (un cuarto de corral).
 - **Duración en el simulador:** bueno 24,3 a 24,4 min · lento 41,5 a 42,7 min. Con el mapa anterior daba 25,4 a 25,8 y 41,0 a 43,2. Al final el jugador compró entre 900 y 1.000 de las 1.536 plantas.
 - **Partidas viejas:** `GameState.MigrarPlantas` pasa en proporción las de 16 y las de 64 plantas por corral.
+
+## 26/12/26 · Las metas de cogollos (todo provisorio)
+Cada meta paga el **10 % de todo lo que ganaste hasta ahí** (`Metas.Parte`; en el simulador, `METAS_PARTE`).
+
+| Meta | Jugador bueno | Premio | Jugador lento | Premio |
+|---|---|---|---|---|
+| 100 | 1:57 | $12 | 3:55 | $12 |
+| 250 | 3:47 | $64 | 7:51 | $64 |
+| 500 | 5:31 | $159 | 10:54 | $163 |
+| 1.000 | 7:31 | $385 | 15:15 | $386 |
+| 2.500 | 10:08 | $1.056 | 19:34 | $1.018 |
+| 5.000 | 13:04 | $3.011 | 24:42 | $3.100 |
+| 10.000 | 15:42 | $11.582 | 29:02 | $11.184 |
+| 25.000 | 18:42 | $80.281 | 33:28 | $79.582 |
+| 50.000 | 21:05 | $453.669 | 36:58 | $500.312 |
+
+(Seed 1. En el juego el premio va redondeado a dos cifras.)
+
+- **Duración con las metas** (seeds 1 a 5): bueno 22,9 a 23,1 min · lento 39,3 a 40,4. Sin metas daba 24,3 a 24,4 y 41,5 a 42,7: la chacra se acorta 1,3 y 2,2 minutos. Para volver a lo de antes, bajar el premio al 5 % recupera la mitad, o subir los corrales 3 a 6.
+- **Lo que se probó y no va:** pagar una parte de los cogollos del tramo al precio de la mejor raza. Con el 25 %, la meta de 50.000 pagaba $3,6 M, casi la última cuota entera.
