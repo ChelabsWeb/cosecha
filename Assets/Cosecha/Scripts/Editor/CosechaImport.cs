@@ -6,7 +6,7 @@ namespace Cosecha.EditorTools
 {
     public sealed class CosechaImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 2;      // subirlo cuando cambia algo de acá: Unity reimporta los modelos
+        public override uint GetVersion() => 3;      // subirlo cuando cambia algo de acá: Unity reimporta los modelos
 
         void OnPreprocessModel()
         {
@@ -27,9 +27,10 @@ namespace Cosecha.EditorTools
             if (assetPath.Contains("/ArmR") || assetPath.Contains("/ArmL")) mi.isReadable = true;   // el guante se arma leyendo la malla de la mano (Guante.cs)
         }
 
-        // Personajes con esqueleto y clips propios (rasta.py). Los clips vienen con el nombre «Esqueleto|Camina»: queda «Camina».
+        // Personajes con esqueleto y clips propios (rasta.py, plantel.py). Los clips vienen con el nombre «Esqueleto|Camina»: queda «Camina».
         static readonly string[] DeUnaVez = { "Salta", "Cae" };
-        bool ConClips => assetPath.EndsWith("/Rasta.fbx");
+        static readonly string[] ConEsqueleto = { "Rasta", "Curri", "Pepsi", "Porlan", "Canabbani", "Lebrote", "Bong", "Porrovic" };
+        bool ConClips => assetPath.StartsWith("Assets/Cosecha/Art/Models/") && System.Array.IndexOf(ConEsqueleto, System.IO.Path.GetFileNameWithoutExtension(assetPath)) >= 0;
 
         void OnPreprocessAnimation()
         {
@@ -45,7 +46,7 @@ namespace Cosecha.EditorTools
         }
 
         // Con clips adentro, Unity deja los huesos parados en el primer cuadro de uno. Los volvemos a la postura en la que se
-        // modeló la piel: CuerpoVista mide todo desde ahí.
+        // modeló la piel: CuerpoVista y CuerpoPeon miden todo desde ahí.
         void OnPostprocessModel(GameObject go)
         {
             if (!assetPath.StartsWith("Assets/Cosecha/Art") || !ConClips) return;

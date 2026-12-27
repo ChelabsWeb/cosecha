@@ -1614,8 +1614,8 @@ namespace Cosecha.EditorTools
             g.musica = BuildMusica(go);
             g.pegue = go.AddComponent<Pegue>();
             var cq = new GameObject("Cuadrilla").AddComponent<Cuadrilla>();
-            cq.peonPrefab = Prefab(Models + "Peon.fbx", "Placeholder");
             cq.modelos = System.Array.ConvertAll(Peones.Plantel, a => Prefab(Models + a.Modelo + ".fbx", "Placeholder"));
+            cq.clips = System.Array.ConvertAll(Peones.Plantel, a => new Cuadrilla.ClipsDe { clips = ClipsDe(a.Modelo) });
             cq.spawn = hopper;
             g.cuadrilla = cq;
             var hv = new GameObject("Hallazgo").AddComponent<HallazgoVista>();

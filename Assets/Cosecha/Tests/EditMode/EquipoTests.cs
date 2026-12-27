@@ -48,18 +48,6 @@ namespace Cosecha.Tests
             Assert.AreEqual("Curri", Peones.Plantel[0].Modelo);
         }
 
-        [Test]
-        public void El_modelo_de_cada_empleado_trae_las_piezas_que_anima_la_cuadrilla()
-        {
-            foreach (var a in Peones.Plantel)
-            {
-                var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/" + a.Modelo + ".fbx");
-                Assert.IsNotNull(pf, "falta " + a.Modelo + ".fbx");
-                foreach (var pieza in Cuadrilla.Piezas) Assert.IsNotNull(PlantField.FindDeep(pf.transform, pieza), a.Modelo + " sin " + pieza);
-                if (!a.Curri) Assert.IsNotNull(PlantField.FindDeep(pf.transform, "Canasto"), a.Modelo + " sin Canasto");
-            }
-        }
-
         // En el HUD cada uno va con su cara: la foto está en UI y el USS tiene la clase que la pone.
         [Test]
         public void Cada_empleado_tiene_su_retrato_en_el_HUD()
@@ -72,106 +60,6 @@ namespace Cosecha.Tests
             }
             Assert.AreEqual("emp-pic--Pepsi", HudLogic.ClaseRetrato("Pepsi"));
             Assert.AreEqual("emp-pic--Peon", HudLogic.ClaseRetrato(null));
-        }
-
-        // ───────── los codos de Curri y el «noche, noche» ─────────
-        static Peon Armado(int i, out GameObject raiz)
-        {
-            var a = Peones.De(i);
-            var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/" + a.Modelo + ".fbx");
-            raiz = new GameObject("cuadrilla de prueba");
-            var cq = raiz.AddComponent<Cuadrilla>();
-            var root = new GameObject(a.Nombre);
-            root.transform.SetParent(raiz.transform, false);
-            var p = root.AddComponent<Peon>();
-            p.Armar(cq, Object.Instantiate(pf, root.transform).transform, i, a, Vector3.zero, 0f);
-            return p;
-        }
-        // El centro de la palma: el antebrazo tiene el origen en el codo y la mano en la otra punta.
-        static Vector3 Mano(Transform ante) => ante.TransformPoint(ante.GetComponent<MeshFilter>().sharedMesh.bounds.center * 1.75f);
-        static Vector3 Centro(Transform t) => t.TransformPoint(t.GetComponent<MeshFilter>().sharedMesh.bounds.center);
-
-        [Test]
-        public void Curri_trae_codos_y_parpados_y_arranca_con_los_ojos_abiertos()
-        {
-            var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/Curri.fbx");
-            foreach (var pieza in Cuadrilla.Codos) Assert.IsNotNull(PlantField.FindDeep(pf.transform, pieza), "Curri sin " + pieza);
-            var p = Armado(0, out var raiz);
-            try
-            {
-                var ante = PlantField.FindDeep(p.transform, "AnteR");
-                Assert.AreEqual("BrazoR", ante.parent.name, "el antebrazo cuelga del brazo");
-                Assert.IsFalse(PlantField.FindDeep(p.transform, "Parpados").gameObject.activeSelf);
-                Assert.IsFalse(p.Durmiendo);
-            }
-            finally { Object.DestroyImmediate(raiz); }
-        }
-
-        [Test]
-        public void En_el_noche_noche_las_manos_de_Curri_quedan_juntas_contra_la_cara_del_lado_donde_apoya_la_cabeza()
-        {
-            var p = Armado(0, out var raiz);
-            try
-            {
-                Transform F(string n) => PlantField.FindDeep(p.transform, n);
-                Vector3 reposoL = Mano(F("AnteL")), hombro = F("BrazoL").position;
-                Assert.Less(reposoL.y, hombro.y - 0.4f, "en reposo la mano cuelga");
-
-                p.Aplicar(Peones.PoseNoche);
-                Vector3 mL = Mano(F("AnteL")), mR = Mano(F("AnteR")), cab = Centro(F("Cabeza")), cuello = F("Cabeza").position;
-                Assert.Less(Vector3.Distance(mL, mR), 0.12f, $"las manos juntas: {mL} y {mR}");
-                Assert.Less(Vector3.Distance(mL, cab), 0.3f, $"la izquierda contra la cara: {mL}, cabeza {cab}");
-                Assert.Less(Vector3.Distance(mR, cab), 0.3f, $"la derecha contra la cara: {mR}, cabeza {cab}");
-                float lado = Mathf.Sign(cab.x - cuello.x);
-                Assert.Greater((mL.x - cab.x) * lado, 0.08f, "la izquierda del lado donde cae la cabeza");
-                Assert.Greater((mR.x - cab.x) * lado, 0.08f, "la derecha del lado donde cae la cabeza");
-                Assert.Greater(Mathf.Min(mL.y, mR.y), hombro.y + 0.1f, "arriba de los hombros");
-                Assert.Greater(Mathf.Min(mL.z, mR.z), cuello.z - 0.02f, "no atrás de la nuca");
-            }
-            finally { Object.DestroyImmediate(raiz); }
-        }
-
-        [Test]
-        public void Al_que_no_tiene_codos_la_pose_no_lo_rompe()
-        {
-            var p = Armado(1, out var raiz);
-            try
-            {
-                Assert.IsNull(PlantField.FindDeep(p.transform, "AnteL"));
-                Assert.DoesNotThrow(() => p.Aplicar(Peones.PoseNoche));
-                // el giro sobre el eje y el codo son cosa del antebrazo: sin él, el brazo queda igual que sin pedirlos
-                Transform bL = PlantField.FindDeep(p.transform, "BrazoL"), bR = PlantField.FindDeep(p.transform, "BrazoR");
-                Quaternion conL = bL.rotation, conR = bR.rotation;
-                var sinCodo = Peones.PoseNoche; sinCodo.tL = sinCodo.tR = sinCodo.cL = sinCodo.cR = 0;
-                p.Aplicar(sinCodo);
-                Assert.Less(Quaternion.Angle(conL, bL.rotation), 0.01f, "el brazo izquierdo no gira sobre su eje");
-                Assert.Less(Quaternion.Angle(conR, bR.rotation), 0.01f, "el brazo derecho no gira sobre su eje");
-            }
-            finally { Object.DestroyImmediate(raiz); }
-        }
-
-        [Test]
-        public void El_que_saca_trae_la_raqueta_en_el_modelo()
-        {
-            var novak = System.Array.Find(Peones.Plantel, a => a.Golpe == Golpe.Saque);
-            var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/" + novak.Modelo + ".fbx");
-            Assert.IsNotNull(pf, "falta " + novak.Modelo + ".fbx");
-            Assert.IsNotNull(PlantField.FindDeep(pf.transform, "Raqueta"));
-        }
-
-        [Test]
-        public void La_cuadrilla_usa_el_modelo_del_empleado_y_si_falta_el_peon()
-        {
-            var peon = new GameObject("peon"); var pepsi = new GameObject("pepsi");
-            try
-            {
-                var modelos = new GameObject[] { null, pepsi };
-                Assert.AreSame(pepsi, Cuadrilla.PrefabDe(modelos, peon, 1));
-                Assert.AreSame(peon, Cuadrilla.PrefabDe(modelos, peon, 0));
-                Assert.AreSame(peon, Cuadrilla.PrefabDe(modelos, peon, 5));
-                Assert.AreSame(peon, Cuadrilla.PrefabDe(null, peon, 1));
-            }
-            finally { Object.DestroyImmediate(peon); Object.DestroyImmediate(pepsi); }
         }
 
         [Test]

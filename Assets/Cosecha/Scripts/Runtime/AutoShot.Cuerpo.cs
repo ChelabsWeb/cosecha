@@ -2,7 +2,8 @@
 // un movimiento (parado, caminando, corriendo, saltando, con la herramienta, fumando, subiéndose, manejando), con los cuadros
 // en orden de izquierda a derecha y de arriba a abajo. Así se juzga el movimiento y no una pose suelta. Al final, lo que se
 // ve en primera persona arriba de los vehículos. Con -autoshot-gordo, lo mismo con el Gordo en el mostrador: callado,
-// tomando mate y con cada gesto; y el primo y el crupier en la casa.
+// tomando mate y con cada gesto; y el primo y el crupier en la casa. Con -autoshot-equipo, los siete empleados: quietos,
+// caminando, cosechando, y el remate y el festejo de cada uno.
 using System.Collections;
 using UnityEngine;
 
@@ -10,16 +11,16 @@ namespace Cosecha
 {
     public sealed partial class AutoShot
     {
-        bool cuerpo, elGordo;
+        bool cuerpo, elGordo, equipo;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void InstallCuerpo()
         {
             var args = System.Environment.GetCommandLineArgs();
-            for (int i = 0; i < args.Length; i++) if (args[i] == "-autoshot-cuerpo" || args[i] == "-autoshot-gordo")
+            for (int i = 0; i < args.Length; i++) if (args[i] == "-autoshot-cuerpo" || args[i] == "-autoshot-gordo" || args[i] == "-autoshot-equipo")
             {
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
-                var a = new GameObject("AutoShot").AddComponent<AutoShot>(); a.cuerpo = args[i] == "-autoshot-cuerpo"; a.elGordo = !a.cuerpo;
+                var a = new GameObject("AutoShot").AddComponent<AutoShot>(); a.cuerpo = args[i] == "-autoshot-cuerpo"; a.elGordo = args[i] == "-autoshot-gordo"; a.equipo = args[i] == "-autoshot-equipo";
                 a.dir = i + 1 < args.Length ? args[i + 1] : Application.persistentDataPath;
             }
         }
@@ -164,6 +165,42 @@ namespace Cosecha
                 yield return Tira("go_3_" + x.name, g, 6, 0.2f, frente, 1.55f, 42f, 6, true, ee);
                 x.Callar(); x.MateYa(); yield return new WaitForSeconds(0.6f); yield return Tira("go_3b_mate_" + x.name, g, 3, 0.3f, frente, 1.55f, 42f, 3, true, ee);
             }
+            Application.Quit();
+        }
+
+        IEnumerator RecorrerEquipo(Game g)
+        {
+            g.SetPaused(false); g.S.Give("tijeras"); g.S.Give("aspi");
+            g.S.SetLv("emp", Peones.Plantel.Length); g.cuadrilla.Sync(g, false);
+            Vector3 Piso(Vector3 p) { p.y = GroundShape.Height(p.x, p.z); return p; }
+            Vector3 hop = Piso(g.HopperPos), lado = new Vector3(-0.77f, 0, 0.64f), tres = new Vector3(-1.9f, 0.5f, 2.6f), perfil = new Vector3(-3.7f, 0.25f, 0.5f), deFrente = new Vector3(-0.9f, 0.25f, 3.1f);
+            g.player.Teleport(hop + new Vector3(-12, 0, 10), 2.3f, -0.05f);
+            int n = g.cuadrilla.Contratados;
+            var solo = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-quien"); string quien = solo >= 0 ? System.Environment.GetCommandLineArgs()[solo + 1] : "";
+            void Guardar() { for (int i = 0; i < n; i++) g.cuadrilla.De(i).Posar(Piso(new Vector3(30 + i * 2, 0, 30)), Piso(new Vector3(30 + i * 2, 0, 40))); }
+            for (int i = 0; i < n; i++)
+            {
+                var p = g.cuadrilla.De(i); string nm = $"eq_{i}_{Peones.De(i).Modelo}"; var t = p.transform;
+                if (quien != "" && !quien.Contains(Peones.De(i).Modelo)) continue;
+                Guardar(); foreach (var pl in g.field.plants) pl.g = 1;
+                Vector3 libre = Piso(hop + lado * 9f);
+                p.Posar(libre, libre + new Vector3(-0.5f, 0, 1)); yield return new WaitForSeconds(0.6f);
+                yield return Tira(nm + "_0_quieto", g, 6, 0.7f, deFrente, 1.05f, 36f, 6, false, t);
+                p.Seguir(); yield return Hasta(() => p.Caminando, 6f); yield return new WaitForSeconds(0.5f);
+                yield return Tira(nm + "_1_camina", g, 12, 0.07f, perfil, 1f, 36f, 6, false, t);
+                yield return Hasta(() => p.Cosechando, 25f); yield return new WaitForSeconds(0.25f);
+                yield return Tira(nm + "_2_cosecha", g, 12, 0.09f, new Vector3(-2.4f, 0.7f, 1.6f), 1.05f, 38f, 6, false, t);
+                float lejos = p.Golpe == Golpe.Volcada || p.Golpe == Golpe.Pique ? 3.6f : p.Golpe == Golpe.Volea ? 7.5f : p.Golpe == Golpe.Triple ? 14f : 9.5f;
+                Vector3 desde = Piso(hop + lado * lejos);
+                p.Posar(desde, hop); yield return new WaitForSeconds(0.7f);
+                p.FestejoFijo = Peones.NocheNoche;
+                p.Cargar();
+                if (lejos < 4f) { yield return Tira(nm + "_3_lleva", g, 6, 0.08f, tres, 1.05f, 38f, 6, false, t); yield return Hasta(() => !p.Caminando, 6f); }
+                yield return Tira(nm + "_4_remata", g, 18, p.Golpe == Golpe.Pique ? 0.14f : 0.075f, p.Golpe == Golpe.Pique ? new Vector3(-3.1f, 0.5f, 1.7f) : perfil + Vector3.up * 0.3f, 1.35f, 46f, 6, true, t);
+                yield return Tira(nm + "_5_festeja", g, 12, p.Golpe == Golpe.Pique ? 0.24f : 0.13f, new Vector3(-1.3f, 0.4f, 3.3f), 1.2f, 42f, 6, false, t);
+                if (p.EsCurri) { p.Posar(desde, hop); yield return new WaitForSeconds(0.5f); p.FestejoFijo = "Splash"; p.Cargar(); yield return new WaitForSeconds(0.7f); yield return Tira(nm + "_6_festeja", g, 6, 0.13f, new Vector3(-1.3f, 0.4f, 3.3f), 1.2f, 42f, 6, false, t); p.FestejoFijo = null; }
+            }
+            Debug.Log($"[Cosecha] AutoShot equipo: {n} empleados");
             Application.Quit();
         }
     }

@@ -322,6 +322,14 @@ namespace Cosecha.EditorTools
             }
         }
 
+        // Los clips que trae un modelo con esqueleto.
+        static AnimationClip[] ClipsDe(string modelo)
+        {
+            var clips = new List<AnimationClip>();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(Models + modelo + ".fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) clips.Add(c);
+            return clips.ToArray();
+        }
+
         // El cuerpo del jugador (CuerpoVista.cs): Rasta.fbx (rasta.py), con sus huesos y sus clips, y lo que lleva en las manos.
         static CuerpoVista BuildCuerpo()
         {
@@ -333,9 +341,7 @@ namespace Cosecha.EditorTools
             PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             m.transform.localPosition = Vector3.zero;
             cv.modelo = m.transform;
-            var clips = new List<AnimationClip>();
-            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(Models + "Rasta.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) clips.Add(c);
-            cv.clips = clips.ToArray();
+            cv.clips = ClipsDe("Rasta");
             var vc = Prefab(Models + "Aspiradora.fbx", "M_Casing");
             if (vc)
             {

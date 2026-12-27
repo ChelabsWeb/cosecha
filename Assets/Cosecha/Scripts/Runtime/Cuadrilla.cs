@@ -1,7 +1,6 @@
-// Cosecha · la cuadrilla: los empleados que contratás en la chacra. Cada uno trae su modelo (Aspecto.Modelo).
-// Sin rig: cada pieza del FBX (Cuerpo, Cabeza, BrazoL/R, PiernaL/R) gira sobre su pivote, como el Gordo.
-// Curri además tiene codos (AnteL/R, colgados del brazo) y párpados para el «noche, noche».
-// Los peones caminan en línea recta, saltan las vallas de un brinco, cosechan y llevan el canasto a la tolva.
+// Cosecha · la cuadrilla: los empleados que contratás en la chacra. Cada uno trae su modelo (Aspecto.Modelo), de una sola piel con
+// esqueleto y clips (plantel.py). Acá está qué hacen; cómo se mueven, en Peon.Cuerpo.cs, CuerpoPeon.cs y PosesPeon.cs.
+// Caminan en línea recta, saltan las vallas de un brinco, cosechan y llevan el canasto a la tolva.
 // Curri (el primero que contratás) tira cada planta a la tolva desde donde esté; antes de que entre ya se dio vuelta.
 // Los demás juntan el canasto y cierran cada uno a su manera (Peones.Golpe): tiro libre, bombazo, volea, volcada, pique o saque.
 // Cada uno puede tener su zona (Peones.Zona: uno o varios corrales) y su ritmo propio; lo que cobra va a su $/s (Tasa).
@@ -12,15 +11,10 @@ namespace Cosecha
 {
     public sealed class Cuadrilla : MonoBehaviour
     {
-        public GameObject peonPrefab;                 // el peón genérico: entra si a alguno le falta su modelo
-        public GameObject[] modelos;                  // uno por empleado, en el orden del plantel
-        // Las piezas que tiene que traer cada modelo: las que giran sobre su pivote y el empty que marca el frente.
-        public static readonly string[] Piezas = { "Cuerpo", "Cabeza", "BrazoL", "BrazoR", "PiernaL", "PiernaR", "Frente" };
-        // Las que trae solo el que dobla los codos y cierra los ojos (hoy, Curri).
-        public static readonly string[] Codos = { "AnteL", "AnteR", "Parpados" };
+        [System.Serializable] public sealed class ClipsDe { public AnimationClip[] clips; }
 
-        public static GameObject PrefabDe(GameObject[] modelos, GameObject peon, int i)
-            => modelos != null && i >= 0 && i < modelos.Length && modelos[i] ? modelos[i] : peon;
+        public GameObject[] modelos;                  // uno por empleado, en el orden del plantel
+        public ClipsDe[] clips;                       // y los clips que trae cada modelo
         public Transform spawn;                       // de dónde salen al contratarlos (la tolva si falta)
 
         readonly List<Peon> peones = new List<Peon>();     // en el orden del plantel: el 0 es el Chef Churri
@@ -54,14 +48,14 @@ namespace Cosecha
         Peon Crear(int i)
         {
             var a = Peones.De(i);
-            var prefab = PrefabDe(modelos, peonPrefab, i);
+            var prefab = modelos != null && i < modelos.Length ? modelos[i] : null;
             if (!prefab) return null;
             var root = new GameObject(a.Curri ? a.Nombre : "Peon " + a.Nombre);
             root.transform.SetParent(transform, false);
             var modelo = Instantiate(prefab, root.transform);
             modelo.name = "Modelo";
             var p = root.AddComponent<Peon>();
-            p.Armar(this, modelo.transform, i, a, Salida(i), g.S.time);
+            p.Armar(this, modelo.transform, clips != null && i < clips.Length ? clips[i].clips : null, i, a, Salida(i), g.S.time);
             return p;
         }
 
@@ -148,7 +142,7 @@ namespace Cosecha
         }
     }
 
-    public sealed class Peon : MonoBehaviour
+    public sealed partial class Peon : MonoBehaviour
     {
         enum Fase { Quieto, Va, Cosecha, Vuelve, Vuelca, Tira, Festeja, Aguarda, Prepara, Volcada, Pose, Sienta }
 
@@ -165,6 +159,7 @@ namespace Cosecha
         public bool Festejando => fase == Fase.Festeja;
         public bool Durmiendo => fase == Fase.Festeja && !erro && Peones.Duerme(festejo);
         public bool Cosechando => fase == Fase.Cosecha;
+        public bool Caminando => fase == Fase.Va || fase == Fase.Vuelve || fase == Fase.Aguarda;
         public Golpe Golpe { get; private set; }
         public bool Rematando => fase == Fase.Prepara || fase == Fase.Volcada || fase == Fase.Pose;
         // Desde que arrancó el remate (para las capturas): sigue contando en el festejo y en el sentado.
@@ -175,115 +170,29 @@ namespace Cosecha
         Cuadrilla cq;
         Vector3 boca;                                  // la tolva a la que va a descargar: la andando más cercana
         bool alAcoplado;                               // esa boca es la del acoplado, que se puede ir
-        Transform modelo, cuerpo, cabeza, brazoL, brazoR, anteL, anteR, parpados, piernaL, piernaR, canasto;
-        Quaternion qCuerpo, qCabeza, qBrazoL, qBrazoR, qAnteL, qAnteR, qPiernaL, qPiernaR;
-        Vector3 posModelo;
+        Transform canasto;                             // el del modelo: se ve cuando lleva algo
 
         Fase fase = Fase.Quieto;
-        Plant meta; float faseT, paso, yaw, hopT = -1, esperaT;
+        Plant meta; float faseT, yaw, hopT = -1, esperaT;
         int carga; float valorCarga;
         Vector3 hacia; string grito; bool erro; float distTiro;
         string festejo;                                // lo que va a decir Curri si entra: se elige al soltar, porque decide la pose
-        // Para las capturas: el tiro entra y festeja con esta frase. No se serializa: Unity guardaría "" en vez de null.
+        // Para las capturas: el tiro entra, y Curri festeja con esta frase. No se serializa: Unity guardaría "" en vez de null.
         [System.NonSerialized] public string FestejoFijo;
         float rango;                                   // a cuántos metros de la tolva se planta para tirar
         LooseBud pelota; int pelotaId; bool golpeo;    // el canasto que está por patear o sacar
         bool camino;                                   // si en este tick avanzó caminando (el brinco de la valla va con el paso)
-        Transform raqueta;
         float alto;                                    // la volcada: cuánto sube del piso
         readonly System.Random rnd = new System.Random();
         float Rnd => (float)rnd.NextDouble();
 
-        public void Armar(Cuadrilla c, Transform m, int indice, Aspecto a, Vector3 pos, float ahora)
+        public void Armar(Cuadrilla c, Transform m, AnimationClip[] clips, int indice, Aspecto a, Vector3 pos, float ahora)
         {
-            bool curri = a.Curri;
-            cq = c; boca = c.Tolva; modelo = m; Indice = indice; EsCurri = curri; Nombre = a.Nombre; Golpe = a.Golpe; Tasa = new Tasa(ahora);
+            cq = c; boca = c.Tolva; Indice = indice; EsCurri = a.Curri; Nombre = a.Nombre; Golpe = a.Golpe; Tasa = new Tasa(ahora);
             transform.position = pos;
-            // el FBX mira hacia "Frente": lo giro para que el frente del peón sea +Z de la raíz
-            var fr = PlantField.FindDeep(m, "Frente");
-            if (fr)
-            {
-                Vector3 f = fr.position - m.position; f.y = 0;
-                m.RotateAround(m.position, Vector3.up, Vector3.SignedAngle(f, Vector3.forward, Vector3.up));
-            }
-            posModelo = m.localPosition;
-            Transform F(string n) => PlantField.FindDeep(m, n);
-            cuerpo = F("Cuerpo"); cabeza = F("Cabeza"); brazoL = F("BrazoL"); brazoR = F("BrazoR");
-            piernaL = F("PiernaL"); piernaR = F("PiernaR"); canasto = F("Canasto");
-            anteL = F("AnteL"); anteR = F("AnteR"); parpados = F("Parpados");
-            foreach (var n in new[] { "Boina", "Sombrero", "Gorra", "Bigote" }) { var t = F(n); if (t && cabeza) t.SetParent(cabeza, true); }
-            foreach (var n in new[] { "NumeroFrente", "NumeroDorso" }) { var t = F(n); if (t && cuerpo) t.SetParent(cuerpo, true); }
-            if (canasto && cuerpo) canasto.SetParent(cuerpo, true);
-            Quaternion R(Transform t) => t ? Quaternion.Inverse(transform.rotation) * t.rotation : Quaternion.identity;
-            qCuerpo = R(cuerpo); qCabeza = R(cabeza); qBrazoL = R(brazoL); qBrazoR = R(brazoR); qPiernaL = R(piernaL); qPiernaR = R(piernaR);
-            // el antebrazo cuelga del brazo (trae la mano y la muñequera) y los párpados de la cabeza, apagados
-            qAnteL = R(anteL); qAnteR = R(anteR);
-            if (anteL && brazoL) anteL.SetParent(brazoL, true);
-            if (anteR && brazoR) anteR.SetParent(brazoR, true);
-            if (parpados) { if (cabeza) parpados.SetParent(cabeza, true); parpados.gameObject.SetActive(false); }
-            if (!curri)
-            {
-                void Ver(string n, bool on) { var t = F(n); if (t) t.gameObject.SetActive(on); }
-                Ver("Boina", a.Sombrero == Sombrero.Boina); Ver("Sombrero", a.Sombrero == Sombrero.Paja); Ver("Gorra", a.Sombrero == Sombrero.Gorra);
-                Ver("Bigote", a.Bigote);
-                Tenir(m, a);
-            }
-            if (canasto) canasto.gameObject.SetActive(false);
-            if (a.Golpe == Golpe.Saque)
-            {
-                // la raqueta viene en el modelo, en la mano derecha; si falta (el peón genérico), se arma con cilindros
-                raqueta = F("Raqueta");
-                if (raqueta && brazoR) raqueta.SetParent(brazoR, true); else if (!raqueta) raqueta = Raqueta(m);
-            }
-            foreach (var r in m.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            yaw = Rnd * 360f; paso = Rnd * 6f;
+            ArmarCuerpo(m, clips);
+            yaw = Rnd * 360f;
             esperaT = 0.4f + Rnd;
-        }
-
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-
-        // La raqueta de repuesto: mango y cabeza ovalada, colgando de la mano derecha. Usa el material de la ropa para no salir rosa.
-        Transform Raqueta(Transform m)
-        {
-            if (!brazoR) return null;
-            Material baseMat = null;
-            foreach (var r in m.GetComponentsInChildren<Renderer>(true))
-                foreach (var x in r.sharedMaterials) if (x && x.name.StartsWith("M_PeonCamisa")) { baseMat = x; break; }
-            var armR = brazoR.GetComponentInChildren<Renderer>();
-            Vector3 mano = armR ? new Vector3(armR.bounds.center.x, armR.bounds.min.y, armR.bounds.center.z) : brazoR.position + Vector3.down * 0.55f;
-            var root = new GameObject("Raqueta").transform;
-            root.position = mano; root.rotation = transform.rotation;
-            Transform Pieza(PrimitiveType t, Vector3 pos, Quaternion rot, Vector3 esc, string hex)
-            {
-                var go = GameObject.CreatePrimitive(t);
-                var col = go.GetComponent<Collider>(); if (col) Destroy(col);
-                go.transform.SetParent(root, false);
-                go.transform.localPosition = pos; go.transform.localRotation = rot; go.transform.localScale = esc;
-                var rr = go.GetComponent<Renderer>();
-                if (baseMat) { var mt = new Material(baseMat); ColorUtility.TryParseHtmlString(hex, out var cc); mt.SetColor(BaseColor, cc); rr.sharedMaterial = mt; }
-                return go.transform;
-            }
-            Pieza(PrimitiveType.Cylinder, new Vector3(0, -0.12f, 0), Quaternion.identity, new Vector3(0.045f, 0.12f, 0.045f), "#2a2a30");
-            var marco = Pieza(PrimitiveType.Cylinder, new Vector3(0, -0.46f, 0), Quaternion.Euler(90, 0, 0), new Vector3(0.3f, 0.018f, 0.38f), "#d8382f");
-            Pieza(PrimitiveType.Cylinder, new Vector3(0, -0.46f, 0), Quaternion.Euler(90, 0, 0), new Vector3(0.26f, 0.022f, 0.33f), "#f4f0dc");
-            root.SetParent(brazoR, true);
-            return root;
-        }
-        static void Tenir(Transform m, Aspecto a)
-        {
-            var mpb = new MaterialPropertyBlock();
-            foreach (var r in m.GetComponentsInChildren<Renderer>(true))
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (!mats[i]) continue;
-                    string n = mats[i].name;
-                    Color? c = n.StartsWith("M_PeonCamisa") ? a.Camisa : n.StartsWith("M_PeonPantalon") ? a.Pantalon : n.StartsWith("M_PeonSombrero") ? a.Gorro : (Color?)null;
-                    if (c == null) continue;
-                    r.GetPropertyBlock(mpb, i); mpb.SetColor(BaseColor, c.Value); r.SetPropertyBlock(mpb, i);
-                }
-            }
         }
 
         // ---------- cerebro ----------
@@ -337,7 +246,7 @@ namespace Cosecha
                     Mirar(boca, dt);
                     {
                         float t = faseT;
-                        alto = t < 0.25f ? 0 : t < 0.6f ? Mathf.Sin((t - 0.25f) / 0.35f * Mathf.PI * 0.5f) * 1.35f : t < 1.0f ? 1.2f : Mathf.Max(0, 1.2f - (t - 1.0f) * 6f);
+                        alto = t < 0.25f ? 0 : t < 0.6f ? Mathf.Sin((t - 0.25f) / 0.35f * Mathf.PI * 0.5f) * 0.9f : t < 1.0f ? Mathf.Lerp(0.9f, 0.75f, (t - 0.6f) / 0.1f) : Mathf.Max(0, 0.75f - (t - 1.0f) * 5f);
                         if (t >= 0.6f && valorCarga > 0)
                         {
                             g.VentaPeon(Indice, valorCarga, carga * Economy.YieldP(g.S.Lv("rinde")), boca);
@@ -417,6 +326,15 @@ namespace Cosecha
             if (canasto) canasto.gameObject.SetActive(false);
         }
 
+        // Para las capturas: con el canasto lleno (Curri, con una planta), a la tolva; si ya está a tiro, remata.
+        public void Cargar()
+        {
+            carga = Peones.CargaDe(Indice); valorCarga = 1; esperaT = 0;
+            if (EsCurri) { ElegirBoca(); hacia = boca; Cambiar(Fase.Tira); return; }
+            if (canasto) canasto.gameObject.SetActive(true);
+            IrATolva();
+        }
+
         // Después de Posar: vuelve a trabajar.
         public void Seguir() => esperaT = 0.1f;
 
@@ -442,7 +360,7 @@ namespace Cosecha
 
         void Soltar(Game g)
         {
-            Vector3 mano = (brazoR ? brazoR.position : transform.position + Vector3.up * 1.5f) + Vector3.up * 0.55f + transform.forward * 0.2f;
+            Vector3 mano = SaleDeLaMano;
             Vector3 aro = boca + Vector3.down * 0.05f;
             Vector3 d = aro - mano; d.y = 0; distTiro = d.magnitude;
             erro = FestejoFijo == null && Peones.Erra(Rnd);
@@ -510,7 +428,7 @@ namespace Cosecha
                 {
                     Vector3 desde = pelota.p, aro = boca + Vector3.down * 0.05f;
                     Vector3 d = aro - desde; d.y = 0; distTiro = d.magnitude;
-                    erro = Peones.Erra(Golpe, Rnd);
+                    erro = FestejoFijo == null && Peones.Erra(Golpe, Rnd);
                     if (erro) aro = Errada(g, aro);
                     float t = Peones.VueloDe(Golpe, distTiro);
                     Vector3 extra = Golpe == Golpe.TiroLibre ? Peones.Comba(desde, aro, true) : Vector3.zero;
@@ -545,7 +463,6 @@ namespace Cosecha
             p += mv * dt;
             p.y = GroundShape.Height(p.x, p.z) + (hopT >= 0 ? Brincar(dt) : 0);
             transform.position = p;
-            paso += dt * v * 2.4f;
             camino = true;
             return false;
         }
@@ -572,140 +489,6 @@ namespace Cosecha
             transform.rotation = Quaternion.Euler(0, yaw, 0);
         }
 
-        // ---------- animación ----------
-        Peones.Pose pose;                                    // brazos, codos y cabeza, ya suavizados
-        float piernaA, patadaL, patadaR, cuerpoA;
-        float kL, kR, cA;                                    // lo que piden las fases: patada de cada pierna e inclinación del cuerpo
-
-        void Animar(float dt)
-        {
-            bool camina = (fase == Fase.Va || fase == Fase.Vuelve || fase == Fase.Aguarda) && hopT < 0;
-            float s = Mathf.Sin(paso), k = 1 - Mathf.Exp(-14f * dt);
-            float bL = 0, bR = 0, zL = 0, zR = 0, pA = 0, hA = 0, hZ = 0, bob = 0;
-            float tL = 0, tR = 0, cL = -8, cR = -8;         // el giro del brazo y el codo (solo los usa el que tiene antebrazo)
-            bool ojos = false;
-            kL = kR = cA = 0;
-            if (camina) { bL = s * 24; bR = -s * 24; pA = s * 30; bob = Mathf.Abs(Mathf.Cos(paso)) * 0.045f; hA = 3; cL = -28 + s * 14; cR = -28 - s * 14; }
-            if (hopT >= 0) { bL = bR = -70; pA = 0; hA = -8; cL = cR = -40; }
-            switch (fase)
-            {
-                case Fase.Cosecha:
-                    float w = Mathf.Sin(faseT * 14f);
-                    bL = -65 + w * 14; bR = -65 - w * 14; hA = 22; bob = -0.04f; cL = -30 + w * 12; cR = -30 - w * 12; break;
-                case Fase.Vuelve when carga > 0 && !EsCurri:
-                    bL = bR = -55; break;
-                case Fase.Vuelca:
-                    bL = bR = -55 - 50 * Mathf.Sin(Mathf.Clamp01(faseT / 0.7f) * Mathf.PI); hA = 10; break;
-                case Fase.Tira:
-                    float u = Mathf.Clamp01(faseT / 0.42f);
-                    bR = Mathf.Lerp(-40, -175, u); bL = Mathf.Lerp(-40, -150, u) * (faseT < 0.42f ? 1 : 0.4f);
-                    hA = Mathf.Lerp(0, -18, u); bob = -0.08f * Mathf.Sin(u * Mathf.PI) + (faseT > 0.42f ? 0.12f * Mathf.Exp(-(faseT - 0.42f) * 8) : 0);
-                    // el tiro en suspensión: sube con el codo doblado y lo estira al soltar; la izquierda acompaña
-                    cR = Mathf.Lerp(-105, 0, u * u); cL = Mathf.Lerp(-80, -20, u);
-                    break;
-                case Fase.Festeja:
-                    float e = Mathf.Clamp01(faseT / 0.25f);
-                    switch (Golpe)
-                    {
-                        case Golpe.TiroLibre:   // los dos índices al cielo
-                            bL = -175 * e; bR = -175 * e; zL = 6 * e; zR = -6 * e; hA = -22 * e; bob = 0.06f * Mathf.Abs(Mathf.Sin(faseT * 6f)) * e; break;
-                        case Golpe.Bombazo:     // puño cerrado, para arriba y para abajo
-                            bR = -110 - 45 * Mathf.Sin(faseT * 13f); zR = -12; bL = -25; hA = -8 * e; break;
-                        case Golpe.Volea:       // el arquero: un brazo apunta, el otro tensa la cuerda
-                            bL = -88 * e; zL = 8 * e; bR = -95 * e; zR = -55 * e; hZ = 6 * e; cA = -6 * e; break;
-                        case Golpe.Volcada:     // saca músculo
-                            bL = -15 * e; bR = -15 * e; zL = 82 * e; zR = -82 * e; hA = -12 * e; cA = -8 * e; bob = -0.05f * e; break;
-                        case Golpe.Saque:       // abre los brazos a la tribuna
-                            bL = -70 * e; bR = -70 * e; zL = 70 * e; zR = -70 * e; hA = -14 * e; cA = -5 * e; break;
-                        default:
-                            if (Durmiendo && anteL && anteR)
-                            {
-                                // Curri, «noche, noche»: de espaldas a la tolva, las manos juntas contra el cachete, la cabeza
-                                // apoyada y los ojos cerrados
-                                var n = Peones.PoseNoche;
-                                bL = n.bL * e; zL = n.zL * e; tL = n.tL * e; cL = n.cL * e; bR = n.bR * e; zR = n.zR * e; tR = n.tR * e; cR = n.cR * e;
-                                hA = n.hA * e; hZ = n.hZ * e; bob = -0.02f * e;
-                                ojos = faseT > 0.16f;
-                                break;
-                            }
-                            // Curri: de espaldas a la tolva, los dos brazos arriba en V y un saltito
-                            bL = -165 * e; bR = -165 * e; zL = 28 * e; zR = -28 * e; hZ = 10 * Mathf.Sin(faseT * 5); hA = -10 * e; cL = cR = 0;
-                            bob = 0.1f * Mathf.Abs(Mathf.Sin(faseT * 7f)) * e; break;
-                    }
-                    break;
-                case Fase.Prepara:
-                    {
-                        float gT = Golpea, ida = Mathf.Clamp01(faseT / (gT - 0.08f)), vuelta = Mathf.Clamp01((faseT - gT + 0.08f) / 0.16f);
-                        switch (Golpe)
-                        {
-                            case Golpe.Saque:
-                                // la izquierda tira para arriba; la derecha (la raqueta) va atrás de la cabeza y baja de golpe
-                                bL = faseT < 0.35f ? Mathf.Lerp(-30, -170, faseT / 0.35f) : -170 + 120 * Mathf.Clamp01((faseT - 0.45f) / 0.3f);
-                                bR = vuelta <= 0 ? Mathf.Lerp(-40, -215, ida) : Mathf.Lerp(-215, -45, vuelta);
-                                hA = -25 * ida * (1 - vuelta); cA = -10 * ida * (1 - vuelta) + 8 * vuelta;
-                                bob = vuelta > 0 && vuelta < 1 ? 0.08f : 0; break;
-                            case Golpe.Volea:
-                                // abre los brazos, se tira para atrás y la pierna derecha sube a buscarla
-                                bL = -60 * ida; bR = -40 * ida; zL = 60 * ida; zR = -60 * ida; cA = -8 * ida;
-                                kR = vuelta <= 0 ? 25 * ida : Mathf.Lerp(25, -105, vuelta); hA = -10 * ida; break;
-                            default:
-                                // tiro libre (zurda) y bombazo (derecha): la pierna atrás y después el latigazo
-                                float pat = vuelta <= 0 ? 48 * ida : Mathf.Lerp(48, -82, vuelta);
-                                if (Golpe == Golpe.TiroLibre) kL = pat; else kR = pat;
-                                bool zurda = Golpe == Golpe.TiroLibre;
-                                bL = zurda ? 20 : -45; bR = zurda ? -45 : 20; zL = 35; zR = -35; hA = 18; cA = 6 + 6 * vuelta; break;
-                        }
-                    }
-                    break;
-                case Fase.Volcada:
-                    {
-                        float c = faseT < 0.25f ? faseT / 0.25f : 0;
-                        bL = bR = faseT < 0.25f ? -40 : faseT < 1.0f ? -172 : Mathf.Lerp(-172, -20, (faseT - 1.0f) / 0.25f);
-                        bob = -0.18f * Mathf.Sin(c * Mathf.PI); hA = faseT > 0.25f && faseT < 1.0f ? -15 : 0;
-                        kL = kR = faseT > 0.3f && faseT < 1.0f ? -25 : 0;
-                    }
-                    break;
-                case Fase.Pose:
-                    // el rayo: el brazo izquierdo apunta al cielo en diagonal, el derecho doblado atrás
-                    bL = -145; zL = 30; bR = -40; zR = -45; hA = -15; hZ = 12; cA = -8; break;
-                case Fase.Sienta:
-                    // "después se sienta": en el piso, piernas estiradas, se apoya en las manos
-                    {
-                        float a = Mathf.Clamp01(faseT / 0.35f) * (1 - Mathf.Clamp01((faseT - 2.7f) / 0.3f));
-                        bob = -0.55f * a; kL = kR = -85 * a; bL = bR = 30 * a; zL = 12 * a; zR = -12 * a; hA = -6 * a; cA = -8 * a;
-                    }
-                    break;
-            }
-            pose = Peones.Pose.Lerp(pose, new Peones.Pose { bL = bL, zL = zL, tL = tL, cL = cL, bR = bR, zR = zR, tR = tR, cR = cR, hA = hA, hZ = hZ }, k);
-            piernaA = Mathf.Lerp(piernaA, pA, k);
-            Aplicar(pose);
-            if (parpados && parpados.gameObject.activeSelf != ojos) parpados.gameObject.SetActive(ojos);
-
-            var root = transform.rotation;
-            void Rot(Transform t, Quaternion rest, float x, float z) { if (t) t.rotation = root * Peones.Giro(z, x) * rest; }
-            float k2 = 1 - Mathf.Exp(-34f * dt);             // las patadas son latigazos
-            patadaL = Mathf.Lerp(patadaL, kL, k2); patadaR = Mathf.Lerp(patadaR, kR, k2);
-            cuerpoA = Mathf.Lerp(cuerpoA, (fase == Fase.Cosecha ? 8 : 0) + cA, k);
-            Rot(piernaL, qPiernaL, -piernaA + patadaL, 0); Rot(piernaR, qPiernaR, piernaA + patadaR, 0);
-            Rot(cuerpo, qCuerpo, cuerpoA, 0);
-            float breathe = Mathf.Sin(Time.time * 2.1f + paso) * 0.008f;
-            modelo.localPosition = posModelo + Vector3.up * (bob + breathe + alto);
-        }
-
-        // Pone los brazos, los codos y la cabeza en una pose, sin suavizar. El antebrazo dobla sobre el eje «derecha»
-        // del brazo ya girado; como cuelga de él, la posición la hereda sola. El giro del brazo sobre su eje solo sirve
-        // para orientar el codo: al que no tiene antebrazo no se le aplica.
-        public void Aplicar(in Peones.Pose p)
-        {
-            var root = transform.rotation;
-            Quaternion gL = root * Peones.Giro(p.zL, p.bL, anteL ? p.tL : 0), gR = root * Peones.Giro(p.zR, p.bR, anteR ? p.tR : 0);
-            if (brazoL) brazoL.rotation = gL * qBrazoL;
-            if (brazoR) brazoR.rotation = gR * qBrazoR;
-            if (anteL) anteL.rotation = gL * Peones.Giro(0, p.cL) * qAnteL;
-            if (anteR) anteR.rotation = gR * Peones.Giro(0, p.cR) * qAnteR;
-            if (cabeza) cabeza.rotation = root * Peones.Giro(p.hZ, p.hA) * qCabeza;
-        }
-
-        void OnDestroy() { Liberar(); }
+        void OnDestroy() { Liberar(); cuerpo?.Soltar(); }
     }
 }

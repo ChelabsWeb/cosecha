@@ -6,20 +6,18 @@ using UnityEngine;
 
 namespace Cosecha
 {
-    public enum Sombrero { Boina, Paja, Gorra, Ninguno }
-
     // Cómo cierra cada empleado (12/12, pedido del usuario: «cada uno que haga algo en específico»).
     public enum Golpe { Triple, TiroLibre, Bombazo, Volea, Volcada, Pique, Saque }
 
     public readonly struct Aspecto
     {
-        public readonly string Nombre, Remate; public readonly Golpe Golpe; public readonly Sombrero Sombrero; public readonly bool Bigote;
-        public readonly Color Camisa, Pantalon, Gorro;
+        public readonly string Nombre, Remate; public readonly Golpe Golpe;
+        public readonly Color Camisa;                  // el color de su punto en el HUD
         public readonly float PasoMult;
         public readonly string Modelo;                 // su FBX en Art/Models, sin extensión (cosecha-assets/blender/plantel.py)
         public bool Curri => Golpe == Golpe.Triple;
-        public Aspecto(string n, string modelo, string remate, Golpe golpe, Sombrero s, bool b, Color c, Color p, Color g, float paso = 1f)
-        { Nombre = n; Modelo = modelo; Remate = remate; Golpe = golpe; Sombrero = s; Bigote = b; Camisa = c; Pantalon = p; Gorro = g; PasoMult = paso; }
+        public Aspecto(string n, string modelo, string remate, Golpe golpe, Color c, float paso = 1f)
+        { Nombre = n; Modelo = modelo; Remate = remate; Golpe = golpe; Camisa = c; PasoMult = paso; }
     }
 
     public static class Peones
@@ -41,17 +39,16 @@ namespace Cosecha
 
         // Uno por nivel de Empleados. El primero es el Chef Churri (12/12, pedido del usuario: «el que mirás y te da risa»);
         // los demás llevan el remate en el nombre. Desde el 24/12 cada uno tiene su modelo, parecido al deportista de verdad
-        // (pedido del usuario); el sombrero, el bigote y los colores quedan para el peón genérico, que entra si falta el modelo.
-        // Camisa es además el color de su punto en el HUD.
+        // (pedido del usuario).
         public static readonly Aspecto[] Plantel =
         {
-            new Aspecto("Chef Churri", "Curri", "Tira de tres desde donde esté, planta por planta. Ni mira si entró.", Golpe.Triple, Sombrero.Gorra, false, H("#1d428a"), H("#2a5bb0"), H("#f2c230")),
-            new Aspecto("Leo Pepsi", "Pepsi", "Junta el canasto, lo apoya en el pasto y la mete de tiro libre, con comba.", Golpe.TiroLibre, Sombrero.Gorra, false, H("#bfe2f7"), H("#1d2230"), H("#f0ecdc")),
-            new Aspecto("Diego Porlán", "Porlan", "Le pega de media distancia, con la que tenga más cerca. En el aire la pelota se mueve.", Golpe.Bombazo, Sombrero.Boina, true, H("#6db8ea"), H("#4a6a9a"), H("#d8c08a")),
-            new Aspecto("Edinson Canabbani", "Canabbani", "No la deja picar: tira el canasto para arriba y le pega de volea.", Golpe.Volea, Sombrero.Paja, false, H("#6db8ea"), H("#3a5a7a"), H("#e8dcc0")),
-            new Aspecto("Lebrote James", "Lebrote", "No tira de lejos: llega hasta la boca y la vuelca de volcada.", Golpe.Volcada, Sombrero.Gorra, true, H("#f5b82e"), H("#6a5a48"), H("#f2c230")),
-            new Aspecto("Usain Bong", "Bong", "El más rápido de la chacra. Vuelca, hace la pose y se sienta.", Golpe.Pique, Sombrero.Paja, false, H("#1f8a4c"), H("#3a3a42"), H("#f2d24a"), paso: 1.4f),
-            new Aspecto("Novak Porrovic", "Porrovic", "Saca desde el fondo de la chacra. Si no es ace, es doble falta.", Golpe.Saque, Sombrero.Ninguno, false, H("#d9814e"), H("#f2f0ea"), H("#2a3a6a")),
+            new Aspecto("Chef Churri", "Curri", "Tira de tres desde donde esté, planta por planta. Ni mira si entró.", Golpe.Triple, H("#1d428a")),
+            new Aspecto("Leo Pepsi", "Pepsi", "Junta el canasto, lo apoya en el pasto y la mete de tiro libre, con comba.", Golpe.TiroLibre, H("#bfe2f7")),
+            new Aspecto("Diego Porlán", "Porlan", "Le pega de media distancia, con la que tenga más cerca. En el aire la pelota se mueve.", Golpe.Bombazo, H("#6db8ea")),
+            new Aspecto("Edinson Canabbani", "Canabbani", "No la deja picar: tira el canasto para arriba y le pega de volea.", Golpe.Volea, H("#6db8ea")),
+            new Aspecto("Lebrote James", "Lebrote", "No tira de lejos: llega hasta la boca y la vuelca de volcada.", Golpe.Volcada, H("#f5b82e")),
+            new Aspecto("Usain Bong", "Bong", "El más rápido de la chacra. Vuelca, hace la pose y se sienta.", Golpe.Pique, H("#1f8a4c"), paso: 1.4f),
+            new Aspecto("Novak Porrovic", "Porrovic", "Saca desde el fondo de la chacra. Si no es ace, es doble falta.", Golpe.Saque, H("#d9814e")),
         };
 
         public static int Cuantos(GameState s) => Mathf.Min(s.Lv("emp"), Plantel.Length);
@@ -226,16 +223,10 @@ namespace Cosecha
         public static bool Erra(float r) => r < Ladrillo;
 
         // Una pose de brazos y cabeza, en grados: b = el brazo adelante (negativo) o atrás, z = al costado, t = giro del
-        // brazo sobre su eje, c = el codo (negativo dobla); hA y hZ = la cabeza. Los modelos sin codo ignoran t y c.
+        // brazo sobre su eje, c = el codo (negativo dobla); hA y hZ = la cabeza.
         public struct Pose
         {
             public float bL, zL, tL, cL, bR, zR, tR, cR, hA, hZ;
-            public static Pose Lerp(in Pose a, in Pose b, float k) => new Pose
-            {
-                bL = Mathf.Lerp(a.bL, b.bL, k), zL = Mathf.Lerp(a.zL, b.zL, k), tL = Mathf.Lerp(a.tL, b.tL, k), cL = Mathf.Lerp(a.cL, b.cL, k),
-                bR = Mathf.Lerp(a.bR, b.bR, k), zR = Mathf.Lerp(a.zR, b.zR, k), tR = Mathf.Lerp(a.tR, b.tR, k), cR = Mathf.Lerp(a.cR, b.cR, k),
-                hA = Mathf.Lerp(a.hA, b.hA, k), hZ = Mathf.Lerp(a.hZ, b.hZ, k),
-            };
         }
         // «Noche, noche»: las palmas juntas contra el cachete izquierdo y la cabeza apoyada encima. El brazo derecho cruza
         // el pecho; el izquierdo cierra por afuera. Los ángulos se probaron en Blender (peones.py, PEON_POSE=noche).
