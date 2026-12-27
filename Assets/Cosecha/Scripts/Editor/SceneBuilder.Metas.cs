@@ -10,7 +10,7 @@ namespace Cosecha.EditorTools
     {
         static MetasVista BuildMetas(Game game, Material textoMat)
         {
-            const float A = 3.5f, H = 1.95f, Y = 3.25f, Z = 0.1f, Riel = 2.9f;   // la tabla: ancho, alto, altura del centro, media profundidad; y la barra
+            const float A = 3.5f, H = Pueblo.MetasAlto, Y = Pueblo.MetasTabla, Largo = Y - H / 2 - 0.12f, Z = 0.1f, Riel = 2.9f;   // la tabla: ancho, alto, altura del centro, media profundidad; y la barra
             var isla = Pueblo.Isla; var f = Pueblo.MetasFrente;
             var t = new GameObject("Metas").transform;
             t.SetPositionAndRotation(new Vector3(isla.x, GroundShape.Height(isla.x, isla.y), isla.y), Quaternion.LookRotation(new Vector3(f.x, 0, f.y)));
@@ -20,7 +20,7 @@ namespace Cosecha.EditorTools
             float base_ = Pueblo.MetasBase;
             CajaPueblo(t, "Zocalo", new Vector3(0, 0.1f, 0), new Vector3(base_, 0.2f, base_), "M_Pueblo_Zocalo", PrimitiveType.Cylinder);
             CajaPueblo(t, "Cantero", new Vector3(0, 0.36f, 0), new Vector3(base_ * 0.74f, 0.1f, base_ * 0.74f), "M_Pueblo_Maceta", PrimitiveType.Cylinder);
-            CajaPueblo(t, "Poste", new Vector3(0, 1.2f, 0), new Vector3(0.26f, 2f, 0.26f), "M_Pueblo_Madera");   // termina abajo de la tabla: si sube, tapa el renglón
+            CajaPueblo(t, "Poste", new Vector3(0, (Largo + 0.2f) / 2, 0), new Vector3(0.26f, Largo - 0.2f, 0.26f), "M_Pueblo_Madera");   // termina abajo de la tabla: si sube, tapa el renglón
             CajaPueblo(t, "Marco", new Vector3(0, Y, 0), new Vector3(A + 0.24f, H + 0.24f, 2 * Z - 0.06f), "M_Pueblo_Madera");
             CajaPueblo(t, "Tabla", new Vector3(0, Y, 0), new Vector3(A, H, 2 * Z), "M_Metas_Tabla");
             CajaPueblo(t, "Pie", new Vector3(0, Y + H / 2 + 0.2f, 0), new Vector3(0.7f, 0.09f, 0.7f), "M_Pueblo_Madera", PrimitiveType.Cylinder);
@@ -61,7 +61,7 @@ namespace Cosecha.EditorTools
             }
             vista.cogollo = pie;
             Box(t, "ColZocalo", new Vector3(0, 0.2f, 0), new Vector3(base_ * 0.8f, 0.5f, base_ * 0.8f));
-            Box(t, "ColPoste", new Vector3(0, 1.4f, 0), new Vector3(0.26f, 2.4f, 0.26f));
+            Box(t, "ColPoste", new Vector3(0, Largo / 2, 0), new Vector3(0.26f, Largo, 0.26f));
             Debug.Log($"[Cosecha] Metas: cartel en {t.position:F1}, {Metas.Cuantas} metas");
             return vista;
 

@@ -25,8 +25,8 @@ RAZAS = [
     # nombre,             valor $, rebrote s, distancia al club m, precio de desbloqueo, precio de los primeros dos surcos
     ("Zorrino Default",    1.0,  15, DIST_CLUB[0],      0,    20),
     ("Dame Más Gasolina",  3.0,  22, DIST_CLUB[1],    100,   130),
-    ("Mandarina Tóxica",   8.0,  28, DIST_CLUB[2],   6000,  2000),
-    ("Cof Cof Frutilla",  20.0,  32, DIST_CLUB[3],  60000, 16000),
+    ("Mandarina Tóxica",   8.0,  28, DIST_CLUB[2],   4000,  2000),
+    ("Cof Cof Frutilla",  20.0,  32, DIST_CLUB[3],  45000, 16000),
     ("Abuelo Sigma",      50.0,  36, DIST_CLUB[4], 400000, 100000),
     ("Mono con Navaja",  120.0,  40, DIST_CLUB[5], 1500000, 400000),
 ]
@@ -34,6 +34,9 @@ PASO_PLANTAS = 1.3           # metros entre plantas (Corrales.Paso)
 # Peones.Plantel: desde cuántos metros de la tolva remata cada uno (inf = Curri, desde donde esté) y su paso
 ALCANCE = [math.inf, 16, 20, 12, 0, 0, 24]
 PASO_MULT = [1, 1, 1, 1, 1, 1.4, 1]
+# Lo que tarda cada uno en el remate, festejo incluido (s por viaje; Curri, por planta que tira). Medido el 26/12 en el build
+# (-autoshot-mapa-peones). Hasta ese día se contaban 0,62 para Curri y 0,7 para todos los demás.
+REMATE = [3.2, 3.7, 3.7, 3.2, 3.1, 5.8, 3.4]
 NOMBRES_EMP = ['Chef Curri', 'Lionel Pesci', 'Diego Porlán', 'Edinson Canabbani', 'Lebrote James', 'Usain Bong', 'Novak Porrovic']
 
 BASE = dict(
@@ -50,9 +53,8 @@ BASE = dict(
     justo_aspi=True,         # propuesta: el corte justo también vale con la aspiradora
     dorado_p=0.025, dorado_x=8.0,
     emp_periodo=3.0, dron_periodo=1.5,
-    peon_carga=24, peon_vel=2.4, peon_paso_planta=0.8,  # Peones.cs: plantas por viaje, m/s, caminata entre paradas
+    peon_carga=24, peon_vel=2.4, peon_paso_planta=1.25,  # Peones.cs: plantas por viaje, m/s, caminata entre paradas (medida: 1,25 s; antes 0,8)
     peon_manojo=6.0,                                    # plantas por parada: el manojo es de 8, pero no siempre están todas maduras
-    curri_tiro=0.62,                                    # lo que tarda Curri en tirar
     tost_paso=0.10,
     tolva2=7500,             # arreglo de la tolva del fondo (fijado el 14/12; probado de 1.500 a 9.000)
     curri_vel=3.2,
@@ -64,9 +66,12 @@ BASE = dict(
     aspersor_reb=0.75,                       # por corral, para siempre
     aspersor_base=300, aspersor_mult=3.0,    # el del corral i cuesta base × mult^i
     bici_vel=1.7, cuatri_vel=2.5, cuatri_tanque=1.5,
+    # Lo que un viaje de ida y vuelta tarda de más que la distancia en línea recta (s): salir por la entrada, frenar, dar la
+    # vuelta y, en bici, ir a buscarla a la entrada. Medido el 26/12 con un bot en el build (-autoshot-mapa).
+    man_pie=3.0, man_bici=6.3, man_cuatri=5.4,
     cotorras_desde=2,        # bajan cuando abre el corral 3 (Mandarina)
     cotorras_pierde=0.15, gomera_pierde=0.02, plumas=0.015,
-    aco_cap=5000, aco_dist=16.0, aco_maniobra=8.0, aco_premio=1.2,   # Acoplado.cs: cuánto lleva, del centro del corral a su lugar (m), estacionar + volcar (s) y lo que paga de más
+    aco_cap=5000, aco_dist=16.0, aco_maniobra=13.5, aco_premio=1.2,   # Acoplado.cs: cuánto lleva, del centro del corral a su lugar (m), estacionar + volcar (s; medido el 26/12, antes se suponían 8) y lo que paga de más
     precios={},
     cano_dist=13.0,          # con el caño de vacío descargás en la boca del corral (del centro a la tranquera)
     tanque_base=160, tanque_paso=40,   # Economy.Capacity con la aspiradora (antes 40 + 10 por nivel)
@@ -166,6 +171,23 @@ def herramienta(s):
     return 'aspi' if 'aspi' in s.tools else 'tijeras' if 'tijeras' in s.tools else 'mano'
 
 
+def ida_y_vuelta(s, cfg, d, spd):
+    """Segundos de un viaje del medio del corral a la boca y de vuelta, en lo que convenga: a pie, en bici, en cuatri o al caño."""
+    op = [2 * d * (cfg['resorte_atajo'] if 'resorte' in s.tools else 1.0) / spd + cfg['man_pie']]   # las vallas se saltan solo a pie
+    if 'bici' in s.tools: op.append(2 * d / (spd * cfg['bici_vel']) + cfg['man_bici'])
+    if 'cuatri' in s.tools: op.append(2 * d / (spd * cfg['cuatri_vel']) + cfg['man_cuatri'])
+    if 'cano' in s.tools: op.append(2 * cfg['cano_dist'] / spd)   # derecho a la entrada, sin salir del corral
+    return min(op)
+
+
+def seg_por_planta(e, d, per, ritmo, cfg):
+    """Segundos por planta del empleado e con la boca a d metros del medio del corral."""
+    cos = (per * cfg['ritmo_cosecha'] ** ritmo + cfg['peon_paso_planta']) / cfg['peon_manojo']   # cada parada corta un manojo
+    if e == 0: return cos + REMATE[0] / cfg['peon_manojo']
+    vel = cfg['peon_vel'] * PASO_MULT[e] * cfg['ritmo_paso'] ** ritmo
+    return cos + (2 * max(0.0, d - ALCANCE[e]) / vel + REMATE[e]) / cfg['peon_carga']
+
+
 def ingreso(s, cfg, perf, detalle=False):
     """$ por segundo con el estado s, en régimen."""
     if 'acoplado' not in s.tools: return _ingreso(s, cfg, perf, detalle)
@@ -188,7 +210,6 @@ def ingreso(s, cfg, perf, detalle=False):
 def _ingreso(s, cfg, perf, detalle=False, aco=-1, manejando=0.0):
     eff = perf['eff']
     spd = 4 * 1.1 ** s.lv['zap']
-    viaje = spd * (cfg['cuatri_vel'] if 'cuatri' in s.tools else cfg['bici_vel'] if 'bici' in s.tools else 1.0)   # en el camino
     if 'manguera' in s.tools: reg_mult_m = cfg['manguera_reb']
     else: reg_mult_m = 1.0
     y = 1 + s.lv['rinde']
@@ -222,20 +243,18 @@ def _ingreso(s, cfg, perf, detalle=False, aco=-1, manejando=0.0):
         if p <= 0: continue
         R = reb * reg_mult * reg_mult_m * (cfg['aspersor_reb'] if s.aspersor[i] else 1.0)
         if 'tolva2' in s.tools: dist = min(dist, DIST_FONDO[i])
-        if 'resorte' in s.tools: dist = dist * cfg['resorte_atajo']
-        if 'cano' in s.tools: dist = min(dist, cfg['cano_dist'])
         plantas_s = p / R
         if cfg['nuevas'] and s.plantas[cfg['cotorras_desde']] > 0:
             plantas_s *= 1 - (cfg['gomera_pierde'] if 'gomera' in s.tools else cfg['cotorras_pierde'])
         # ritmo del jugador dedicado a este corral (cogollos/s), con el viaje a la tolva
         Np = cap / bpp
         tiros = cap / cfg['mayor'][s.mayor][1] if cfg['mayor_rapido'] else cap   # cada tiro lleva un paquete entero
-        ciclo = Np / n * (cut * clics + mv) + 2 * dist / viaje + max(1, tiros) * un
+        ciclo = Np / n * (cut * clics + mv) + ida_y_vuelta(s, cfg, dist, spd) + max(1, tiros) * un
         thr = cap / ciclo * eff
         # arriba del cuatri con el acoplado: lo que no entra en el tanque pasa atrás; un viaje largo cada tanto y paga más
         if 'acoplado' in s.tools:
             NpA = cfg['aco_cap'] / bpp; d0 = min(RAZAS[i][3], DIST_FONDO[i] if 'tolva2' in s.tools else math.inf)
-            cicloA = NpA / n * (cut * clics + mv) + 2 * d0 / viaje + cfg['aco_maniobra']
+            cicloA = NpA / n * (cut * clics + mv) + 2 * d0 / (spd * cfg['cuatri_vel']) + cfg['aco_maniobra']
             thrA = cfg['aco_cap'] / cicloA * eff
             if thrA * cfg['aco_premio'] > thr: thr = thrA; premio[i] = cfg['aco_premio']
         if cfg.get('curtido', True): val = val * (1 + CURTIDO_PASO * curtido_nivel(s.barridos[i]))
@@ -268,24 +287,18 @@ def _ingreso(s, cfg, perf, detalle=False, aco=-1, manejando=0.0):
         if cfg.get('cano_empleados', False) and 'cano' in s.tools: d = min(d, cfg['cano_dist'])
         if i == aco: d = min(d, cfg['aco_dist'])
         dist[i] = d
-    def cuadrilla(horas, seg_por_planta):
+    def cuadrilla(horas, tarda):
         nonlocal v_emp, cog
         for c in sorted(corrales, key=lambda c: -c['val_emp']):
             if horas <= 0: break
-            sp = seg_por_planta(dist[c['i']])
+            sp = tarda(dist[c['i']])
             toma = min(horas / sp, max(0.0, resto[c['i']]))
             horas -= toma * sp; resto[c['i']] -= toma
             v_emp += toma * y * c['val_emp']; cog += toma * y
             por_corral[c['i']] = por_corral.get(c['i'], 0.0) + toma * y
     for e in range(s.lv.get('emp', 0)):
         r = s.ritmo[e]
-        cos = (per * cfg['ritmo_cosecha'] ** r + cfg['peon_paso_planta']) / cfg['peon_manojo']   # por planta: cada parada corta un manojo
-        if e == 0:
-            cuadrilla(1.0, lambda d, cos=cos: cos + cfg['curri_tiro'] / cfg['peon_manojo'])
-        else:
-            vel = cfg['peon_vel'] * PASO_MULT[e] * cfg['ritmo_paso'] ** r
-            alc = ALCANCE[e]
-            cuadrilla(1.0, lambda d, cos=cos, vel=vel, alc=alc: cos + (2 * max(0.0, d - alc) / vel + 0.7) / cfg['peon_carga'])
+        cuadrilla(1.0, lambda d, e=e, r=r: seg_por_planta(e, d, per, r, cfg))
     dorado = 1 + cfg['dorado_p'] * (cfg['dorado_x'] - 1)
     W = cfg['mayor'][s.mayor][2] * (1 + cfg['tost_paso']) ** s.lv['tost']
     plumas = 1 + (cfg['plumas'] if 'gomera' in s.tools else 0.0)

@@ -1032,7 +1032,7 @@ namespace Cosecha
                     valor += v1;
                 }
                 bool gold = ng > 0;
-                shotCd = nh ? (T == ToolKind.Aspiradora ? 1 / 30f : 1 / 16f) : (T == ToolKind.Aspiradora ? 1 / 7f : 1 / 5f);
+                shotCd = Tiro.Proximo(shotCd, nh ? (T == ToolKind.Aspiradora ? 1 / 30f : 1 / 16f) : (T == ToolKind.Aspiradora ? 1 / 7f : 1 / 5f), dt);
                 Vector3 v;
                 if (nh)
                 {

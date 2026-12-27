@@ -292,3 +292,34 @@ Cada meta paga el **10 % de todo lo que ganaste hasta ahí** (`Metas.Parte`; en 
 - **Cuánto rinde tenerlo:** en el minuto 16 del bueno, unos 28 % más por segundo; con el caño ya comprado, entre 2 y 16 %. En el lento, entre 26 y 43 % antes del caño y entre 4 y 15 % después.
 - **Supuestos sin medir con gente:** 8 segundos entre estacionar y volcar, y que el acoplado está siempre en el corral que más rinde.
 - **Lo que se probó y no va:** sin el premio del 20 %, después del caño no servía para nada (×1,00).
+
+## 26/12/26 · Los tiempos medidos y los corrales 3 y 4 más baratos (todo provisorio)
+Hasta acá el simulador contaba los viajes en línea recta y sin demoras. Se midió en el juego con un bot (`-autoshot-mapa` y `-autoshot-mapa-peones`) y se corrigió `sim/economia.py`:
+
+| | Se suponía | Medido |
+|---|---|---|
+| Lo que un viaje tarda de más que la distancia: a pie, bici, cuatri | 0 s | 3,0 · 6,3 · 5,4 s (`man_pie`, `man_bici`, `man_cuatri`) |
+| Volcar el acoplado y volver a estacionarlo | 8 s | 13,5 s (`aco_maniobra`) |
+| El tiro del Chef Churri, con el festejo | 0,62 s | 3,2 s |
+| El remate de los demás, con el festejo | 0,7 s | de 3,1 a 5,8 s (`REMATE`) |
+| Caminata de un empleado entre dos paradas | 0,8 s | 1,25 s |
+
+Con eso el simulador da lo mismo que el juego: los empleados, con menos de 15 % de diferencia en casi todos los corrales (en el 1, 17 %; en el 6 sin el pistaccio del camino, 30 %); los viajes, a menos de 2 segundos. El resorte de las zapatillas ahora acorta solo el viaje a pie: arriba de un vehículo no se salta.
+
+- **Qué pasaba con los precios de antes:** la chacra duraba 26,1 a 26,2 min (bueno) y 46,1 a 47,2 (lento), y el lento pasaba 7 minutos y medio sin nada nuevo antes del corral 3.
+- **Corral 3: de $6.000 a $4.000. Corral 4: de $60.000 a $45.000** (`Economy.Desbloqueo`).
+
+| | Bueno | Lento |
+|---|---|---|
+| Corral 3 | 11:37 a 12:14 | 23:18 a 25:00 |
+| Cuatriciclo | 16:16 a 16:22 | 31:20 a 33:07 |
+| Corral 4 | 18:01 a 18:13 | 34:41 a 35:51 |
+| Caño de vacío | 18:24 a 18:36 | 35:14 a 36:16 |
+| Acoplado | 18:47 a 19:00 | 36:09 a 37:11 |
+| Fin de la chacra | 24,9 a 25,1 min | 44,1 a 45,1 min |
+| Lo más largo sin nada nuevo | 164 s | 333 s |
+
+- **Cuánto rinde cada cosa al comprarla:** acoplado 39 % más por segundo, caño entre 31 y 47 %, cuatri entre 10 y 19 %, bici 2 %. La bici es comodidad: recién le gana a caminar cuando el pistaccio está a más de 20 metros.
+- **Las zapatillas con resorte ya no las compra el simulador** ($1.200): con la bici, ir a pie casi nunca conviene. Quedan como gusto.
+- **Lo que se probó y casi no cambia:** el pistaccio del camino a $4.000, y los empleados caminando a 3,2 m/s (0,1 a 0,3 min).
+- **Supuesto sin medir con gente:** el bot maneja derecho y no se distrae; una persona va a tardar algo más.

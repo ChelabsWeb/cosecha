@@ -1112,6 +1112,16 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - En tercera persona, con el acoplado la cámara va más lejos y más alta.
 - Modelo: `cosecha-assets/blender/vehiculos.py only=acoplado`. Rendimiento: 41,2 cuadros por segundo de promedio y 36,8 en el fondo. Capturas y comprobaciones: `-autoshot-acoplado`.
 
+**G5, medido (26/12, 24 h; hecho, sin publicar, falta opinión):** tres corridas nuevas (`AutoShot.Mapa.cs`): `-autoshot-mapa` (viajes y plano), `-autoshot-mapa-peones` y `-autoshot-mapa-fps`. Los números y lo que cambió en los precios están en `ECONOMIA.md`, al final. Lámina: `Capturas/laminas/mapa_lamina.png`.
+- **De punta a punta** (228 m, primeras zapatillas): 57 s a pie, 34 en bici, 24 en cuatri. Es lo que se había calculado.
+- **Del corral al pistaccio y vuelta**, cada viaje tarda 3 s más que la distancia a pie, 6 en bici y 5 en cuatri (salir por la entrada, frenar, dar la vuelta). Por eso en los corrales 1, 4 y 5 la bici no gana nada.
+- **El acoplado:** volcar y volver a dejarlo en su lugar suma 13,5 s, no los 8 que se suponían.
+- **Los empleados** cortaban menos de lo que creía el simulador: el Chef Churri, un tercio menos por planta, por el festejo. En un corral lejos de un pistaccio rinden entre 3 y 6 veces menos que al lado: despertar al del camino o dejarles el acoplado es lo que los hace servir.
+- **Cuadros por segundo** (1920×1080, 1.536 plantas, siete empleados y todo comprado): 44,8 de promedio en 45 lugares; el peor, 34,7, en el corral 6 mirando al sur. Ningún lugar promedia menos de 30.
+- **Precios:** el corral 3 pasa de $6.000 a $4.000 y el 4 de $60.000 a $45.000, porque con los tiempos de verdad la chacra se alargaba tres minutos.
+- **Arreglado de paso:** a menos de 60 cuadros por segundo la aspiradora tiraba al pistaccio más lento (a 40, 20 tiros por segundo en vez de 30). El cartel de las metas subió 1,3 m: desde el club tapaba el del taller, que ahora dice «Vehículos y dron».
+- **Sombras en 2 cascadas:** no se aplicó; se ahorraban 2,85 ms a cambio de sombras peores, y no hace falta.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

@@ -159,6 +159,16 @@ namespace Cosecha.Tests
         }
 
         [Test]
+        public void Desde_el_club_la_tabla_queda_por_encima_del_cartel_del_taller()
+        {
+            const float Ojos = 1.65f, TopeTaller = 4.6f;   // el borde de arriba del cartel de un local (SceneBuilder.Pueblo)
+            Vector2 club = new Vector2(0, -5.6f);
+            float tabla = (Pueblo.MetasTabla - Pueblo.MetasAlto / 2 - Ojos) / Vector2.Distance(club, Pueblo.Isla);
+            float taller = (TopeTaller - Ojos) / Vector2.Distance(club, Pueblo.OrigenDe(Local.Taller));
+            Assert.Greater(tabla, taller);
+        }
+
+        [Test]
         public void El_cartel_no_tapa_el_paso()
         {
             Assert.IsTrue(Pueblo.Ocupa(Pueblo.Isla, 0)); Assert.IsFalse(Pueblo.Ocupa(Pueblo.Isla + new Vector2(1.2f, 0), 0.4f));

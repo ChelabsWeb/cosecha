@@ -164,7 +164,7 @@ namespace Cosecha.Tests
             Assert.AreEqual("Abierto", blocked);
         }
 
-        [TestCase(1, 100), TestCase(2, 6000), TestCase(3, 60000), TestCase(4, 400000), TestCase(5, 1500000)]
+        [TestCase(1, 100), TestCase(2, 4000), TestCase(3, 45000), TestCase(4, 400000), TestCase(5, 1500000)]
         public void Precio_de_desbloqueo_de_cada_corral(int corral, float precio)
         {
             var s = new GameState();

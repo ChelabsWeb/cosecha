@@ -23,6 +23,11 @@ namespace Cosecha
             return SalidaDesde + (1 - SalidaDesde) * e;
         }
 
+        // ---------- cadencia ----------
+        // Cuánto falta para el tiro que sigue. Lo que este cuadro se pasó cuenta para el próximo: sin eso, a 40 cuadros por
+        // segundo salían 20 tiros en vez de 30. Después de un rato sin tirar no se junta nada.
+        public static float Proximo(float falta, float cada, float dt) => Mathf.Max(falta, -Mathf.Max(0, dt)) + cada;
+
         // ---------- estela ----------
         public const float EstelaDur = 0.6f;       // segundos de vuelo con hojitas detrás
         public static bool ConEstela(float age, bool enElPiso) => !enElPiso && age < EstelaDur;

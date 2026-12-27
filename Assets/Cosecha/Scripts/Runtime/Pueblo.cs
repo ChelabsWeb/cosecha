@@ -17,7 +17,7 @@ namespace Cosecha
         public static readonly Local[] Nuevos = { Local.Ferreteria, Local.Vivero, Local.Riego, Local.Taller };
 
         static readonly string[] Nombres = { "Club", "Ferretería", "Vivero", "Riego", "Taller" };
-        static readonly string[] Rubros = { "Venta y deuda", "Herramientas y calzado", "Razas y fertilizante", "Manguera y aspersores", "Bici, cuatri y dron" };
+        static readonly string[] Rubros = { "Venta y deuda", "Herramientas y calzado", "Razas y fertilizante", "Manguera y aspersores", "Vehículos y dron" };
         static readonly string[] Lugares = { "en el club", "en la ferretería", "en el vivero", "en el local de riego", "en el taller" };
         public static string Nombre(Local l) => l == Local.Ninguno ? "" : Nombres[(int)l];
         public static string Rubro(Local l) => l == Local.Ninguno ? "" : Rubros[(int)l];
@@ -47,7 +47,7 @@ namespace Cosecha
         public const float IslaR = 2.4f;
         // El cartel de las metas: la cara de adelante mira al club y al primer corral, la de atrás a los locales y al norte.
         public static readonly Vector2 MetasFrente = new Vector2(-0.72f, -0.69f).normalized;
-        public const float MetasBase = 1.2f, MetasPoste = 4.2f;   // el zócalo (de diámetro) y el alto hasta arriba de la tabla
+        public const float MetasBase = 1.2f, MetasTabla = 4.55f, MetasAlto = 1.95f, MetasPoste = MetasTabla + MetasAlto / 2;   // el zócalo (de diámetro), la altura del centro de la tabla, su alto y hasta dónde llega. La tabla va por encima de los carteles: más baja tapaba el del taller
         public static readonly Rect MetasPlanta = new Rect(Isla.x - MetasBase / 2, Isla.y - MetasBase / 2, MetasBase, MetasBase);
         static readonly Rect Estacionamiento = Rect.MinMaxRect(3f, 24f, 6f, 29.4f);   // la bici y el cuatri (Vehiculos.Lugar)
         // Cuánta tierra pisada hay (0..1): la plaza y lo que ocupan los locales, menos el cantero.

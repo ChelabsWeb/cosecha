@@ -121,7 +121,7 @@ namespace Cosecha
         }
         public static int Compras(int plantas) => Mathf.CeilToInt(plantas / (float)Compra);
         public static int Surcos(int plantas) => Mathf.CeilToInt(plantas / (float)Corrales.PorFila);
-        public static readonly float[] Desbloqueo = { 0, 100, 6000, 60000, 400000, 1500000 };   // el corral 2 salía 150: el jugador lento pasaba 206 s juntando (vuelta 2; el simulador da 137 s con 100). PROVISORIO
+        public static readonly float[] Desbloqueo = { 0, 100, 4000, 45000, 400000, 1500000 };   // el corral 2 salía 150: el jugador lento pasaba 206 s juntando (vuelta 2; el simulador da 137 s con 100). El 3 y el 4 salían 6.000 y 60.000 hasta que se midieron los viajes (26/12, ECONOMIA.md). PROVISORIO
         public static readonly float[] Valor = { 1, 3, 8, 20, 50, 120 };
         public static readonly float[] RebroteBase = { 15, 22, 28, 32, 36, 40 };
 

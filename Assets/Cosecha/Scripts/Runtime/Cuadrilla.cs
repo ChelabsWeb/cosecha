@@ -158,6 +158,9 @@ namespace Cosecha
         public Tasa Tasa { get; private set; }
         public int Viajes { get; private set; }
         public int Tiros { get; private set; }
+        public int Cortadas { get; private set; }      // plantas, para medir (-autoshot-mapa-peones)
+        public readonly float[] EnFase = new float[System.Enum.GetValues(typeof(Fase)).Length];   // segundos en cada fase
+        public static string FaseNombre(int i) => ((Fase)i).ToString();
         public bool Tirando => fase == Fase.Tira;
         public bool Festejando => fase == Fase.Festeja;
         public bool Durmiendo => fase == Fase.Festeja && !erro && Peones.Duerme(festejo);
@@ -286,7 +289,7 @@ namespace Cosecha
         // ---------- cerebro ----------
         public void Tick(float dt, Game g)
         {
-            faseT += dt;
+            faseT += dt; EnFase[(int)fase] += dt;
             camino = false;
             switch (fase)
             {
@@ -414,6 +417,9 @@ namespace Cosecha
             if (canasto) canasto.gameObject.SetActive(false);
         }
 
+        // Después de Posar: vuelve a trabajar.
+        public void Seguir() => esperaT = 0.1f;
+
         void Liberar() { if (meta != null) { if (meta.res == (object)this) meta.res = null; cq.Soltar(meta); } meta = null; }
         readonly List<Plant> manojo = new List<Plant>();
 
@@ -427,6 +433,7 @@ namespace Cosecha
             // el manojo: de paso corta las maduras de al lado
             cq.Manojo(p, manojo);
             foreach (var v in manojo) { valorCarga += Peones.ValorPlanta(g.S, v.raza, v.gold, v.arco); carga++; g.CosechaPeon(v); }
+            Cortadas += 1 + manojo.Count;
             if (EsCurri) { ElegirBoca(); Cambiar(Fase.Tira); hacia = boca; return; }
             if (canasto) canasto.gameObject.SetActive(true);
             if (carga >= Peones.CargaDe(Indice)) IrATolva();

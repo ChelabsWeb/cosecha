@@ -31,6 +31,24 @@ namespace Cosecha.Tests
             }
         }
 
+        [TestCase(30f)] [TestCase(40f)] [TestCase(60f)] [TestCase(144f)]
+        public void La_cadencia_no_depende_de_los_cuadros_por_segundo(float fps)
+        {
+            float dt = 1f / fps, falta = 0; int tiros = 0;
+            for (int i = 0; i < Mathf.RoundToInt(10 * fps); i++)
+            {
+                falta -= dt;
+                if (falta <= 1e-5f) { tiros++; falta = Tiro.Proximo(falta, 1 / 30f, dt); }
+            }
+            Assert.AreEqual(300, tiros, 3, "30 por segundo durante 10 segundos");
+        }
+
+        [Test]
+        public void Despues_de_un_rato_sin_tirar_no_sale_una_rafaga()
+        {
+            Assert.AreEqual(1 / 30f - 0.02f, Tiro.Proximo(-50f, 1 / 30f, 0.02f), 1e-5f);
+        }
+
         [Test]
         public void La_estela_dura_solo_el_principio_del_vuelo()
         {
