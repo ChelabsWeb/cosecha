@@ -1346,9 +1346,9 @@ namespace Cosecha
             yield return new WaitForSeconds(0.35f); yield return Shot("ct_5_se_corre");
             bool corrida = Vector3.Distance(g.cotorras.PosDe(0), b1) > 0.5f;
             // el mostrador con la gomera
-            g.player.Teleport(g.shopSpot.position + g.shopSpot.forward * 0.2f, Mathf.Atan2(-g.shopSpot.forward.x, -g.shopSpot.forward.z), 0);
-            g.OpenShop(true);
-            yield return new WaitForSeconds(0.7f); yield return Shot("ct_6_mostrador");
+            PararseEn(g, Local.Ferreteria);
+            g.AbrirLocal(Local.Ferreteria);
+            yield return new WaitForSeconds(0.7f); yield return Shot("ct_6_ferreteria");
             g.OpenShop(false);
             g.S.money = 2200;
             bool compro = g.Buy(Cotorras.Gomera);
@@ -1391,10 +1391,10 @@ namespace Cosecha
             g.S.plantas[1] = 8; g.S.plantas[2] = 8; g.S.plantas[3] = 4;
             g.field.Sync(g.S, false); g.corrales?.Sync(g.S, false);
             g.S.money = 30000;
-            g.player.Teleport(g.shopSpot.position + g.shopSpot.forward * 0.2f, Mathf.Atan2(-g.shopSpot.forward.x, -g.shopSpot.forward.z), 0);
-            g.OpenShop(true);
-            yield return new WaitForSeconds(0.7f); yield return Shot("cn_1_mostrador");
-            bool enTienda = Tienda.Claves(g.S, Pestana.Herramientas).Contains(Cano.Item);
+            PararseEn(g, Local.Riego);
+            g.AbrirLocal(Local.Riego);
+            yield return new WaitForSeconds(0.7f); yield return Shot("cn_1_local_de_riego");
+            bool enTienda = Tienda.Claves(g.S, Pestana.Riego).Contains(Cano.Item);
             g.OpenShop(false);
             bool compro = g.Buy(Cano.Item);
             var bocas = g.cano ? g.cano.Bocas : null;
@@ -1491,7 +1491,7 @@ namespace Cosecha
             yield return new WaitForSeconds(0.5f); yield return Shot("as_7_banco_vacio");
             // al mostrador: ahí no está el arreglo
             Mirar(shop + new Vector3(0.2f, 0, 0.4f), shop + new Vector3(0, 0, -2f), 0f);
-            Debug.Log($"[Cosecha] AutoShot aspi: banco {b}, cerca {cercaOk}, arreglada {ok} ({!AspiRota.Rota(g.S)}), herramienta {g.Tool}, plata {g.S.money:0}, próximo antes «{prox}» ${pc:0} afuera {afuera}, en el mostrador {string.Join(",", Tienda.Claves(g.S, Pestana.Herramientas))}");
+            Debug.Log($"[Cosecha] AutoShot aspi: banco {b}, cerca {cercaOk}, arreglada {ok} ({!AspiRota.Rota(g.S)}), herramienta {g.Tool}, plata {g.S.money:0}, próximo antes «{prox}» ${pc:0} afuera {afuera}, en la ferretería {string.Join(",", Tienda.Claves(g.S, Pestana.Herramientas))}");
             Application.Quit();
         }
 
@@ -2049,20 +2049,20 @@ namespace Cosecha
             yield return Shot("ui_2_prompt_mostrador");
 
             g.S.money = 32; g.S.time = 90;
-            g.OpenShop(true);
+            g.AbrirLocal(Local.Ferreteria);
             yield return new WaitForSeconds(0.8f);
-            yield return Shot("ui_3_mostrador_mano");
+            yield return Shot("ui_3_ferreteria_mano");
 
             g.S.Give("guantes"); g.S.Give("bolso"); g.S.Give("tijeras"); g.S.SetLv("filo", 4); g.S.SetLv("zap", 1);
             g.S.money = 75;
             g.hud.RefreshShop();
             yield return new WaitForSeconds(0.8f);
-            yield return Shot("ui_4_mostrador_tijeras");
+            yield return Shot("ui_4_ferreteria_tijeras");
 
             // pestañas del mostrador y la pantalla de raza nueva
             g.hud.SetTab(Pestana.Razas);
             yield return new WaitForSeconds(0.5f);
-            yield return Shot("ui_4b_mostrador_razas");
+            yield return Shot("ui_4b_vivero");
             g.S.mayor = 1; g.hud.SetTab(Pestana.Venta); g.hud.RefreshShop();
             yield return new WaitForSeconds(0.5f);
             yield return Shot("ui_4c_mostrador_venta");
@@ -2071,7 +2071,7 @@ namespace Cosecha
             yield return Shot("ui_4d_raza_nueva");
             g.CloseNuevaRaza(); g.hud.SetTab(Pestana.Razas);
             yield return new WaitForSeconds(0.5f);
-            yield return Shot("ui_4e_mostrador_razas_abierta");
+            yield return Shot("ui_4e_vivero_raza_abierta");
             // timba: la pestaña aparece con la plata ganada; un 20 y un 1
             g.S.earned = 1000; g.S.money = 400; g.hud.SetTab(Pestana.Timba); g.hud.RefreshShop();
             yield return new WaitForSeconds(0.5f);
@@ -2086,7 +2086,7 @@ namespace Cosecha
             yield return new WaitForSeconds(0.5f);
             yield return Shot("ui_4i_timba_rodando");
             yield return new WaitForSeconds(1.4f);
-            // opciones: apagar la timba con la pestaña abierta la saca y vuelve a Herramientas
+            // opciones: apagar la timba con la pestaña abierta la saca y vuelve a Venta
             g.SetTimba(false);
             yield return new WaitForSeconds(0.4f);
             yield return Shot("ui_4j_timba_apagada");
@@ -2095,7 +2095,7 @@ namespace Cosecha
             yield return Shot("ui_4k_opciones_apagadas");
             g.OpenOpciones(false); g.SetPaused(false); g.SetFumar(true); g.SetTimba(true); g.OpenShop(true);
             yield return new WaitForSeconds(0.3f);
-            g.hud.SetTab(Pestana.Herramientas);
+            g.hud.SetTab(Pestana.Venta);
 
             g.Escape();        // Esc con el mostrador abierto: lo cierra
             yield return new WaitForSeconds(0.5f);

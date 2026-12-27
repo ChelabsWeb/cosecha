@@ -73,6 +73,7 @@ namespace Cosecha
             { float d = Vector2.Distance(new Vector2(x, z), Mapa.Final); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - Mapa.ClaroFinal) / 1.4f)); }
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
+            w = Mathf.Max(w, Pueblo.Tierra(x, z));   // la plaza y los locales
             return w;
         }
 
@@ -132,6 +133,7 @@ namespace Cosecha
             m *= 1 - PathMask(x, z);
             // el club y su vereda
             if (x > -6.4f && x < 6.4f && z < -6.8f && z > -16.5f) m = 0;
+            if (Pueblo.Ocupa(new Vector2(x, z), 0.35f)) m = 0;
             return Mathf.Clamp01(m);
         }
 

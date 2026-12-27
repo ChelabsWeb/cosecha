@@ -124,16 +124,17 @@ namespace Cosecha
             yield return Foto("mostrador_con_plata", 0.7f);
             g.hud.ShopAlFinal();
             yield return Foto("mostrador_abajo", 0.6f);
-            g.hud.SetTab(Pestana.Razas);
-            yield return Foto("mostrador_razas_bloqueadas", 0.6f);
-            g.hud.SetTab(Pestana.Venta);
-            yield return Foto("mostrador_venta", 0.6f);
             g.hud.SetTab(Pestana.Timba);
             yield return Foto("mostrador_timba", 0.6f);
             g.TimbaYa(20, 50);
             yield return Foto("mostrador_timba_veinte", 0.4f);
+            foreach (var l in Pueblo.Nuevos)
+            {
+                g.AbrirLocal(l);
+                yield return Foto("local_" + l.ToString().ToLowerInvariant(), 0.7f);
+            }
             S.money = 1898980000f; g.hud.SetTab(Pestana.Herramientas); g.hud.RefreshShop();
-            yield return Foto("mostrador_miles_de_millones", 0.7f);
+            yield return Foto("local_miles_de_millones", 0.7f);
             S.money = 12480; g.Buy(Economy.KeyCorral(3));
             yield return Foto("raza_nueva", 0.8f);
             g.CloseNuevaRaza();

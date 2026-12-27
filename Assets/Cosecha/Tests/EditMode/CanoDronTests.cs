@@ -41,14 +41,14 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void El_cano_y_el_dron_estan_en_el_mostrador()
+        public void El_cano_esta_en_riego_y_el_dron_en_el_taller()
         {
             var s = ConFrutilla(); s.SetLv("emp", 1);
-            var k = Tienda.Claves(s, Pestana.Herramientas);
+            var k = Tienda.Claves(s, Pestana.Riego); k.AddRange(Tienda.Claves(s, Pestana.Taller));
             CollectionAssert.Contains(k, Cano.Item);
             CollectionAssert.Contains(k, Dron.Item);
             s.Give(Cano.Item); s.Give(Dron.Item);
-            k = Tienda.Claves(s, Pestana.Herramientas);
+            k = Tienda.Claves(s, Pestana.Riego); k.AddRange(Tienda.Claves(s, Pestana.Taller));
             CollectionAssert.DoesNotContain(k, Cano.Item);
             CollectionAssert.DoesNotContain(k, Dron.Item);
         }

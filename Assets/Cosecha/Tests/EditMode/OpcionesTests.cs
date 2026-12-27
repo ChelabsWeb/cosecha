@@ -63,8 +63,8 @@ namespace Cosecha.Tests
             Assert.AreEqual(Pestana.Timba, Tienda.Siguiente(Pestana.Venta, false, s));
             Opciones.Actual.timba = false;
             Assert.IsFalse(Tienda.Visible(s, Pestana.Timba));
-            Assert.AreEqual(Pestana.Herramientas, Tienda.Siguiente(Pestana.Venta, false, s));
-            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Herramientas, true, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Venta, false, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Venta, true, s));
         }
 
         [Test]

@@ -1082,6 +1082,16 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 
 **Arranque sin interfaz (26/12):** una corrida en unas cien arrancó sin HUD, por una carrera interna de UI Toolkit al cargar la escena. `ArranqueUi.cs` inicializa esas clases antes. Es tan raro que no se pudo comprobar que lo resuelva: si vuelve, buscar «type initializer for 'UnityEngine.UIElements.UIDocument'» en el log.
 
+**G2, el pueblo (26/12, 21 h; hecho, sin publicar, falta opinión):** una plaza frente al primer corral, del lado este del camino, con cuatro locales en cajas con cartel (`Pueblo.cs`, `PuebloVista.cs`, `SceneBuilder.Pueblo.cs`). El club se queda con la cuota, la venta por mayor, el tostadero, los empleados y la timba.
+- **Qué vende cada uno** (`Tienda.LocalDe` y `Tienda.Vende`; un test comprueba que cada cosa esté en un solo local): ferretería, las herramientas, las gomeras y las zapatillas; vivero, las razas, los surcos, el fertilizante, el abono y el rinde; riego, la manguera, los aspersores y el caño; taller, la bici, el cuatri y el dron. La manguera, los aspersores y los surcos se siguen comprando también en la canilla y en los corrales.
+- **El cartel dice cuántas cosas te alcanzan** ahí; si no te alcanza ninguna, dice el rubro. El Gordo te manda al local que vende lo próximo.
+- **A pie desde el club** (4 m/s): ferretería 3,5 s, vivero 4,8, riego 6,5, taller 7,8.
+- La bici y el cuatri ahora se estacionan al lado del taller; la guadaña y el ciclón de muestra están en el mostrador de la ferretería. Los empleados rodean los locales (`Pueblo.Rumbo`).
+- El cantero del medio de la plaza (`Pueblo.Isla`) está reservado para el cartel de las metas (G3).
+- Rendimiento: 41,8 cuadros por segundo de promedio y 37,4 en el fondo; el pueblo no se nota. Capturas y comprobaciones: `-autoshot-pueblo`.
+- **Falta:** quién atienda en cada local (sin personaje ni frases: las escribe el usuario) y los modelos.
+- De paso: jugando en primera persona se veía una boquilla de aspiradora suelta en el origen del mapa (`Herramientas.Kit` prendía una malla del cuerpo escondido). Arreglado, con test.
+
 ### 9.4 Lo que viene después del greybox (en este orden)
 1. **Personajes con esqueleto y clips** (hoy son mallas rígidas movidas por código): jugador y Gordo primero, con fumar y manejar; después el plantel.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.

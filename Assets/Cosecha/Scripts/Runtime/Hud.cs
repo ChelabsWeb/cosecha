@@ -27,7 +27,7 @@ namespace Cosecha
         readonly List<ItemRow> rows = new List<ItemRow>();
 
         sealed class ItemRow { public string key, name; public VisualElement el; public Button buy; public Label need; }
-        Pestana tab = Pestana.Herramientas;
+        Pestana tab = Pestana.Venta;
         ScrollView shopScroll;
         public void ShopAlFinal() { if (shopScroll != null) shopScroll.scrollOffset = new Vector2(0, 100000); }   // las capturas automáticas
         readonly List<Button> tabButtons = new List<Button>();
@@ -235,7 +235,7 @@ namespace Cosecha
             var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
             shopRotulo = Img("rotulo-mostrador"); head.Add(shopRotulo);
             tableroTitulo = L("tablero-titulo", "Tablero"); tableroTitulo.style.display = DisplayStyle.None; head.Add(tableroTitulo);
-            // pestañas: Herramientas · Razas · Venta (· Timba), con un contador de lo que te alcanza
+            // pestañas: las del local abierto (en el club, Venta y Timba), con un contador de lo que te alcanza
             var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs); shopTabs = tabs;
             for (int i = 0; i < Tienda.Pestanas; i++)
             {
@@ -255,7 +255,7 @@ namespace Cosecha
             gordoPic = Img("gordo-pic"); gordo.Add(gordoPic);
             gordoNombre = L("gordo-nombre", "Gordo"); gordo.Add(gordoNombre);
             var dice = new VisualElement(); dice.AddToClassList("gordo-dice"); dice.pickingMode = PickingMode.Ignore; gordo.Add(dice);
-            dice.Add(Img("gordo-cola"));
+            gordoCola = Img("gordo-cola"); dice.Add(gordoCola);
             gordoText = L("gordo-text", ""); dice.Add(gordoText);
 
             var sv = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, mouseWheelScrollSize = 90 };
@@ -292,30 +292,48 @@ namespace Cosecha
         {
             if (shopList == null || g == null) return;
             shopList.Clear(); rows.Clear();
-            ModoTablero(g.EnTablero);
+            var local = Tienda.LocalDe(tab);
+            ModoTablero(g.EnTablero || local != Local.Club);
+            tableroTitulo.text = g.EnTablero ? "Tablero" : Pueblo.Nombre(local);
             if (g.EnTablero) { TableroRefresh(); UpdateShop(); return; }
-            if (!Tienda.Visible(g.S, tab)) tab = Pestana.Herramientas;   // p. ej. la timba recién apagada
+            if (!Tienda.Visible(g.S, tab)) tab = Tienda.Primera(local);   // p. ej. la timba recién apagada
             for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].EnableInClassList("is-on", (int)tab == i);
             var S = g.S;
+            var claves = Tienda.Claves(S, tab);
             switch (tab)
             {
-                case Pestana.Herramientas:
-                    var claves = Tienda.Claves(S, Pestana.Herramientas);
-                    Section("La deuda", claves.FindAll(k => k == Deuda.Key));
-                    Section("Herramientas", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) >= 0));
-                    Section("La chacra", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) < 0 && k != Deuda.Key));
-                    break;
-                case Pestana.Razas:
-                    for (int c = 0; c < Razas.Count; c++) RazaRow(c);
-                    break;
                 case Pestana.Venta:
+                    Section("La deuda", claves.FindAll(k => k == Deuda.Key));
                     VentaTab();
+                    Section("El club", claves.FindAll(k => k != Deuda.Key && k != Economy.KeyMayor));
                     break;
-                default:
+                case Pestana.Timba:
                     TimbaTab();
                     break;
+                case Pestana.Herramientas:
+                    Section("Herramientas", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) >= 0));
+                    Section("Para andar por la chacra", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) < 0));
+                    break;
+                case Pestana.Razas:
+                    shopList.Add(L("section", "Razas y surcos"));
+                    for (int c = 0; c < Razas.Count; c++) RazaRow(c);
+                    Section("Para la tierra", claves.FindAll(k => Economy.Up(k) != null));
+                    break;
+                case Pestana.Riego:
+                    Section("Manguera y aspersores", claves.FindAll(k => k != Cano.Item));
+                    Section("El caño", claves.FindAll(k => k == Cano.Item));
+                    break;
+                default:
+                    Section("Vehículos", claves.FindAll(Vehiculos.Es));
+                    Section("Para la cuadrilla", claves.FindAll(k => !Vehiculos.Es(k)));
+                    break;
             }
-            for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].style.display = Tienda.Visible(S, (Pestana)i) ? DisplayStyle.Flex : DisplayStyle.None;
+            if (rows.Count == 0 && tab != Pestana.Timba) shopList.Add(L("section", "Ya compraste todo lo de este local"));
+            for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].style.display = Tienda.LocalDe((Pestana)i) == local && Tienda.Visible(S, (Pestana)i) ? DisplayStyle.Flex : DisplayStyle.None;
+            // una sola pestaña no se dibuja, ni la tecla para cambiarla
+            bool varias = Tienda.Siguiente(tab, false, S) != tab;
+            shopTabs.style.display = varias ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shopPie.childCount > 0) shopPie[0].style.display = varias ? DisplayStyle.Flex : DisplayStyle.None;
             UpdateShop();
         }
 
@@ -380,14 +398,17 @@ namespace Cosecha
         void RazaRow(int c)
         {
             var S = g.S; var est = Tienda.Raza(S, c);
-            string k = Economy.KeyCorral(c), name = Razas.Nombres[c];
+            // abierto y sin llenar, vende los surcos que faltan (los mismos del pizarrón del corral)
+            bool surcos = est == EstadoRaza.Abierta && S.Plantas(c) < Economy.PlantasMax;
+            string k = surcos ? Economy.KeyPlanta(c) : Economy.KeyCorral(c), name = Razas.Nombres[c];
             string desc = est == EstadoRaza.Bloqueada ? "Primero abrí " + Razas.Nombres[c - 1]
+                : surcos ? $"{S.Plantas(c)} de {Economy.PlantasMax} plantas\nSumás {Economy.SurcosPorCompra} surcos"
                 : $"Cogollo {Economy.Money(Economy.Valor[c])} · rebrota en {Economy.Num(Economy.Rebrote(S, c), 0)} s";
             var row = Row(name, desc, out var tx);
             row.AddToClassList("item--raza");
-            row.EnableInClassList("is-max", est == EstadoRaza.Abierta); row.EnableInClassList("is-locked", est == EstadoRaza.Bloqueada);
+            row.EnableInClassList("is-max", est == EstadoRaza.Abierta && !surcos); row.EnableInClassList("is-locked", est == EstadoRaza.Bloqueada);
             row.Insert(0, RazaPic(c, 60, 4, 0, est == EstadoRaza.Bloqueada));
-            AddBuy(row, tx, k, name, est == EstadoRaza.Abierta ? "Abierta" : est == EstadoRaza.Bloqueada ? "Bloqueada" : null);
+            AddBuy(row, tx, k, name, surcos ? null : est == EstadoRaza.Abierta ? "Completo" : est == EstadoRaza.Bloqueada ? "Bloqueada" : null);
         }
 
         static string ConArticulo(string escalon) => (escalon == "Bolsita" ? "la " : "el ") + escalon.ToLowerInvariant();
@@ -453,7 +474,14 @@ namespace Cosecha
                 tabCounts[i].text = n.ToString();
                 tabCounts[i].style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            gordoText.text = g.EnTablero ? TableroDice() : GordoDice();
+            gordoText.text = g.EnTablero ? TableroDice() : Tienda.LocalDe(tab) == Local.Club ? GordoDice() : LocalDice(Tienda.LocalDe(tab));
+        }
+
+        // En los demás locales no atiende nadie todavía: un renglón que dice qué te alcanza ahí.
+        string LocalDice(Local l)
+        {
+            bool hay = Tienda.ProximoEn(g.S, l, out string nombre, out float costo);
+            return HudLogic.LocalFrase(boughtT > 0 ? boughtName : null, g.S.money, hay ? nombre : null, costo);
         }
 
         // Lo que dice el Gordo en el mostrador: lo último que compraste, el tanque lleno o lo próximo que te alcanza.
@@ -1067,7 +1095,8 @@ namespace Cosecha
             else if (PromptRadio()) { }   // HudRadio.cs: mismo orden que la E en Game.Update
             else if (g.NearAspiRota) AspiRotaPrompt();
             else if (g.NearCanilla) CanillaPrompt();
-            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, "Mostrador");
+            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, "Mostrador del club");
+            else if (g.NearLocal != Local.Ninguno) SetPrompt(Teclas.Usar, Pueblo.Nombre(g.NearLocal));
             else if (g.NearCartel >= 0) CartelPrompt(g.NearCartel);
             else if (g.NearTolvaRota) TolvaRotaPrompt();
             else if (g.ConManguera) SetPrompt(Teclas.Mano, g.regando ? "Guardar la manguera" : $"{Teclas.Cosechar} riega · {Teclas.Mano} guarda la manguera");

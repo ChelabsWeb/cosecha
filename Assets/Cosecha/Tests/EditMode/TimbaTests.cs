@@ -90,12 +90,12 @@ namespace Cosecha.Tests
         public void La_pestana_aparece_solo_con_la_timba_abierta()
         {
             var s = new GameState();
-            Assert.AreEqual(Pestana.Herramientas, Tienda.Siguiente(Pestana.Venta, false, s));
-            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Herramientas, true, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Venta, false, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Venta, true, s));
             s.earned = Timba.AbreCon;
             Assert.AreEqual(Pestana.Timba, Tienda.Siguiente(Pestana.Venta, false, s));
-            Assert.AreEqual(Pestana.Herramientas, Tienda.Siguiente(Pestana.Timba, false, s));
-            Assert.AreEqual(Pestana.Timba, Tienda.Siguiente(Pestana.Herramientas, true, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Timba, false, s));
+            Assert.AreEqual(Pestana.Timba, Tienda.Siguiente(Pestana.Venta, true, s));
             Assert.AreEqual(0, Tienda.Alcanzan(s, Pestana.Timba));
         }
     }

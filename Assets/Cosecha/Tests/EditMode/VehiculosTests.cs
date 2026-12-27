@@ -52,13 +52,13 @@ namespace Cosecha.Tests
         public void Salen_en_el_mostrador_recien_con_la_aspiradora()
         {
             var s = Con("tijeras");
-            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Herramientas), Vehiculos.Bici);
+            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Taller), Vehiculos.Bici);
             s.Give("aspi");
-            var claves = Tienda.Claves(s, Pestana.Herramientas);
+            var claves = Tienda.Claves(s, Pestana.Taller);
             CollectionAssert.Contains(claves, Vehiculos.Bici);
             CollectionAssert.Contains(claves, Vehiculos.Cuatri);
             s.Give(Vehiculos.Bici);
-            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Herramientas), Vehiculos.Bici, "comprada, sale de la lista");
+            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Taller), Vehiculos.Bici, "comprada, sale de la lista");
         }
 
         [Test]
@@ -342,18 +342,13 @@ namespace Cosecha.Tests
 
         // ---------- estacionamiento, subirse y bajarse ----------
         [Test]
-        public void Estacionan_del_lado_de_la_tolva_y_no_uno_arriba_del_otro()
+        public void Estacionan_uno_al_lado_del_otro_y_afuera_de_los_corrales()
         {
-            foreach (float tolva in new[] { -4.4f, 4.4f })
-            {
-                var b = Vehiculos.Lugar(Vehiculo.Bici, tolva); var c = Vehiculos.Lugar(Vehiculo.Cuatri, tolva);
-                Assert.AreEqual(Mathf.Sign(tolva), Mathf.Sign(b.x)); Assert.AreEqual(Mathf.Sign(tolva), Mathf.Sign(c.x));
-                Assert.Greater(Mathf.Abs(b.x), Mathf.Abs(tolva) + 1.5f, "más afuera que la tolva");
-                Assert.Greater(Vector2.Distance(b, c), 1.8f);
-                Assert.AreEqual(-1, Corrales.En(b, 1f)); Assert.AreEqual(-1, Corrales.En(c, 1f));
-                Assert.Less(Vector2.Distance(c, GroundShape.PlayC), GroundShape.PlayLim, "adentro de la zona de juego");
-                Assert.AreEqual(Mathf.Sign(tolva), Mathf.Sign(Vehiculos.LugarRumbo(tolva)), "abierto hacia afuera");
-            }
+            var b = Vehiculos.Lugar(Vehiculo.Bici); var c = Vehiculos.Lugar(Vehiculo.Cuatri);
+            Assert.Greater(Vector2.Distance(b, c), 1.8f);
+            Assert.AreEqual(-1, Corrales.En(b, 1f)); Assert.AreEqual(-1, Corrales.En(c, 1f));
+            Assert.Less(GroundShape.Radio(c.x, c.y), GroundShape.PlayLim, "adentro de la zona de juego");
+            Assert.Less(Vehiculos.LugarRumbo * b.x, 0, "abiertos hacia el camino");
         }
 
         [Test]
@@ -417,7 +412,7 @@ namespace Cosecha.Tests
         [Test]
         public void Se_trae_desde_su_lugar_si_quedo_lejos()
         {
-            var lugar = Vehiculos.Lugar(Vehiculo.Bici, -4.4f);
+            var lugar = Vehiculos.Lugar(Vehiculo.Bici);
             var yo = new Vector3(lugar.x + 1, 0, lugar.y);
             Assert.IsTrue(Vehiculos.SePuedeTraer(yo, new Vector3(0, 0, 15), lugar));
             Assert.IsFalse(Vehiculos.SePuedeTraer(yo, new Vector3(lugar.x, 0, lugar.y), lugar), "está en su lugar");

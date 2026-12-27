@@ -77,10 +77,12 @@ namespace Cosecha
             if (muestraGuadana) muestraGuadana.SetActive(!gd);
             if (muestraCiclon) muestraCiclon.SetActive(!cc);
         }
-        static void Kit(GameObject[] piezas, Renderer[] comun, bool cc)
+        // La boquilla común se tapa con forceRenderingOff y no con «enabled»: ese lo maneja CuerpoVista para esconder el cuerpo
+        // entero, y al pisarlo quedaba una boquilla suelta en el origen del mapa jugando en primera persona (26/12).
+        public static void Kit(GameObject[] piezas, Renderer[] comun, bool cc)
         {
             if (piezas != null) foreach (var p in piezas) if (p) p.SetActive(cc);
-            if (comun != null) foreach (var r in comun) if (r) r.enabled = !cc;
+            if (comun != null) foreach (var r in comun) if (r) r.forceRenderingOff = cc;
         }
 
         void LateUpdate()

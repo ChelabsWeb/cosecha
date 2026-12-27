@@ -24,7 +24,7 @@ namespace Cosecha
             {
                 string modo = args[i] == "-autoshot-chacra-perf" ? "perf" : args[i] == "-autoshot-chacra" ? "tour" : args[i] == "-autoshot-barrido" ? "barrido"
                     : args[i] == "-autoshot-paisaje" ? "paisaje" : args[i] == "-autoshot-chacra-arboles" ? "arboles" : args[i] == "-autoshot-herramientas" ? "herramientas"
-                    : args[i] == "-autoshot-entradas" ? "entradas" : null;
+                    : args[i] == "-autoshot-entradas" ? "entradas" : args[i] == "-autoshot-pueblo" ? "pueblo" : null;
                 if (modo == null) continue;
                 GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
                 var a = new GameObject("AutoShot").AddComponent<AutoShot>();
@@ -45,6 +45,7 @@ namespace Cosecha
             if (chacra == "arboles") return ChacraArboles(g);
             if (chacra == "herramientas") return ChacraHerramientas(g);
             if (chacra == "entradas") return ChacraEntradas(g);
+            if (chacra == "pueblo") return RecorrerPueblo(g);
             return ChacraPerf(g);
         }
 
@@ -705,12 +706,12 @@ namespace Cosecha
             yield return new WaitForSeconds(1.2f);
             var r = Corrales.Valla(0);
             Vector2 a = new Vector2(r.center.x, r.yMin + 1.6f), b = new Vector2(r.center.x, r.yMax);
-            Vector2 muestra = new Vector2(-2.5f, -7.6f);
+            Vector2 muestra = Pueblo.Punto(Local.Ferreteria, -1.35f, 1.5f), deLejos = Pueblo.Punto(Local.Ferreteria, -0.8f, 4.8f), deCerca = Pueblo.Punto(Local.Ferreteria, -2.2f, 3.3f);
 
             // 1) sin comprar: las dos en exhibición en el mostrador
             Solo("tijeras", "podar", "carret");
-            yield return Foto("herr_01_mostrador", new Vector2(-2.0f, -4.6f), muestra, 0.9f);
-            yield return Foto("herr_02_mostrador_cerca", new Vector2(-3.7f, -6.0f), muestra, 0.8f);
+            yield return Foto("herr_01_ferreteria", deLejos, muestra, 0.9f);
+            yield return Foto("herr_02_ferreteria_cerca", deCerca, muestra, 0.8f);
             yield return Foto("herr_03_tijeras", a, b, 0.5f);
 
             // 2) la guadaña en la mano: quieta y a lo largo de un corte
@@ -756,7 +757,7 @@ namespace Cosecha
 
             // 5) el mostrador con las dos compradas: ya no están en exhibición
             Solo("tijeras", "podar", Economy.Guadana, "carret", "aspi", "boq", "moto", Economy.Ciclon, "carre");
-            yield return Foto("herr_15_mostrador_comprado", new Vector2(-2.0f, -4.6f), muestra, 0.9f);
+            yield return Foto("herr_15_ferreteria_comprado", deLejos, muestra, 0.9f);
             // 6) tierra curtida y el llamado a la cuadrilla (tanda 3)
             g.AdminTodoElJuego();
             g.AdminCurtir(false);

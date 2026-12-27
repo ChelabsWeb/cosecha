@@ -193,7 +193,7 @@ namespace Cosecha
         public static bool Puede(GameState s, out string porQue)
         {
             porQue = !Opciones.Actual.fumar ? "Fumar está apagado en las opciones."
-                : s.papel == 0 ? "Todavía no tenés papel de armar. Pasá por el mostrador."
+                : s.papel == 0 ? "Todavía no tenés papel de armar. Pasá por el club."
                 : s.bag < 1 ? "Necesitás al menos un cogollo en el tanque."
                 : null;
             return porQue == null;

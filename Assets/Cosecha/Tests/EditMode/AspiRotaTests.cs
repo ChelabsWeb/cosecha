@@ -73,16 +73,16 @@ namespace Cosecha.Tests
             Assert.AreEqual(Economy.Tool(AspiRota.Item).Cost, costo); Assert.IsTrue(afuera);
             StringAssert.Contains("banco", HudLogic.GordoFrase(null, 0, 10, 100, nombre, costo, afuera));
             s.Give(AspiRota.Item);
-            Tienda.Proximo(s, out _, out _, out afuera);
-            Assert.IsFalse(afuera);
+            Tienda.Proximo(s, out _, out _, out string clave);
+            Assert.AreNotEqual(AspiRota.Item, clave);
         }
 
         [Test]
         public void Sin_tijeras_el_Gordo_no_la_recomienda()
         {
             var s = new GameState();
-            Tienda.Proximo(s, out string nombre, out _, out bool afuera);
-            Assert.IsFalse(afuera); Assert.AreNotEqual("Arreglo de la aspiradora", nombre);
+            Tienda.Proximo(s, out string nombre, out _, out string clave);
+            Assert.AreNotEqual(AspiRota.Item, clave); Assert.AreNotEqual("Arreglo de la aspiradora", nombre);
         }
     }
 }

@@ -77,7 +77,7 @@ namespace Cosecha
         public GameObject[] bultoPrefabs;              // por escalón de venta por mayor: [1] bolsita … [4] fardo (Economy.Bulto)
 
         [Header("Colisión de cogollos (cajas en mundo)")]
-        public Bounds[] budBlockers = { new Bounds(new Vector3(0, 1.75f, -12.4f), new Vector3(10.3f, 3.5f, 6.2f)), new Bounds(new Vector3(0, 0.54f, -8.45f), new Vector3(6.3f, 1.08f, 1.9f)) };
+        public Bounds[] budBlockers = Pueblo.Cajas();   // el club, su mostrador y los locales del pueblo
 
         public GameState S;
         public readonly List<Plant> targets = new List<Plant>();
@@ -732,7 +732,15 @@ namespace Cosecha
         }
 
         public void SetPaused(bool p) { ui.Set(UiPanel.Pausa, p); ApplyUi(); }
-        public void OpenShop(bool open) { ui.Set(UiPanel.Mostrador, open); ApplyUi(); }
+        // El mostrador del Gordo. Los demás locales (Pueblo.cs) usan el mismo panel con lo suyo.
+        public void OpenShop(bool open) { if (open) AbrirLocal(Local.Club); else { ui.Set(UiPanel.Mostrador, false); ApplyUi(); } }
+        public void AbrirLocal(Local l)
+        {
+            if (l == Local.Ninguno) return;
+            hud?.SetTab(Tienda.Primera(l));
+            ui.Set(UiPanel.Mostrador, true); ApplyUi();
+        }
+        public Local LocalAbierto => ShopOpen && !EnTablero && hud ? Tienda.LocalDe(hud.Tab) : Local.Ninguno;
         // Opciones se abre arriba de la pausa (o del inicio): Esc vuelve a la pausa.
         public bool OpcionesOpen => ui.IsOpen(UiPanel.Opciones);
         public void OpenOpciones(bool open) { ui.Set(UiPanel.Opciones, open); ApplyUi(); }
@@ -795,6 +803,8 @@ namespace Cosecha
         }
 
         bool NearShop => !Abajo && shopSpot && Flat(player.transform.position - shopSpot.position) < 2.6f;
+        // El local del pueblo con el mostrador al alcance (el club va aparte, con NearShop).
+        public Local NearLocal => Abajo ? Local.Ninguno : Pueblo.Cerca(Plano(player.transform.position));
         // Corral cuyo cartel está al alcance, o -1.
         public int NearCartel
         {
@@ -852,6 +862,7 @@ namespace Cosecha
                     else if (NearAspiRota) Buy(AspiRota.Item);
                     else if (NearCanilla) Buy(Riego.Item);
                     else if (NearShop) OpenShop(true);
+                    else if (NearLocal != Local.Ninguno) AbrirLocal(NearLocal);
                     else if (NearCartel >= 0) { var k = Economy.OfertaCartel(S, NearCartel); if (k != null) Buy(k); }
                     else if (NearTolvaRota) Buy(Tolvas.Item);
                 }
@@ -1986,7 +1997,7 @@ namespace Cosecha
             if (AutoGomera.Tiene(S)) hud?.Toast($"Cotorras en {raza}. La gomera del poste ya las vio.", 3.5f);
             else
             hud?.Toast(gom ? $"Cotorras en {raza}. Sacá la gomera con 3 y espantalas."
-                           : $"Cotorras en {raza}: se comen las plantas. Corrélas, o comprá la gomera en el mostrador.", 4.5f);
+                           : $"Cotorras en {raza}: se comen las plantas. Corrélas, o comprá la gomera en la ferretería.", 4.5f);
             if (Bandada.Visitas == 1 || Random.value < 0.45f) GordoClub()?.DecirDe(gom ? "cotorras_gomera" : "cotorras", 0.5f);
         }
 

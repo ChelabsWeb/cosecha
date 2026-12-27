@@ -122,9 +122,9 @@ namespace Cosecha.EditorTools
         // el agarre y hacia dónde apunta el cabo. GuadanaMezcla: cuánto de esa pose se aplica (0 = parada como las tijeras).
         static readonly Vector3 GuadanaGrip = new Vector3(0.30f, -0.33f, 0.36f), GuadanaEuler = new Vector3(-16f, 12f, -8f);
         const float GuadanaMezcla = 1f;
-        const float MuestraX = -2.45f;   // dónde va la exhibición a lo largo del mostrador (x local del club)
+        const float MuestraX = -1.35f;   // dónde va la exhibición a lo largo del mostrador (x local de la ferretería)
 
-        static void BuildHerramientas(Game game, ViewModel vm, CuerpoVista cv, Transform club)
+        static void BuildHerramientas(Game game, ViewModel vm, CuerpoVista cv, Transform local)
         {
             var gdPf = Prefab(Models + "Guadana.fbx", "M_GomeraMadera"); var ccPf = Prefab(Models + "Ciclon.fbx", "M_Casing");
             if (!gdPf && !ccPf) { Debug.LogWarning("[Cosecha] Herramientas: faltan Guadana.fbx y Ciclon.fbx"); return; }
@@ -200,27 +200,30 @@ namespace Cosecha.EditorTools
                 }
             }
             // --- el mostrador: una de cada una en exhibición hasta que las comprás
-            if (club)
+            if (local)
             {
-                float piso = GroundShape.Height(club.position.x + MuestraX, club.position.z + 1.9f);
+                // se acomoda con el local sin girar (Apoyar trabaja sobre los ejes del mundo) y al final gira todo junto
+                var giro = local.rotation; local.rotation = Quaternion.identity;
+                float piso = local.position.y;
                 if (ccPf)
                 {
-                    var m = (GameObject)PrefabUtility.InstantiatePrefab(ccPf, club);
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(ccPf, local);
                     m.name = "MuestraCiclon";
                     m.transform.localPosition = new Vector3(MuestraX + 0.45f, 0, 1.2f); m.transform.localRotation = Quaternion.Euler(0, 205f, 0);
-                    Apoyar(m, club.position.y + 1.085f, float.NaN);
+                    Apoyar(m, local.position.y + Pueblo.MostradorAlto + 0.005f, float.NaN);
                     Exhibida(m); h.muestraCiclon = m; piezas++;
                 }
                 if (gdPf)
                 {
-                    var m = (GameObject)PrefabUtility.InstantiatePrefab(gdPf, club);
+                    var m = (GameObject)PrefabUtility.InstantiatePrefab(gdPf, local);
                     m.name = "MuestraGuadana";
                     // parada contra el frente del mostrador, con la hoja arriba
                     m.transform.localPosition = new Vector3(MuestraX - 0.35f, 0, 1.9f); m.transform.localRotation = Quaternion.Euler(-104f, 0, 0) * Quaternion.Euler(0, 0, 180f);
                     m.transform.localScale = Vector3.one * 1.25f;
-                    Apoyar(m, piso, club.position.z + 1.82f);
+                    Apoyar(m, piso, local.position.z + Pueblo.MostradorHasta + 0.02f);
                     Exhibida(m); h.muestraGuadana = m; piezas++;
                 }
+                local.rotation = giro;
             }
             Debug.Log($"[Cosecha] Herramientas: guadaña {(h.guadana ? "sí" : "no")}, kit del ciclón en la mano {(h.kit != null ? "sí" : "no")} y en el cuerpo {(h.kit3 != null ? "sí" : "no")}, hélice {(h.helice ? "sí" : "no")}, {piezas} piezas");
         }

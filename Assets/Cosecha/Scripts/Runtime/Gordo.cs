@@ -312,8 +312,9 @@ namespace Cosecha
             // el primero que contratás es el Chef Churri: tiene sus propias frases
             if (S.Lv("emp") != lastEmp) { bool sube = S.Lv("emp") > lastEmp; lastEmp = S.Lv("emp"); if (sube) { if (lastEmp == 1) Say("curri", 2.2f, force: true); else Say("empleado", 1.6f, force: true); } }
             if (S.smoked != lastSmoked) { lastSmoked = S.smoked; if (rnd.NextDouble() < 0.8) Say("fumar", 2.2f, force: true); }
-            if (g.ShopOpen && !wasShop && rnd.NextDouble() < 0.7) Say("mostrador", 0.3f);
-            wasShop = g.ShopOpen;
+            bool conmigo = g.LocalAbierto == Local.Club;   // en los otros locales del pueblo no atiende él
+            if (conmigo && !wasShop && rnd.NextDouble() < 0.7) Say("mostrador", 0.3f);
+            wasShop = conmigo;
             if (g.Tool != lastTool) { lastTool = g.Tool; Say("compra", 1.2f, force: true); }
 
             if (pendingFull > 0 && (pendingFull -= dt) <= 0 && rnd.NextDouble() < 0.65) Say("lleno", 0);

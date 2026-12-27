@@ -26,6 +26,22 @@ namespace Cosecha.Tests
         }
 
         [Test]
+        public void Poner_la_boquilla_comun_no_muestra_un_cuerpo_escondido()
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var r = go.GetComponent<Renderer>(); var comun = new[] { r };
+                r.enabled = false;                                   // el cuerpo, escondido en primera persona
+                Herramientas.Kit(null, comun, false); Assert.IsFalse(r.enabled);
+                r.enabled = true;
+                Herramientas.Kit(null, comun, true); Assert.IsTrue(r.enabled); Assert.IsTrue(r.forceRenderingOff, "con el ciclón puesto no se ve");
+                Herramientas.Kit(null, comun, false); Assert.IsFalse(r.forceRenderingOff);
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void El_abanico_solo_avanza_mientras_se_corta()
         {
             Assert.AreEqual(0f, Herramientas.Avance(false, 0.8f));

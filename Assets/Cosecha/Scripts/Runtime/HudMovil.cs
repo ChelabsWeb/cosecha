@@ -24,6 +24,7 @@ namespace Cosecha
             if (g.NearTrampilla && Cueva.Abierta(g.S)) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "a la cueva"));
             else if (g.NearPuertaCasa && Casa.Abierta(g.S)) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "a la casa"));
             else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, "al mostrador"));
+            else if (g.NearLocal != Local.Ninguno) SetPrompt(Teclas.Usar, Vehiculos.BajartePara(v, Pueblo.Nombre(g.NearLocal).ToLowerInvariant()));
             else if (g.S.bag > 0 && g.DistTolva < 4f) SetPrompt(Teclas.Tirar, g.HopEsCano ? "Tirale: va por el caño" : "Tirale a Pistaccio");
             else if (g.player.marcha.rapidez < QuietoParaBajar) SetPrompt(Teclas.Usar, Vehiculos.Bajarte(v));
             else SetPrompt("", "");

@@ -190,7 +190,7 @@ namespace Cosecha.Tests
         {
             Assert.IsNull(Economy.Tool("curri"));
             CollectionAssert.DoesNotContain(Economy.ChacOrder, "curri");
-            CollectionAssert.DoesNotContain(Tienda.Claves(Con(2, 1e6f), Pestana.Herramientas), "curri");
+            CollectionAssert.DoesNotContain(Tienda.Claves(Con(2, 1e6f), Pestana.Venta), "curri");
         }
 
         [Test]

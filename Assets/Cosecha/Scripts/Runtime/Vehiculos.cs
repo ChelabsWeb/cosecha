@@ -1,5 +1,5 @@
 // La bici y el cuatriciclo (PROGRESION.md, tanda 2). Funciones puras: las usan el jugador, el juego, el HUD y los tests.
-// Se compran en el mostrador y quedan estacionados al costado del club, del lado de la tolva. Con E te subís y te bajás;
+// Se compran en el taller del pueblo y quedan estacionados a su lado, contra el camino. Con E te subís y te bajás;
 // donde te bajás, ahí queda. En el estacionamiento, con E lo traés de vuelta si quedó lejos.
 //  · Bici: viaje ×1,7. No entra a los corrales y pedaleando no cosechás (no da el equilibrio); tirar a la tolva, sí.
 //  · Cuatriciclo: viaje ×2,5 y el tanque rinde ×1,5 (siempre, vayas arriba o no). Entra a los corrales por la tranquera
@@ -53,8 +53,8 @@ namespace Cosecha
         public const float Lejos = 7f;            // más lejos que esto de su lugar, se puede traer desde el estacionamiento
         public const float AlcanceLugar = 2.4f;   // parado a esta distancia de su lugar vacío aparece «traer»
         public const float MargenCorral = 0.25f;  // la bici frena esto antes de la línea de la valla
-        // El estacionamiento: sobre la explanada del club, del lado de la tolva y más afuera que ella.
-        public const float LugarX = 6.55f, LugarZBici = -8.2f, LugarZCuatri = -5.6f;
+        // El estacionamiento: entre el taller y el camino (hasta el 26/12 estaba al costado del club).
+        public const float LugarX = 4.6f, LugarZBici = 28f, LugarZCuatri = 25.2f;
 
         static readonly Manejo Pie = new Manejo();
         static readonly Manejo MBici = new Manejo
@@ -88,7 +88,7 @@ namespace Cosecha
         // La carga extra del cuatriciclo: con tenerlo alcanza, vayas arriba o no (así el tanque no cambia al bajarte).
         public static float TanqueMult(GameState s) => Tiene(s, Vehiculo.Cuatri) ? TanqueCuatri : 1f;
 
-        public static string DescBici => $"Vas ×{Economy.Num(VelBici, 1)} por el camino. Queda al costado del club: con E te subís y te bajás. A los corrales no entra";
+        public static string DescBici => $"Vas ×{Economy.Num(VelBici, 1)} por el camino. Queda al costado del taller: con E te subís y te bajás. A los corrales no entra";
         public static string DescCuatri => $"Vas ×{Economy.Num(VelCuatri, 1)}, entra a los corrales y aspirás sin bajarte. Carga más: el tanque rinde ×{Economy.Num(TanqueCuatri, 1)}";
 
         // ---------- qué se puede arriba de cada uno ----------
@@ -122,8 +122,8 @@ namespace Cosecha
             : "Bici: W pedalea hacia donde mirás, Espacio toca timbre, E te bajás. Queda donde la dejes.";
 
         public static string Compra(Vehiculo v) => v == Vehiculo.Bici
-            ? "Bici nueva. Quedó al costado del club, del lado de Pistaccio: subite con E."
-            : "Cuatriciclo. Está al costado del club: entra a los corrales y aspirás sin bajarte. El tanque ya rinde más.";
+            ? "Bici nueva. Quedó al costado del taller: subite con E."
+            : "Cuatriciclo. Está al costado del taller: entra a los corrales y aspirás sin bajarte. El tanque ya rinde más.";
 
         // ---------- manejar ----------
         // deseo: hacia dónde querés ir en el plano (x, z), de 0 a 1 de largo. Devuelve la velocidad en el plano.
@@ -192,11 +192,9 @@ namespace Cosecha
         }
 
         // ---------- estacionamiento ----------
-        // Del lado de la tolva (que cuelga del club y no se mueve), más afuera que ella: la bici pegada al club, el cuatri adelante.
-        public static Vector2 Lugar(Vehiculo v, float tolvaX) =>
-            new Vector2(tolvaX >= 0 ? LugarX : -LugarX, v == Vehiculo.Cuatri ? LugarZCuatri : LugarZBici);
-        // Estacionado mira al campo, un poco abierto hacia afuera.
-        public static float LugarRumbo(float tolvaX) => (tolvaX >= 0 ? 1 : -1) * 14f * Mathf.Deg2Rad;
+        public static Vector2 Lugar(Vehiculo v) => new Vector2(LugarX, v == Vehiculo.Cuatri ? LugarZCuatri : LugarZBici);
+        // Estacionado mira al campo, un poco abierto hacia el camino.
+        public const float LugarRumbo = -14f * Mathf.Deg2Rad;
 
         public static bool Cerca(Vector3 jugador, Vector3 vehiculo) => Plano(jugador - vehiculo) < Alcance && Mathf.Abs(jugador.y - vehiculo.y) < 2.5f;
         // Se puede traer: no está en su lugar y vos estás parado ahí.

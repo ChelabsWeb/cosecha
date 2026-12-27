@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 namespace Cosecha.Tests
 {
-    // El mostrador en tres pestañas (Herramientas · Razas · Venta), aprobado el 10/12/26.
+    // Lo que muestra cada pestaña. Desde el 26/12 cada una es de un local del pueblo (PuebloTests) y Tab solo gira en el club.
     public sealed class TiendaTests
     {
         static GameState Nueva(float plata = 0) { var s = new GameState(); s.money = plata; return s; }
@@ -11,16 +11,17 @@ namespace Cosecha.Tests
         [Test]
         public void Tab_avanza_y_da_la_vuelta()
         {
-            Assert.AreEqual(Pestana.Razas, Tienda.Siguiente(Pestana.Herramientas, false));
-            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Razas, false));
-            Assert.AreEqual(Pestana.Herramientas, Tienda.Siguiente(Pestana.Venta, false));
+            var s = Nueva(); s.earned = Timba.AbreCon;
+            Assert.AreEqual(Pestana.Timba, Tienda.Siguiente(Pestana.Venta, false, s));
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Timba, false, s));
         }
 
         [Test]
         public void Mayus_tab_vuelve()
         {
-            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Herramientas, true));
-            Assert.AreEqual(Pestana.Herramientas, Tienda.Siguiente(Pestana.Razas, true));
+            var s = Nueva(); s.earned = Timba.AbreCon;
+            Assert.AreEqual(Pestana.Venta, Tienda.Siguiente(Pestana.Timba, true, s));
+            Assert.AreEqual(Pestana.Razas, Tienda.Siguiente(Pestana.Razas, true, s), "el vivero tiene una sola");
         }
 
         [Test]
@@ -45,10 +46,10 @@ namespace Cosecha.Tests
         public void Empleados_y_dron_entran_en_la_demo_y_el_cano_espera_a_Frutilla()
         {
             var s = Nueva(); s.Give("tijeras"); s.Give("aspi");
-            var k = Tienda.Claves(s, Pestana.Herramientas);
+            var k = Tienda.Claves(s, Pestana.Venta);
             CollectionAssert.Contains(k, "emp");
-            CollectionAssert.Contains(k, "dron");     // desde el 15/12 tiene modelo (tanda 4)
-            CollectionAssert.DoesNotContain(k, Cano.Item);
+            CollectionAssert.Contains(Tienda.Claves(s, Pestana.Taller), "dron");     // desde el 15/12 tiene modelo (tanda 4)
+            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Riego), Cano.Item);
             CollectionAssert.DoesNotContain(k, "campo");   // desde el 15/12 la chacra la cierra la última cuota
             Assert.AreEqual(Deuda.Key, k[0]);
         }
@@ -57,14 +58,14 @@ namespace Cosecha.Tests
         public void Razas_lista_las_seis_en_orden()
         {
             var k = Tienda.Claves(Nueva(), Pestana.Razas);
-            Assert.AreEqual(6, k.Count);
+            CollectionAssert.AreEqual(new[] { "fert", Economy.Abono, "rinde" }, k.GetRange(6, k.Count - 6), "y abajo, lo de la tierra");
             for (int i = 0; i < 6; i++) Assert.AreEqual(Economy.KeyCorral(i), k[i]);
         }
 
         [Test]
         public void Venta_tiene_la_venta_por_mayor()
         {
-            CollectionAssert.AreEqual(new[] { Economy.KeyMayor }, Tienda.Claves(Nueva(), Pestana.Venta));
+            CollectionAssert.Contains(Tienda.Claves(Nueva(), Pestana.Venta), Economy.KeyMayor);
         }
 
         [Test]
@@ -74,8 +75,8 @@ namespace Cosecha.Tests
             Assert.AreEqual(2, Tienda.Alcanzan(s, Pestana.Herramientas));
             Assert.AreEqual(0, Tienda.Alcanzan(s, Pestana.Razas));   // el corral 2 sale más que eso
             s.money = UnityEngine.Mathf.Max(Economy.Desbloqueo[1], Economy.Mayor[1].Costo);
-            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Razas));
-            Assert.AreEqual(1, Tienda.Alcanzan(s, Pestana.Venta));   // la bolsita
+            Assert.AreEqual(2, Tienda.Alcanzan(s, Pestana.Razas));   // el corral 2 y el fertilizante
+            Assert.AreEqual(2, Tienda.Alcanzan(s, Pestana.Venta));   // la cuota y la bolsita
         }
 
         // ───────── razas ─────────

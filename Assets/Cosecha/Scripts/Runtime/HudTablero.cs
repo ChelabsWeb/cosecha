@@ -1,4 +1,5 @@
-// El tablero eléctrico de la cueva (Macetas.cs): el mismo mostrador crema, sin el Gordo ni las pestañas.
+// El tablero eléctrico de la cueva (Macetas.cs): el mismo mostrador crema, sin el Gordo ni las pestañas. Los locales del
+// pueblo (Pueblo.cs) se dibujan igual, con su nombre de título.
 // Una tarjeta por grupo de macetas con su lámpara y la raza que crece ahí; abajo, la jaula y los niveles.
 // Con seis grupos (25/12) las tarjetas van de a dos por renglón y la ventilación solo muestra los grupos prendidos.
 // Las razas de cueva tienen su sección: se abren acá, en orden, y cada grupo elige entre las abiertas.
@@ -9,7 +10,7 @@ namespace Cosecha
 {
     public sealed partial class Hud
     {
-        VisualElement shopRotulo, shopTabs, gordoPic, shopPie; Label gordoNombre, tableroTitulo;
+        VisualElement shopRotulo, shopTabs, gordoPic, gordoCola, shopPie; Label gordoNombre, tableroTitulo;
 
         void ModoTablero(bool on)
         {
@@ -19,6 +20,7 @@ namespace Cosecha
             if (shopTabs != null) shopTabs.style.display = on ? no : si;
             if (gordoPic != null) gordoPic.style.display = on ? no : si;
             if (gordoNombre != null) gordoNombre.style.display = on ? no : si;
+            if (gordoCola != null) gordoCola.style.display = on ? no : si;   // sin retrato, el globo no sale de nadie
             if (shopPie != null && shopPie.childCount > 0) shopPie[0].style.display = on ? no : si;   // sin pestañas, sin «Tab»
         }
 

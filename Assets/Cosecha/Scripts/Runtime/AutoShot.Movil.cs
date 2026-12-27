@@ -63,21 +63,21 @@ namespace Cosecha
             Mirar(frente, lb + Vector3.up * 0.5f);
             yield return new WaitForSeconds(1.2f); yield return Shot("mv_01_bicicletero_vacio");
 
-            // 2) el mostrador con los dos (aparecen con la aspiradora)
+            // 2) el taller con los dos (aparecen con la aspiradora)
             g.S.Give("guantes"); g.S.Give("bolso"); g.S.Give("podar"); g.S.Give("justo"); g.S.Give("carret");
             g.AdminComprar("tijeras"); g.AdminComprar("aspi");
             g.S.money = Vehiculos.CostoBici * 1.2f;   // sale del precio real: con un número fijo, al subir los precios el recorrido seguía a pie
             yield return new WaitForSeconds(5.5f);
-            pl.Teleport(g.shopSpot.position + g.shopSpot.forward * 0.2f, Mathf.Atan2(-g.shopSpot.forward.x, -g.shopSpot.forward.z), 0);
-            g.OpenShop(true); g.hud.RefreshShop();
-            yield return new WaitForSeconds(0.7f); yield return Shot("mv_02_mostrador");
-            var claves = Tienda.Claves(g.S, Pestana.Herramientas);
+            PararseEn(g, Local.Taller);
+            g.AbrirLocal(Local.Taller);
+            yield return new WaitForSeconds(0.7f); yield return Shot("mv_02_taller");
+            var claves = Tienda.Claves(g.S, Pestana.Taller);
             foreach (var doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))
                 if (doc.rootVisualElement != null) doc.rootVisualElement.Query<ScrollView>().ForEach(sv => { sv.scrollOffset = new Vector2(0, 9999); });
-            yield return new WaitForSeconds(0.4f); yield return Shot("mv_02b_mostrador_abajo");
+            yield return new WaitForSeconds(0.4f); yield return Shot("mv_02b_taller_abajo");
             g.OpenShop(false);
             bool cuatriYa = g.CanBuy(Vehiculos.Cuatri, out _, out string trabado);
-            Debug.Log($"[Cosecha] autoshot-movil: en el mostrador bici={claves.Contains(Vehiculos.Bici)} cuatri={claves.Contains(Vehiculos.Cuatri)}; el cuatri sin bici se puede comprar={cuatriYa} ({trabado})");
+            Debug.Log($"[Cosecha] autoshot-movil: en el taller bici={claves.Contains(Vehiculos.Bici)} cuatri={claves.Contains(Vehiculos.Cuatri)}; el cuatri sin bici se puede comprar={cuatriYa} ({trabado})");
 
             // 3) la bici comprada
             Mirar(frente, lb + Vector3.up * 0.5f);

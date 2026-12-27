@@ -113,6 +113,22 @@ namespace Cosecha.EditorTools
             // la radio del mostrador (radio.py): el color del plástico va pintado en los vértices
             ["M_Radio_Plastico"] = new Spec { color = "#ffffff", spec = 0.35f, smooth = 0.55f, rim = 0.4f, noise = 0 },
             ["M_Radio_Metal"] = new Spec { color = "#c3ccd4", spec = 1.0f, smooth = 0.75f, rim = 0.5f, noise = 0, shadow = "#7f88b0" },
+            // --- el pueblo en cajas (SceneBuilder.Pueblo.cs, 26/12): un color por local
+            ["M_Pueblo_Pared"] = new Spec { color = "#f1e2c4", noise = 0.07f, noiseScale = 2.5f, rim = 0.2f },
+            ["M_Pueblo_Zocalo"] = new Spec { color = "#a89a88", noise = 0.12f, noiseScale = 5f, rim = 0.15f },
+            ["M_Pueblo_Madera"] = new Spec { color = "#9a6438", noise = 0.14f, noiseScale = 6f, rim = 0.2f, shadow = "#a07a6a" },
+            ["M_Pueblo_MaderaClara"] = new Spec { color = "#d3a062", noise = 0.12f, noiseScale = 7f, rim = 0.25f, shadow = "#b0805a" },
+            ["M_Pueblo_Hueco"] = new Spec { color = "#3a261a", noise = 0.05f, rim = 0.05f },
+            ["M_Pueblo_Maceta"] = new Spec { color = "#c8683c", noise = 0.08f, noiseScale = 8f, rim = 0.25f, shadow = "#a0584a" },
+            ["M_Pueblo_Ferreteria"] = new Spec { color = "#d9692b", noise = 0.07f, noiseScale = 4f, rim = 0.25f, shadow = "#b06a5a" },
+            ["M_Pueblo_Vivero"] = new Spec { color = "#4f8f3a", noise = 0.07f, noiseScale = 4f, rim = 0.25f },
+            ["M_Pueblo_Riego"] = new Spec { color = "#2b86bd", noise = 0.07f, noiseScale = 4f, rim = 0.25f },
+            ["M_Pueblo_Taller"] = new Spec { color = "#7d55a6", noise = 0.07f, noiseScale = 4f, rim = 0.25f },
+            // las tablas de los carteles, con algo de luz propia: a la mañana quedan a contraluz
+            ["M_Pueblo_Cartel_Ferreteria"] = new Spec { color = "#b04a1a", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#321306" },
+            ["M_Pueblo_Cartel_Vivero"] = new Spec { color = "#34702a", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#0f2a0a" },
+            ["M_Pueblo_Cartel_Riego"] = new Spec { color = "#1d669e", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#08263e" },
+            ["M_Pueblo_Cartel_Taller"] = new Spec { color = "#5e3a8c", noise = 0.05f, noiseScale = 4f, rim = 0.2f, emission = "#211035" },
             ["M_Ent_Letra"] = new Spec { color = "#fff0d2", rim = 0.2f, noise = 0, emission = "#6b6350", shadow = "#fff0d2" },   // los nombres de las entradas: algo de luz propia, para que a contraluz no queden grises
             ["M_Radio_Luz"] = new Spec { color = "#ffb347", rim = 0, noise = 0, shadow = "#ffb347" },   // el color y la emisión los pone RadioVista
             ["M_Radio_Nota"] = new Spec { color = "#e8456a", rim = 0.3f, noise = 0, shadow = "#e8456a", emission = "#5a1424" },

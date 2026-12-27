@@ -520,6 +520,9 @@ namespace Cosecha
             Vector3 p = transform.position, d = a - p; d.y = 0;
             float m = d.magnitude;
             if (m <= llegar && hopT < 0) return true;
+            // si en el medio hay un local del pueblo, lo rodea
+            var via = Pueblo.Rumbo(new Vector2(p.x, p.z), new Vector2(a.x, a.z));
+            if (via.x != a.x || via.y != a.z) { a = new Vector3(via.x, 0, via.y); d = a - p; d.y = 0; m = d.magnitude; }
             Vector3 dir = d / Mathf.Max(m, 1e-4f);
             Mirar(a, dt);
             float v = Peones.PasoDe(cq.Estado, Indice);

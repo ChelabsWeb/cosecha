@@ -49,7 +49,7 @@ namespace Cosecha.Tests
         public void Se_paga_desde_la_tienda_arriba_de_todo()
         {
             var s = ConAspi(Deuda.Monto[0]);
-            var k = Tienda.Claves(s, Pestana.Herramientas);
+            var k = Tienda.Claves(s, Pestana.Venta);
             Assert.AreEqual(Deuda.Key, k[0]);
             Assert.IsTrue(Economy.CanBuy(s, Deuda.Key, out float c, out string b));
             Assert.AreEqual(Deuda.Monto[0], c); Assert.IsNull(b);
@@ -71,7 +71,7 @@ namespace Cosecha.Tests
             Assert.AreEqual(0f, Deuda.Proxima(s));
             Assert.IsFalse(Economy.CanBuy(s, Deuda.Key, out _, out string b));
             Assert.AreEqual("Saldada", b);
-            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Herramientas), Deuda.Key);
+            CollectionAssert.DoesNotContain(Tienda.Claves(s, Pestana.Venta), Deuda.Key);
         }
 
         [Test]

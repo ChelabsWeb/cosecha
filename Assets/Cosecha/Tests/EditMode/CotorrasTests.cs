@@ -241,10 +241,10 @@ namespace Cosecha.Tests
             foreach (var u in Economy.Upgrades) s.SetLv(u.Key, u.Max);
             s.mayor = Economy.Mayor.Length - 1;
             for (int c = 0; c < 3; c++) s.plantas[c] = Economy.PlantasMax;
-            Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo, out bool afuera));
+            Assert.IsTrue(Tienda.Proximo(s, out string nombre, out float costo, out string clave));
             Assert.AreEqual("Gomera", nombre);
             Assert.AreEqual(Cotorras.CostoGomera, costo, 0.01f);
-            Assert.IsFalse(afuera);
+            StringAssert.Contains("ferretería", Tienda.Donde(clave));
         }
     }
 }

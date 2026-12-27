@@ -51,7 +51,7 @@ namespace Cosecha
                     float r = Deuda.ProximoRecargo(s);
                     return r > 0 ? $"vencida · suma {Mathf.RoundToInt(Deuda.Recargo * 100)} % en {Encargos.Reloj(r)}" : "vencida";
                 case Estado.Aviso: return (Deuda.PuedePagar(s) ? "pagala ya · " : "vence en ") + Encargos.Reloj(Deuda.Vence(s));
-                case Estado.Lista: return "pagala en el mostrador";
+                case Estado.Lista: return "pagala en el club";
                 default: return Encargos.Reloj(Deuda.Vence(s));
             }
         }

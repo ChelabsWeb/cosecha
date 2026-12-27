@@ -1,5 +1,5 @@
 // Línea movil: la bici y el cuatriciclo en la escena (Vehiculos.cs, VehiculoVista.cs, VehiculosVista.cs) y su
-// estacionamiento al costado del club. Usa Bici.fbx y Cuatri.fbx (vehiculos.py); si falta alguno, lo arma con primitivas.
+// estacionamiento al costado del taller. Usa Bici.fbx y Cuatri.fbx (vehiculos.py); si falta alguno, lo arma con primitivas.
 // SceneBuilder.cs solo llama a BuildVehiculos.
 using System.Collections.Generic;
 using UnityEditor;
@@ -12,13 +12,12 @@ namespace Cosecha.EditorTools
     {
         static readonly Dictionary<string, Material> movilMats = new Dictionary<string, Material>();
 
-        static VehiculosVista BuildVehiculos(Transform hopper)
+        static VehiculosVista BuildVehiculos()
         {
-            float tolvaX = hopper ? hopper.position.x : 4.4f;
             var root = new GameObject("Vehiculos").transform;
             var vista = root.gameObject.AddComponent<VehiculosVista>();
-            vista.lugarBici = MovilLugar(root, Vehiculo.Bici, tolvaX);
-            vista.lugarCuatri = MovilLugar(root, Vehiculo.Cuatri, tolvaX);
+            vista.lugarBici = MovilLugar(root, Vehiculo.Bici);
+            vista.lugarCuatri = MovilLugar(root, Vehiculo.Cuatri);
             vista.bici = BuildVehiculo(root, Vehiculo.Bici, vista.lugarBici);
             vista.cuatri = BuildVehiculo(root, Vehiculo.Cuatri, vista.lugarCuatri);
             BuildEstacionamiento(vista.lugarBici);
@@ -31,11 +30,11 @@ namespace Cosecha.EditorTools
             return vista;
         }
 
-        static Transform MovilLugar(Transform root, Vehiculo v, float tolvaX)
+        static Transform MovilLugar(Transform root, Vehiculo v)
         {
-            var l = Vehiculos.Lugar(v, tolvaX);
+            var l = Vehiculos.Lugar(v);
             var t = new GameObject(v == Vehiculo.Bici ? "LugarBici" : "LugarCuatri").transform; t.SetParent(root, false);
-            t.SetPositionAndRotation(new Vector3(l.x, GroundShape.Height(l.x, l.y), l.y), Quaternion.Euler(0, Vehiculos.LugarRumbo(tolvaX) * Mathf.Rad2Deg, 0));
+            t.SetPositionAndRotation(new Vector3(l.x, GroundShape.Height(l.x, l.y), l.y), Quaternion.Euler(0, Vehiculos.LugarRumbo * Mathf.Rad2Deg, 0));
             return t;
         }
 

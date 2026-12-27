@@ -45,7 +45,7 @@ namespace Cosecha.Tests
         {
             var s = Nueva(); s.money = Deuda.Proxima(s);
             Assert.AreEqual(E.Lista, Pendientes.Cuota(s));
-            Assert.AreEqual("pagala en el mostrador", Pendientes.CuotaDato(s));
+            Assert.AreEqual("pagala en el club", Pendientes.CuotaDato(s));
             Assert.IsFalse(Pendientes.CuotaConBarra(s));
         }
 

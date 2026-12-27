@@ -79,7 +79,7 @@ namespace Cosecha.Tests
         public void El_abono_se_vende_en_el_mostrador_con_su_efecto()
         {
             var s = new GameState();
-            Assert.Contains(Economy.Abono, Tienda.Claves(s, Pestana.Herramientas));
+            Assert.Contains(Economy.Abono, Tienda.Claves(s, Pestana.Razas));
             StringAssert.Contains("2,5 %", Economy.Effect(s, Economy.Abono));
             StringAssert.Contains("4 %", Economy.Effect(s, Economy.Abono));
             StringAssert.Contains("×20", Economy.Effect(s, Economy.Abono));

@@ -82,7 +82,7 @@ namespace Cosecha
             // Aparece en el mostrador cuando ya tenés la gomera.
             new ToolItem { Key = AutoGomera.Item, Name = "Gomera automática", Cost = AutoGomera.Costo, Desc = "Una gomera en un poste, entre los corrales: cuando bajan las cotorras les tira sola. Las plumas las juntás vos", Req = Cotorras.TieneGomera, ReqText = "Primero comprá la Gomera" },
             new ToolItem { Key = Tolvas.Item, Name = "Despertar al pistaccio del fondo", Cost = Tolvas.Costo, Desc = "Otra boca para descargar al final del camino, al lado de los corrales del fondo" },
-            // Línea movil (Vehiculos.cs, PROGRESION.md tanda 2): quedan estacionados al costado del club y se manejan con E.
+            // Línea movil (Vehiculos.cs, PROGRESION.md tanda 2): quedan estacionados al costado del taller y se manejan con E.
             new ToolItem { Key = Vehiculos.Bici, Name = "Bicicleta", Cost = Vehiculos.CostoBici, Desc = Vehiculos.DescBici, Stage = A, Req = s => s.Has("aspi"), ReqText = "Primero arreglá la aspiradora" },
             new ToolItem { Key = Vehiculos.Cuatri, Name = "Cuatriciclo", Cost = Vehiculos.CostoCuatri, Desc = Vehiculos.DescCuatri, Stage = A, Req = s => s.Has(Vehiculos.Bici), ReqText = "Primero comprá la Bicicleta" },
         };
@@ -332,6 +332,7 @@ namespace Cosecha
                 var n = Mayor[s.mayor + 1];
                 return $"{ahora} → de a {n.Junta} · paga ×{Num(n.Mult, 1)}";
             }
+            if (Riego.CorralDe(k) >= 0) return "Ese corral rebrota un tercio más rápido, para siempre";
             int l = s.Lv(k); bool mx = l >= Up(k).Max;
             switch (k)
             {
