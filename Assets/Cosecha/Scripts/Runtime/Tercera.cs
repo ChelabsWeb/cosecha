@@ -2,8 +2,8 @@
 // Funciones puras: las usan el jugador (la cámara), el juego (cuándo vale), el cuerpo (la postura) y los tests.
 //  · La cámara va detrás del hombro derecho, orbita con el mouse y se acerca si algo la tapa (pared, techo, piso).
 //  · La mira sigue en el centro de la pantalla: todo apunta a lo que tapa la cruz, como en primera persona.
-//  · Se fuerza la primera persona adentro de la casa del Gordo (y sentado a sus mesas), en el montacargas, fumando
-//    y durmiendo: son lugares chicos o momentos que se miran de cerca.
+//  · Se fuerza la primera persona adentro de la casa del Gordo (y sentado a sus mesas), en el montacargas y durmiendo:
+//    son lugares chicos. Fumando no: desde que el cuerpo tiene esqueleto, la fumada se ve entera desde afuera.
 using UnityEngine;
 
 namespace Cosecha
@@ -17,8 +17,6 @@ namespace Cosecha
         public float rapidez;       // m/s en el plano
         public bool enElAire;
         public Vehiculo vehiculo;
-        public float pedal;         // el ángulo del plato de la bici (radianes)
-        public float manillar;      // grados que está doblado el manillar
         public Gesto gesto;
         public float mira;          // el cabeceo de la mira (radianes, positivo = arriba)
         public float miraYaw;       // hacia dónde apunta la mira respecto del cuerpo (radianes, positivo = derecha)
@@ -27,19 +25,16 @@ namespace Cosecha
         public bool lleva;          // de a pie lleva la aspiradora en la mano derecha
     }
 
-    // La postura, en los ejes del cuerpo (x = derecha, y = arriba, z = adelante). Los brazos se dan como direcciones y
-    // las piernas como ángulos: así no depende de cómo venga girada cada pieza del modelo.
+    // Lo que el juego le pide al cuerpo por encima del clip (Paso.cs), en los ejes del cuerpo (x = derecha, y = arriba,
+    // z = adelante): los brazos como direcciones, cuánto mandan, el torso y la cabeza. Las piernas van con el clip.
     public struct Postura
     {
         public Vector3 brazoL, brazoR;      // hacia dónde apunta cada brazo desde el hombro
         public float codoL, codoR;          // grados (negativo dobla hacia adelante)
-        public float piernaL, piernaR;      // grados: negativo adelante, positivo atrás
-        public float rodillaL, rodillaR;    // grados (positivo dobla hacia atrás)
-        public float abre;                  // grados que se abre cada pierna hacia su lado
+        public float usaL, usaR;            // cuánto manda esto sobre el braceo del clip, 0..1
         public float torso;                 // grados que se inclina adelante desde la cadera
         public float cabeza;                // grados: positivo mira abajo
         public float cabezaYaw;             // grados: positivo a la derecha
-        public float sube;                  // metros que sube el cuerpo (el paso)
         public bool alManillar;             // las manos van a los puños del vehículo (la derecha, salvo que esté ocupada)
         public bool alPedal;                // los pies van a los pedales o a los estribos
         public bool derechaOcupada;         // la derecha hace el gesto aunque vaya arriba de un vehículo
@@ -81,18 +76,17 @@ namespace Cosecha
         }
 
         // ¿Vale la tercera persona ahora? La opción la pide; estos lugares y momentos fuerzan la primera.
-        public static bool Forzada(bool enCasa, bool sentado, bool montacargas, bool fumando, bool durmiendo) =>
-            enCasa || sentado || montacargas || fumando || durmiendo;
-        public static bool Activa(bool opcion, bool enCasa, bool sentado, bool montacargas, bool fumando, bool durmiendo) =>
-            opcion && !Forzada(enCasa, sentado, montacargas, fumando, durmiendo);
+        public static bool Forzada(bool enCasa, bool sentado, bool montacargas, bool durmiendo) =>
+            enCasa || sentado || montacargas || durmiendo;
+        public static bool Activa(bool opcion, bool enCasa, bool sentado, bool montacargas, bool durmiendo) =>
+            opcion && !Forzada(enCasa, sentado, montacargas, durmiendo);
 
         // Lo que dice la V cuando la primera persona está forzada.
-        public static string Motivo(bool enCasa, bool sentado, bool montacargas, bool fumando, bool durmiendo)
+        public static string Motivo(bool enCasa, bool sentado, bool montacargas, bool durmiendo)
         {
             if (sentado) return "Sentado a la mesa se mira en primera persona.";
             if (enCasa) return "Adentro de la casa se mira en primera persona. Afuera vuelve la tercera.";
             if (montacargas) return "En el montacargas se mira en primera persona.";
-            if (fumando) return "Fumando se mira en primera persona. Cuando termines vuelve la tercera.";
             if (durmiendo) return "Durmiendo no hay vista que valga.";
             return null;
         }
@@ -125,7 +119,6 @@ namespace Cosecha
 
         // ---------- el cuerpo ----------
         public const float CaminaDesde = 0.4f;     // m/s: más despacio que esto está parado
-        public const float PasoPorMetro = 1.9f;    // radianes de paso por metro caminado
         public const float GiraCaminando = 10f, GiraUsando = 16f;   // 1/s
 
         // Hacia dónde mira el cuerpo (radianes): arriba de un vehículo, su rumbo; usando una herramienta, la mira;
@@ -173,15 +166,11 @@ namespace Cosecha
             return raiz + (dir * cos + lado.normalized * sin) * l1;
         }
 
-        public const float PiernaBici = -62f, PedalBici = 14f;      // la pierna en la bici: el centro y lo que pedalea
-        public const float RodillaBici = 72f, RodillaPedal = 18f;
-        public const float PiernaCuatri = -78f, RodillaCuatri = 82f, AbreCuatri = 12f;
-        public const float TorsoBici = 10f, TorsoCuatri = 10f;
-        public const float Zancada = 32f, Braceo = 28f;             // grados de la pierna y del brazo en el extremo del paso
+        public const float TorsoBici = 16f, TorsoCuatri = 9f;       // grados que se inclina hacia el manubrio
         public const float CodoApunta = 62f;                        // cuánto dobla el codo del brazo que lleva la herramienta
         public const float ArrancaRitmo = 9f;                       // rad/s: el vaivén de las manos arrancando
-        // Con la aspiradora en la mano: el brazo un poco adelante, el codo doblado y esta parte del braceo del otro brazo.
-        public const float LlevaBrazo = 10f, LlevaCodo = 36f, BraceoLleva = 0.3f, LlevaVaiven = 4f;
+        // Con la aspiradora en la mano: el brazo un poco adelante, el codo doblado y un vaivén corto con cada paso.
+        public const float LlevaBrazo = 10f, LlevaCodo = 36f, LlevaBraceo = 8.4f, LlevaVaiven = 4f, LlevaManda = 0.85f;
 
         // El brazo que lleva la herramienta: el codo doblado y el antebrazo siguiendo a la mira.
         static void Apuntar(ref Vector3 brazo, ref float codo, float apunta, float afuera, float lado, float dobla)
@@ -197,48 +186,22 @@ namespace Cosecha
             p.cabeza = Mathf.Clamp(-mira * 0.6f, -32f, 32f);
             p.cabezaYaw = Mathf.Clamp(e.miraYaw * Mathf.Rad2Deg, -70f, 70f);
             bool rodando = e.vehiculo != Vehiculo.Ninguno;
-            if (e.vehiculo == Vehiculo.Bici)
+            if (rodando)
             {
-                // sentado: muslos adelante, rodillas dobladas, una pierna sube mientras la otra baja
-                float s = Mathf.Sin(e.pedal);
-                p.piernaL = PiernaBici + s * PedalBici; p.piernaR = PiernaBici - s * PedalBici;
-                p.rodillaL = RodillaBici - s * RodillaPedal; p.rodillaR = RodillaBici + s * RodillaPedal;
-                p.torso = TorsoBici; p.cabeza -= TorsoBici * 0.6f; p.alManillar = true; p.alPedal = true;
-                p.brazoL = Dir(52, 6, -1); p.brazoR = Dir(52, 6, 1); p.codoL = p.codoR = -22;
-            }
-            else if (e.vehiculo == Vehiculo.Cuatri)
-            {
-                p.piernaL = p.piernaR = PiernaCuatri; p.rodillaL = p.rodillaR = RodillaCuatri; p.abre = AbreCuatri;
-                p.torso = TorsoCuatri; p.cabeza -= TorsoCuatri * 0.6f; p.alManillar = true; p.alPedal = true;
-                p.brazoL = Dir(52, 10, -1); p.brazoR = Dir(52, 10, 1); p.codoL = p.codoR = -22;
-            }
-            else if (e.enElAire)
-            {
-                // en el aire: los brazos se abren y las piernas se recogen, una adelante y otra atrás
-                p.brazoL = Dir(35, 50, -1); p.brazoR = Dir(35, 50, 1); p.codoL = p.codoR = -30;
-                p.piernaL = -30; p.rodillaL = 52; p.piernaR = 14; p.rodillaR = 36; p.torso = -4;
-            }
-            else if (e.rapidez > CaminaDesde)
-            {
-                float k = Mathf.Clamp01(e.rapidez / 4f), s = Mathf.Sin(e.paso), c = Mathf.Cos(e.paso);
-                p.piernaL = -s * Zancada * k; p.piernaR = s * Zancada * k;
-                // la rodilla dobla en la pierna que viene avanzando
-                p.rodillaL = 4 + Mathf.Max(0f, c) * 48 * k; p.rodillaR = 4 + Mathf.Max(0f, -c) * 48 * k;
-                // los brazos van al revés que las piernas
-                p.brazoL = Dir(-s * Braceo * k, 5, -1); p.brazoR = Dir(s * Braceo * k, 5, 1);
-                p.codoL = -(18 + 12 * k) + s * 10 * k; p.codoR = -(18 + 12 * k) - s * 10 * k;
-                p.sube = Mathf.Abs(c) * 0.04f * k; p.torso = 5 * k;
+                float t = e.vehiculo == Vehiculo.Bici ? TorsoBici : TorsoCuatri;
+                p.torso = t; p.cabeza -= t * 0.8f; p.alManillar = true; p.alPedal = true;
             }
             // Con la aspiradora en la mano el brazo derecho no bracea como el otro: la lleva con el codo doblado, casi
             // quieta, y sube y baja apenas con cada paso. (Colgando del brazo estirado era un péndulo duro.)
             if (e.lleva && !rodando && !e.enElAire)
             {
                 float anda = e.rapidez > CaminaDesde ? Mathf.Clamp01(e.rapidez / 4f) : 0f;
-                p.brazoR = Dir(LlevaBrazo + Mathf.Sin(e.paso) * Braceo * BraceoLleva * anda, 7, 1);
+                p.brazoR = Dir(LlevaBrazo + Mathf.Sin(e.paso) * LlevaBraceo * anda, 7, 1); p.usaR = LlevaManda;
                 p.codoR = -(LlevaCodo + Mathf.Cos(e.paso * 2f) * LlevaVaiven * anda);
             }
             // las manos
             float apunta = Mathf.Clamp(90 + mira, 25f, 165f);    // el antebrazo siguiendo a la mira
+            if (e.gesto != Gesto.Nada) { p.usaR = 1; p.usaL = rodando ? 0 : 1; }
             switch (e.gesto)
             {
                 case Gesto.Aspira:

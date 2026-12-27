@@ -10,30 +10,28 @@ namespace Cosecha.Tests
         [Test]
         public void Sin_la_opcion_nunca_hay_tercera()
         {
-            Assert.IsFalse(Tercera.Activa(false, false, false, false, false, false));
-            Assert.IsTrue(Tercera.Activa(true, false, false, false, false, false));
+            Assert.IsFalse(Tercera.Activa(false, false, false, false, false));
+            Assert.IsTrue(Tercera.Activa(true, false, false, false, false));
         }
 
         [Test]
-        public void La_casa_las_mesas_el_montacargas_fumar_y_dormir_fuerzan_la_primera()
+        public void La_casa_las_mesas_el_montacargas_y_dormir_fuerzan_la_primera()
         {
-            Assert.IsFalse(Tercera.Activa(true, true, false, false, false, false), "en la casa");
-            Assert.IsFalse(Tercera.Activa(true, true, true, false, false, false), "sentado");
-            Assert.IsFalse(Tercera.Activa(true, false, false, true, false, false), "en el montacargas");
-            Assert.IsFalse(Tercera.Activa(true, false, false, false, true, false), "fumando");
-            Assert.IsFalse(Tercera.Activa(true, false, false, false, false, true), "durmiendo");
-            Assert.IsFalse(Tercera.Forzada(false, false, false, false, false));
+            Assert.IsFalse(Tercera.Activa(true, true, false, false, false), "en la casa");
+            Assert.IsFalse(Tercera.Activa(true, true, true, false, false), "sentado");
+            Assert.IsFalse(Tercera.Activa(true, false, false, true, false), "en el montacargas");
+            Assert.IsFalse(Tercera.Activa(true, false, false, false, true), "durmiendo");
+            Assert.IsFalse(Tercera.Forzada(false, false, false, false));
         }
 
         [Test]
         public void Cada_lugar_forzado_dice_por_que()
         {
-            Assert.IsNull(Tercera.Motivo(false, false, false, false, false));
-            StringAssert.Contains("casa", Tercera.Motivo(true, false, false, false, false));
-            StringAssert.Contains("mesa", Tercera.Motivo(true, true, false, false, false));
-            StringAssert.Contains("montacargas", Tercera.Motivo(false, false, true, false, false));
-            StringAssert.Contains("Fumando", Tercera.Motivo(false, false, false, true, false));
-            Assert.IsNotNull(Tercera.Motivo(false, false, false, false, true));
+            Assert.IsNull(Tercera.Motivo(false, false, false, false));
+            StringAssert.Contains("casa", Tercera.Motivo(true, false, false, false));
+            StringAssert.Contains("mesa", Tercera.Motivo(true, true, false, false));
+            StringAssert.Contains("montacargas", Tercera.Motivo(false, false, true, false));
+            Assert.IsNotNull(Tercera.Motivo(false, false, false, true));
             Assert.AreNotEqual(Tercera.Aviso(true), Tercera.Aviso(false));
             StringAssert.Contains("V", Tercera.Aviso(true));
         }
@@ -177,72 +175,25 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Parado_los_brazos_cuelgan_y_las_piernas_estan_derechas()
+        public void Sin_nada_en_las_manos_manda_el_clip()
         {
-            var p = Tercera.Pose(new EstadoCuerpo());
-            Assert.Less(Vector3.Angle(Vector3.down, p.brazoL), 6f); Assert.Less(Vector3.Angle(Vector3.down, p.brazoR), 6f);
-            Assert.AreEqual(0f, p.piernaL); Assert.AreEqual(0f, p.piernaR); Assert.AreEqual(0f, p.torso); Assert.AreEqual(0f, p.sube);
-            Assert.AreEqual(0f, p.rodillaL); Assert.AreEqual(0f, p.rodillaR);
-            Assert.IsFalse(p.alManillar); Assert.IsFalse(p.alPedal);
+            foreach (var e in new[] { new EstadoCuerpo(), new EstadoCuerpo { rapidez = 4, paso = 1 }, new EstadoCuerpo { enElAire = true } })
+            {
+                var p = Tercera.Pose(e);
+                Assert.AreEqual(0f, p.usaL); Assert.AreEqual(0f, p.usaR); Assert.AreEqual(0f, p.torso);
+                Assert.IsFalse(p.alManillar); Assert.IsFalse(p.alPedal);
+            }
         }
 
         [Test]
-        public void Caminando_las_piernas_van_cruzadas_y_los_brazos_al_reves()
+        public void Arriba_de_un_vehiculo_van_las_manos_al_manillar_y_los_pies_a_los_pedales()
         {
-            var p = Tercera.Pose(new EstadoCuerpo { rapidez = 4, paso = Mathf.PI / 2 });
-            Assert.AreEqual(-p.piernaL, p.piernaR, 1e-4f);
-            Assert.Greater(Mathf.Abs(p.piernaL), 25f);
-            // pierna izquierda adelante (negativo) → brazo izquierdo atrás
-            Assert.Less(p.piernaL, 0); Assert.Less(p.brazoL.z, -0.3f); Assert.Greater(p.brazoR.z, 0.3f);
-            var medio = Tercera.Pose(new EstadoCuerpo { rapidez = 4, paso = 0 });
-            Assert.Greater(medio.sube, 0.03f, "en el medio del paso el cuerpo sube");
-            // la rodilla dobla en la pierna que viene avanzando (con el paso en 0, la izquierda), y la otra va derecha
-            Assert.Greater(medio.rodillaL, 40f); Assert.Less(medio.rodillaR, 8f);
-            var otro = Tercera.Pose(new EstadoCuerpo { rapidez = 4, paso = Mathf.PI });
-            Assert.Greater(otro.rodillaR, 40f); Assert.Less(otro.rodillaL, 8f);
-        }
-
-        [Test]
-        public void Despacio_el_paso_es_mas_chico_y_quieto_no_hay_paso()
-        {
-            var rapido = Tercera.Pose(new EstadoCuerpo { rapidez = 4, paso = Mathf.PI / 2 });
-            var lento = Tercera.Pose(new EstadoCuerpo { rapidez = 1.5f, paso = Mathf.PI / 2 });
-            Assert.Less(Mathf.Abs(lento.piernaL), Mathf.Abs(rapido.piernaL));
-            var quieto = Tercera.Pose(new EstadoCuerpo { rapidez = 0.1f, paso = Mathf.PI / 2 });
-            Assert.AreEqual(0f, quieto.piernaL);
-        }
-
-        [Test]
-        public void En_el_aire_abre_los_brazos_y_recoge_las_piernas()
-        {
-            var p = Tercera.Pose(new EstadoCuerpo { enElAire = true, rapidez = 4, paso = 1 });
-            Assert.Less(p.brazoL.x, -0.4f); Assert.Greater(p.brazoR.x, 0.4f);
-            Assert.Less(p.piernaL, -15f); Assert.Greater(p.piernaR, 8f);
-            Assert.Greater(p.rodillaL, 30f); Assert.Greater(p.rodillaR, 30f);
-        }
-
-        [Test]
-        public void En_la_bici_va_sentado_con_las_manos_al_manillar_y_pedalea()
-        {
-            var a = Tercera.Pose(new EstadoCuerpo { vehiculo = Vehiculo.Bici, pedal = Mathf.PI / 2, rapidez = 6 });
-            var b = Tercera.Pose(new EstadoCuerpo { vehiculo = Vehiculo.Bici, pedal = -Mathf.PI / 2, rapidez = 6 });
-            Assert.IsTrue(a.alManillar); Assert.IsTrue(a.alPedal); Assert.IsFalse(a.derechaOcupada);
-            Assert.AreEqual(a.rodillaL, b.rodillaR, 1e-4f); Assert.Greater(a.rodillaL, 40f, "sentado, las rodillas van dobladas");
-            Assert.Less(a.rodillaL, a.rodillaR, "la pierna que baja se estira");
-            Assert.Less(a.piernaL, 0); Assert.Less(a.piernaR, 0, "las dos piernas van adelante");
-            Assert.AreEqual(a.piernaL, b.piernaR, 1e-4f, "media vuelta de plato: se cambian");
-            Assert.AreEqual(2 * Tercera.PedalBici, Mathf.Abs(a.piernaL - a.piernaR), 1e-3f);
-            Assert.AreEqual(Tercera.TorsoBici, a.torso); Assert.AreEqual(0f, a.sube);
-            Assert.Greater(a.brazoL.z, 0.5f, "sin puños, igual van adelante");
-        }
-
-        [Test]
-        public void En_el_cuatri_las_piernas_van_abiertas_y_no_pedalea()
-        {
-            var a = Tercera.Pose(new EstadoCuerpo { vehiculo = Vehiculo.Cuatri, pedal = 1.3f, rapidez = 9 });
-            Assert.AreEqual(a.piernaL, a.piernaR); Assert.AreEqual(Tercera.PiernaCuatri, a.piernaL);
-            Assert.AreEqual(Tercera.AbreCuatri, a.abre); Assert.IsTrue(a.alManillar); Assert.IsTrue(a.alPedal);
-            Assert.AreEqual(Tercera.RodillaCuatri, a.rodillaL); Assert.AreEqual(a.rodillaL, a.rodillaR);
+            foreach (var v in new[] { Vehiculo.Bici, Vehiculo.Cuatri })
+            {
+                var p = Tercera.Pose(new EstadoCuerpo { vehiculo = v, rapidez = 6 });
+                Assert.IsTrue(p.alManillar); Assert.IsTrue(p.alPedal); Assert.IsFalse(p.derechaOcupada);
+                Assert.Greater(p.torso, 5f, "se inclina hacia el manubrio"); Assert.Less(p.cabeza, 0, "y la cabeza lo compensa: mira el camino");
+            }
         }
 
         [Test]
@@ -251,7 +202,7 @@ namespace Cosecha.Tests
             var nivel = Tercera.Pose(new EstadoCuerpo { gesto = Gesto.Aspira });
             var arriba = Tercera.Pose(new EstadoCuerpo { gesto = Gesto.Aspira, mira = 0.6f });
             var abajo = Tercera.Pose(new EstadoCuerpo { gesto = Gesto.Aspira, mira = -0.6f });
-            Assert.IsTrue(nivel.derechaOcupada);
+            Assert.IsTrue(nivel.derechaOcupada); Assert.AreEqual(1f, nivel.usaR); Assert.AreEqual(1f, nivel.usaL);
             Vector3 An(Postura p) => Tercera.Tramo(p.brazoR, p.codoR);      // el antebrazo, que es el que lleva la herramienta
             Assert.Greater(An(nivel).z, 0.9f, "apunta adelante");
             Assert.Less(nivel.codoR, -40f, "con el codo doblado, no con el brazo tieso");
@@ -266,7 +217,7 @@ namespace Cosecha.Tests
             var p = Tercera.Pose(new EstadoCuerpo { vehiculo = Vehiculo.Cuatri, gesto = Gesto.Aspira });
             var sin = Tercera.Pose(new EstadoCuerpo { vehiculo = Vehiculo.Cuatri });
             Assert.IsTrue(p.alManillar); Assert.IsTrue(p.derechaOcupada);
-            Assert.AreEqual(sin.brazoL, p.brazoL, "la izquierda no se mueve");
+            Assert.AreEqual(0f, p.usaL, "la izquierda no se mueve"); Assert.AreEqual(1f, p.usaR);
             Assert.AreNotEqual(sin.brazoR, p.brazoR);
         }
 
@@ -429,18 +380,17 @@ namespace Cosecha.Tests
         [Test]
         public void Con_la_aspiradora_en_la_mano_el_brazo_derecho_casi_no_bracea()
         {
-            float min = 999, max = -999, minI = 999, maxI = -999, codoMin = 999, codoMax = -999;
+            float min = 999, max = -999, codoMin = 999, codoMax = -999;
             for (float paso = 0; paso < Mathf.PI * 2; paso += 0.1f)
             {
                 var p = Tercera.Pose(new EstadoCuerpo { rapidez = 4, paso = paso, lleva = true });
-                float d = Mathf.Atan2(p.brazoR.z, -p.brazoR.y) * Mathf.Rad2Deg, i = Mathf.Atan2(p.brazoL.z, -p.brazoL.y) * Mathf.Rad2Deg;
-                min = Mathf.Min(min, d); max = Mathf.Max(max, d); minI = Mathf.Min(minI, i); maxI = Mathf.Max(maxI, i);
+                float d = Mathf.Atan2(p.brazoR.z, -p.brazoR.y) * Mathf.Rad2Deg;
+                min = Mathf.Min(min, d); max = Mathf.Max(max, d);
                 codoMin = Mathf.Min(codoMin, -p.codoR); codoMax = Mathf.Max(codoMax, -p.codoR);
                 Assert.IsFalse(p.derechaOcupada, "no es un gesto: arriba de un vehículo la mano igual iría al puño");
+                Assert.AreEqual(0f, p.usaL, "el izquierdo bracea con el clip"); Assert.Greater(p.usaR, 0.5f);
             }
-            Assert.Less(max - min, (maxI - minI) * 0.4f, "el derecho se mueve mucho menos que el izquierdo");
-            Assert.Greater(max - min, 4f, "pero no va duro como un palo");
-            Assert.Greater(maxI - minI, 45f, "el izquierdo bracea como siempre");
+            Assert.Less(max - min, 20f, "el derecho se mueve poco"); Assert.Greater(max - min, 4f, "pero no va duro como un palo");
             Assert.Greater(min, 0f, "siempre un poco adelante");
             Assert.Greater(codoMin, 28f, "el codo doblado: la aspiradora apunta adelante y abajo");
             Assert.Less(codoMax, 45f);
@@ -453,9 +403,9 @@ namespace Cosecha.Tests
             var p = Tercera.Pose(new EstadoCuerpo { lleva = true });
             Assert.AreEqual(Tercera.LlevaCodo, -p.codoR, 1e-4f);
             Assert.AreEqual(Tercera.LlevaBrazo, Mathf.Atan2(p.brazoR.z, -p.brazoR.y) * Mathf.Rad2Deg, 0.01f);
-            Assert.Less(Vector3.Angle(Vector3.down, p.brazoL), 6f, "el izquierdo cuelga");
+            Assert.AreEqual(0f, p.usaL, "el izquierdo, con el clip");
             var sin = Tercera.Pose(new EstadoCuerpo());
-            Assert.Less(Vector3.Angle(Vector3.down, sin.brazoR), 6f, "sin la aspiradora, el derecho también");
+            Assert.AreEqual(0f, sin.usaR, "sin la aspiradora, el derecho también");
         }
 
         [Test]
@@ -472,7 +422,7 @@ namespace Cosecha.Tests
             Assert.Less((bici.brazoR - biciSin.brazoR).magnitude, 1e-5f);
             var aire = Tercera.Pose(new EstadoCuerpo { enElAire = true, lleva = true });
             var aireSin = Tercera.Pose(new EstadoCuerpo { enElAire = true });
-            Assert.Less((aire.brazoR - aireSin.brazoR).magnitude, 1e-5f);
+            Assert.Less((aire.brazoR - aireSin.brazoR).magnitude, 1e-5f); Assert.AreEqual(0f, aire.usaR);
         }
     }
 }

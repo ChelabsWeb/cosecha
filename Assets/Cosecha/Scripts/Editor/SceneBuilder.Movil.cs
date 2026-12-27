@@ -322,20 +322,20 @@ namespace Cosecha.EditorTools
             }
         }
 
-        // El cuerpo del jugador para la tercera persona (CuerpoVista.cs): Rasta.fbx (rasta.py) y, si faltara, el peón teñido.
-        // Lleva la aspiradora en la mano derecha. En primera persona no se dibuja.
+        // El cuerpo del jugador (CuerpoVista.cs): Rasta.fbx (rasta.py), con sus huesos y sus clips, y lo que lleva en las manos.
         static CuerpoVista BuildCuerpo()
         {
             var root = new GameObject("CuerpoJugador");
             var cv = root.AddComponent<CuerpoVista>();
             var pf = Prefab(Models + "Rasta.fbx", "Placeholder");
-            cv.provisorio = !pf;
-            if (!pf) pf = Prefab(Models + "Peon.fbx", "Placeholder");
-            if (!pf) { Debug.LogWarning("[Cosecha] Cuerpo del jugador: no están Rasta.fbx ni Peon.fbx"); return cv; }
+            if (!pf) { Debug.LogWarning("[Cosecha] Cuerpo del jugador: no está Rasta.fbx"); return cv; }
             var m = (GameObject)PrefabUtility.InstantiatePrefab(pf, root.transform);
             PrefabUtility.UnpackPrefabInstance(m, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             m.transform.localPosition = Vector3.zero;
             cv.modelo = m.transform;
+            var clips = new List<AnimationClip>();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(Models + "Rasta.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) clips.Add(c);
+            cv.clips = clips.ToArray();
             var vc = Prefab(Models + "Aspiradora.fbx", "M_Casing");
             if (vc)
             {
@@ -359,8 +359,15 @@ namespace Cosecha.EditorTools
                 cv.gomera = a.transform;
                 cv.gomaI = Goma("GomaI", a.transform, ViewModel.AnchoGoma); cv.gomaD = Goma("GomaD", a.transform, ViewModel.AnchoGoma);
             }
+            var po = Prefab(Models + "Porro.fbx", "M_Porro_Papel");
+            if (po)
+            {
+                var a = (GameObject)PrefabUtility.InstantiatePrefab(po, root.transform);
+                PrefabUtility.UnpackPrefabInstance(a, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                cv.porro = a.transform;
+            }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true)) { r.shadowCastingMode = ShadowCastingMode.On; r.lightProbeUsage = LightProbeUsage.Off; }
-            Debug.Log($"[Cosecha] Cuerpo del jugador: {(cv.provisorio ? "Peon.fbx (provisorio)" : "Rasta.fbx")}");
+            Debug.Log($"[Cosecha] Cuerpo del jugador: Rasta.fbx con {cv.clips.Length} clips");
             return cv;
         }
 

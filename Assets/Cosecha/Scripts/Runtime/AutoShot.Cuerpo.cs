@@ -1,0 +1,135 @@
+// El cuerpo con esqueleto, de cerca. Con -autoshot-cuerpo C:/carpeta una cámara aparte lo sigue y arma tiras: cada archivo es
+// un movimiento (parado, caminando, corriendo, saltando, con la herramienta, fumando, subiéndose, manejando), con los cuadros
+// en orden de izquierda a derecha y de arriba a abajo. Así se juzga el movimiento y no una pose suelta. Al final, lo que se
+// ve en primera persona arriba de los vehículos.
+using System.Collections;
+using UnityEngine;
+
+namespace Cosecha
+{
+    public sealed partial class AutoShot
+    {
+        bool cuerpo;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void InstallCuerpo()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length; i++) if (args[i] == "-autoshot-cuerpo")
+            {
+                GameState.NoSave = true; Opciones.Actual = new Opciones(); Application.runInBackground = true;
+                var a = new GameObject("AutoShot").AddComponent<AutoShot>(); a.cuerpo = true;
+                a.dir = i + 1 < args.Length ? args[i + 1] : Application.persistentDataPath;
+            }
+        }
+
+        Camera camTira; RenderTexture rtTira;
+        const int Lado = 480;
+
+        // Una tira de n cuadros, uno cada «cada» segundos. desde: respecto del cuerpo (x a su derecha, z adelante); mira: la altura
+        // del punto que mira. fija = la cámara no gira con el cuerpo.
+        IEnumerator Tira(string nombre, Game g, int n, float cada, Vector3 desde, float mira = 1.05f, float fov = 34f, int columnas = 6, bool fija = false)
+        {
+            if (!camTira)
+            {
+                camTira = new GameObject("CamaraDeTiras").AddComponent<Camera>(); camTira.CopyFrom(Camera.main); camTira.enabled = false;
+                rtTira = new RenderTexture(Lado, Lado, 24) { antiAliasing = 4 }; camTira.targetTexture = rtTira; camTira.nearClipPlane = 0.05f;
+            }
+            camTira.fieldOfView = fov;
+            int filas = (n + columnas - 1) / columnas;
+            var tira = new Texture2D(Lado * columnas, Lado * filas, TextureFormat.RGB24, false);
+            float t0 = Time.time; Quaternion giro = Quaternion.Euler(0, g.cuerpo.transform.eulerAngles.y, 0);
+            for (int i = 0; i < n; i++)
+            {
+                while (Time.time - t0 < i * cada) yield return null;
+                yield return new WaitForEndOfFrame();
+                Transform c = g.cuerpo.transform;
+                if (!fija) giro = Quaternion.Euler(0, c.eulerAngles.y, 0);
+                Vector3 centro = c.position + Vector3.up * mira;
+                camTira.transform.position = centro + giro * desde; camTira.transform.LookAt(centro);
+                camTira.Render();
+                var antes = RenderTexture.active; RenderTexture.active = rtTira;
+                tira.ReadPixels(new Rect(0, 0, Lado, Lado), i % columnas * Lado, (filas - 1 - i / columnas) * Lado);
+                RenderTexture.active = antes;
+            }
+            tira.Apply();
+            System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir, nombre + ".png"), tira.EncodeToPNG());
+            Destroy(tira);
+        }
+
+        IEnumerator RecorrerCuerpo(Game g)
+        {
+            var pl = g.player; var vv = g.vehiculos;
+            g.SetPaused(false);
+            Vector3 Piso(Vector3 p) { p.y = GroundShape.Height(p.x, p.z) + 0.05f; return p; }
+            Vector3 lugar = Piso(new Vector3(2.2f, 0, 6f)), tres = new Vector3(-1.9f, 0.5f, 2.6f), perfil = new Vector3(-3.3f, 0.2f, 0), dorso = new Vector3(1.2f, 0.7f, -3f);
+            void Parar() { pl.forzarPaso = Vector2.zero; pl.Teleport(lugar, 0, -0.05f); }
+            var espera = new WaitForSeconds(0.7f);
+
+            // 1) sin nada en las manos
+            Parar(); g.SetTercera(true);
+            yield return espera;
+            yield return Tira("cu_01_quieto", g, 6, 0.4f, tres);
+            pl.forzarPaso = new Vector2(0, 1);
+            yield return espera; yield return Tira("cu_02_camina_perfil", g, 12, 0.07f, perfil);
+            Parar(); pl.forzarPaso = new Vector2(0, 1); yield return espera; yield return Tira("cu_02b_camina_dorso", g, 6, 0.12f, dorso);
+            g.AdminTodo(); g.S.money = 5000;
+            Parar(); yield return espera; pl.forzarPaso = new Vector2(0, 1); yield return espera;
+            Debug.Log($"[Cosecha] autoshot-cuerpo: con todo comprado va a {pl.HorizontalSpeed:0.0} m/s");
+            yield return Tira("cu_03_corre_con_aspiradora", g, 12, 0.06f, perfil);
+            Parar(); yield return espera;
+            pl.forzarSalto = true; yield return Tira("cu_04_salta", g, 18, 0.06f, perfil, 1.3f, 42f, 6, true);
+            yield return espera;
+
+            // 2) las herramientas
+            g.AdminMadurar(); g.forzarAspirar = true; yield return espera;
+            yield return Tira("cu_05_aspira", g, 3, 0.2f, new Vector3(-1.4f, 0.5f, 2.2f)); yield return Tira("cu_05b_aspira_derecha", g, 3, 0.2f, new Vector3(2.2f, 0.4f, 1.6f));
+            g.forzarAspirar = false;
+            g.Sacar(Extra.Gomera); yield return espera; g.forzarGomera = true; yield return espera;
+            yield return Tira("cu_06_gomera", g, 3, 0.2f, new Vector3(-1.6f, 0.4f, 2.2f)); g.forzarGomera = false;
+            g.Sacar(Extra.Manguera); yield return espera; g.forzarRiego = true; yield return espera;
+            yield return Tira("cu_07_riega", g, 3, 0.2f, new Vector3(-1.6f, 0.4f, 2.2f)); g.forzarRiego = false; g.Sacar(Extra.Nada);
+
+            // 3) la fumada entera
+            Parar(); yield return espera;
+            Vector3 cara = new Vector3(0.75f, 0.12f, 1.75f);
+            g.FumarYa(1, false);
+            yield return Tira("cu_08_arma", g, 18, 0.12f, cara, 1.42f, 34f);
+            var f = g.FumadaActual;
+            yield return Tira("cu_09_espera", g, 3, 0.2f, tres);
+            f.Pitar(); yield return Tira("cu_10_pitada", g, 18, 0.11f, cara, 1.42f, 34f);
+            pl.forzarPaso = new Vector2(0, 1); yield return espera; f.Pitar(); yield return Tira("cu_11_pitada_caminando", g, 12, 0.17f, new Vector3(1.7f, 0.3f, 2.4f), 1.2f);
+            Parar(); yield return espera; yield return Shot("cu_12_juego_fumando");
+            f.Pitar(); yield return Hasta(() => f.estado == Fumada.Estado.Pitando && f.t > Fumada.Chupa + 0.2f); yield return Shot("cu_12b_juego_larga_el_humo");
+            yield return Hasta(() => f.estado == Fumada.Estado.Tirando); yield return Tira("cu_13_tira", g, 6, 0.08f, tres);
+            g.FumarYa(3, true); yield return Hasta(() => g.FumadaActual.EnLaMano); g.FumadaActual.Pitar(); yield return Hasta(() => g.FumadaActual.t > Fumada.Chupa);
+            yield return Tira("cu_14_tos", g, 6, 0.1f, tres); yield return Hasta(() => g.FumadaActual.EnLaMano); g.TirarPorro(); yield return new WaitForSeconds(1.2f); g.PegueYa(0, 0);
+
+            // 4) los vehículos: subirse, andar, doblar, frenar y bajarse
+            foreach (var v in new[] { Vehiculo.Bici, Vehiculo.Cuatri })
+            {
+                var x = vv.De(v); string n = v == Vehiculo.Bici ? "cu_2_bici" : "cu_3_cuatri";
+                Vector3 donde = Piso(new Vector3(3.4f, 0, 3f));
+                vv.Estacionar(v, new Vector2(donde.x, donde.z), 0, false);
+                pl.Teleport(Piso(donde + new Vector3(-1.1f, 0, -0.2f)), Mathf.PI / 2, -0.1f); g.SetTercera(true);
+                yield return espera;
+                g.Subirse(v); yield return Tira(n + "1_sube", g, 12, 0.06f, new Vector3(-2.6f, 0.7f, 2.6f), 1f, 40f, 6, true);
+                pl.yaw = 0; yield return espera;
+                yield return Tira(n + "2_quieto", g, 3, 0.2f, new Vector3(-2.4f, 0.4f, 2.6f), 0.95f, 38f, 3); yield return Tira(n + "2b_quieto_perfil", g, 1, 0.2f, new Vector3(-3.6f, 0.2f, 0), 0.95f, 34f, 1);
+                pl.forzarPaso = new Vector2(0, 1); yield return Tira(n + "3_arranca", g, 12, 0.12f, perfil, 0.95f, 40f);
+                yield return Tira(n + "4_dorso", g, 3, 0.15f, new Vector3(0.6f, 1.1f, -3.4f), 0.95f, 40f, 3);
+                pl.yaw += 1.2f; yield return Tira(n + "5_dobla", g, 6, 0.12f, new Vector3(0.3f, 0.7f, 3.4f), 0.95f, 40f);
+                pl.forzarPaso = Vector2.zero; yield return Tira(n + "6_frena", g, 6, 0.12f, perfil, 0.95f, 40f);
+                yield return Shot(n + "7_juego");
+                g.SetTercera(false); yield return espera; pl.pitch = -0.25f; pl.yaw = pl.marcha.rumbo; yield return espera; yield return Shot(n + "8_primera_quieto");
+                pl.Teleport(donde, 0, -0.12f); pl.marcha.rumbo = 0; pl.forzarPaso = new Vector2(0, 1); yield return new WaitForSeconds(0.9f); yield return Shot(n + "8b_primera_andando");
+                pl.yaw += 0.9f; yield return new WaitForSeconds(0.2f); yield return Shot(n + "8c_primera_dobla");
+                pl.forzarPaso = Vector2.zero; g.SetTercera(true); yield return new WaitForSeconds(1.4f);
+                g.Bajarse(); yield return Tira(n + "9_baja", g, 12, 0.05f, new Vector3(-2.6f, 0.7f, 2.6f), 1f, 40f, 6, true);
+                yield return espera;
+            }
+            Application.Quit();
+        }
+    }
+}

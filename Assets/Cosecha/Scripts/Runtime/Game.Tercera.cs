@@ -21,20 +21,24 @@ namespace Cosecha
         {
             bool quiere = !Opciones.Actual.tercera;
             SetTercera(quiere);
-            string motivo = quiere ? Tercera.Motivo(EnCasa, Sentado, Montado, fumada != null, Durmiendo) : null;
+            string motivo = quiere ? Tercera.Motivo(EnCasa, Sentado, Montado, Durmiendo) : null;
             hud?.Toast(motivo ?? Tercera.Aviso(quiere), 3.5f);
             sfx?.Cambio();
         }
 
         public void SetTercera(bool on) { Opciones.Actual.tercera = on; AplicarOpciones(); TerceraAplicar(); }
 
+        // En primera persona y arriba de un vehículo se ve el cuerpo (los brazos al manubrio, las piernas), no la mano suelta;
+        // en el cuatri, la mano vuelve mientras usás la aspiradora.
+        public bool ManosAlManubrio => player && !player.tercera && Rodando && GestoActual == Gesto.Nada && fumada == null;
+
         // Deja de acuerdo al jugador, la cámara de la mano y la boca de la herramienta con la vista que vale ahora.
         void TerceraAplicar()
         {
             if (!player) return;
-            bool vale = Tercera.Activa(Opciones.Actual.tercera, EnCasa, Sentado, Montado, fumada != null, Durmiendo);
+            bool vale = Tercera.Activa(Opciones.Actual.tercera, EnCasa, Sentado, Montado, Durmiendo);
             player.tercera = vale;
-            if (camMano) { bool ver = !Sentado && !vale; if (camMano.enabled != ver) camMano.enabled = ver; }
+            if (camMano) { bool ver = !Sentado && !vale && !ManosAlManubrio; if (camMano.enabled != ver) camMano.enabled = ver; }
             if (viewModel) viewModel.bocaTercera = vale && cuerpo ? cuerpo.Boca : null;
         }
 

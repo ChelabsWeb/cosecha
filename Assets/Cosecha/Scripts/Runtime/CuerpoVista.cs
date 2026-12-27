@@ -1,18 +1,23 @@
-// El cuerpo del jugador en tercera persona (Tercera.cs): el rasta de Rasta.fbx. Son piezas sueltas como las de los
-// peones (Cuerpo, Cabeza, BrazoL/R con AnteL/R, PiernaL/R con PantL/R) y cada una gira sobre su pivote. Acá los brazos
-// y las piernas se apuntan con direcciones (Tercera.Pose), así da igual cómo venga girada cada pieza, y arriba de un
-// vehículo las manos van a los puños y los pies a los pedales con dos huesos (Tercera.Articulacion).
-// De a pie va parado en los pies del jugador; arriba de un vehículo, con la cadera en su asiento y acostándose con él.
+// El cuerpo del jugador: el rasta de Rasta.fbx, una sola piel con esqueleto (rasta.py). Se lo ve en tercera persona y, en
+// primera, arriba de un vehículo (los brazos al manubrio y las piernas, sin la cabeza).
+// Cada cuadro, en este orden:
+//   1) el clip: quieto, caminar, trotar, correr, saltar, caer o sentado, mezclados según lo que hace (Paso.cs, Animador.cs);
+//   2) dónde va: en los pies del jugador, o con la cadera en el asiento; subirse y bajarse es un pase entre los dos;
+//   3) arriba del clip, lo que necesita llegar a un lugar justo (Miembro.cs): las manos al manubrio, los pies a los pedales,
+//      la herramienta a la mira. Y la mirada, los dedos, las rastas, los párpados. Fumar está en CuerpoVista.Fumar.cs.
 // Corre después de VehiculosVista (que acomoda el vehículo) para no ir un cuadro atrás.
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Cosecha
 {
     [DefaultExecutionOrder(100)]
-    public sealed class CuerpoVista : MonoBehaviour
+    public sealed partial class CuerpoVista : MonoBehaviour
     {
-        [Tooltip("La instancia del FBX: Rasta.fbx (o Peon.fbx si faltara).")]
+        [Tooltip("La instancia de Rasta.fbx, con su Animator.")]
         public Transform modelo;
+        [Tooltip("Los clips que trae Rasta.fbx: Quieto, Camina, Trota, Corre, Salta, Aire, Cae y Sentado.")]
+        public AnimationClip[] clips;
         [Tooltip("La aspiradora que lleva en la mano derecha (instancia de Aspiradora.fbx). Opcional.")]
         public Transform aspiradora;
         [Tooltip("La pistola de la manguera, en la mano derecha (instancia de Manguera.fbx). Opcional.")]
@@ -20,190 +25,124 @@ namespace Cosecha
         [Tooltip("La gomera, en la mano izquierda (instancia de Gomera.fbx), y sus dos gomas. Opcional.")]
         public Transform gomera;
         public LineRenderer gomaI, gomaD;
-        [Tooltip("Es el peón de relleno: se tiñe para que no se confunda con los empleados.")]
-        public bool provisorio;
+        [Tooltip("El porro, entre los dedos de la derecha (instancia de Porro.fbx). Opcional.")]
+        public Transform porro;
 
-        public static readonly Color Camisa = new Color32(0xf2, 0xc1, 0x2e, 255), Pantalon = new Color32(0x2f, 0x8f, 0x4e, 255), Gorro = new Color32(0xd8, 0x39, 0x3b, 255);
         public const float Suela = 0.03f;       // la suela apoya esto arriba del centro del pedal (vehiculos.py)
-        public const float Respira = 1.2f;      // grados que se mueve el pecho parado
+        public const float Tobillo = 0.085f, PieAdelante = 0.1f;     // de la suela al tobillo, y del tobillo a donde pisa el pedal
+        public const float CajonFondo = 0.07f, CajonLado = 0.1f, CajonVuelco = 0.35f;   // dónde apoya la boquilla en el cajón y cuánto se recuesta
 
-        // Un brazo o una pierna: dos tramos (el segundo puede faltar) que se apuntan cada uno por su lado.
-        sealed class Miembro
-        {
-            public Transform sup, inf, punta;       // brazo y antebrazo (o muslo y pantorrilla) y el agarre de la mano
-            public Quaternion qSup, qInf;           // cómo vienen girados en reposo, con la raíz derecha
-            public Vector3 dSup, dInf;              // hacia dónde apunta cada tramo en reposo (ejes del cuerpo)
-            public float lSup, lInf;                // largos
-            public float lado;                      // -1 izquierda, +1 derecha
-        }
+        // En primera persona, arriba de un vehículo, el cuello va acá respecto de la cámara. Y los brazos se estiran hasta esto.
+        static readonly Vector3 CuelloDesdeLosOjos = new Vector3(0, -0.25f, -0.13f);
+        public const float EstiraMax = 1.6f;
 
-        Transform cadera, cuerpo, cabeza, mano, boca;
-        // La manguera y la gomera (tanda 2 de la mascota): la boca de la pistola, el puño izquierdo y las piezas de la gomera.
-        Transform manoI, bocaManguera, gomBolsa, gomPiedra, gomPuntaI, gomPuntaD;
+        // Dedos: índice, los otros tres y pulgar (grados por falange).
+        static readonly Vector3 Sueltos = new Vector3(14, 18, 6), Puno = new Vector3(62, 66, 30), Pinza = new Vector3(40, 58, 10);
+
+        Transform cadera, torso, pecho, cuello, cabeza, bocaCara, labios, soplo, parpI, parpD;
+        Transform mano, boca, manoI, bocaManguera;      // el puño derecho (z = hacia donde apunta la herramienta), su boca y el puño izquierdo
+        Transform gomBolsa, gomPiedra, gomPuntaI, gomPuntaD;
         Quaternion gomBase = Quaternion.identity; Vector3 gomBolsaRest; float tiron, tironV;
         Miembro brazoI, brazoD, piernaI, piernaD;
-        Quaternion qCuerpo, qCabeza;
-        // La aspiradora: cómo va en la mano, y lo que hace falta para acostarla en el cajón del vehículo.
+        Dedos dedosI, dedosD;
+        readonly List<Colgante> rastas = new List<Colgante>();
+        Transform[] huesos; Quaternion[] reposo;
+        Quaternion qPieI, qPieD, qCabeza = Quaternion.identity;      // los pies planos y la cabeza derecha, con el cuerpo mirando a +Z
+        Vector3 agarreI, agarreD;                       // del hueso de la mano al hueco del puño
         Vector3 aspPos; Quaternion aspRot, aspBase = Quaternion.identity; float aspLargo = 0.45f; bool aspEjes;
-        public const float CajonFondo = 0.07f, CajonLado = 0.1f, CajonVuelco = 0.35f;   // dónde apoya la boquilla y cuánto se recuesta
-        float altoCadera = 0.92f, yaw, paso;
+        Animador anim;
+        float yaw, fase, rapidez, aire, enAire, caida = 99, caidaPeso, sentado, usaI, usaD;
         Postura pose; bool armado, visible, hayPose;
+        // el pase de subirse y bajarse, y el cuerpo sobre el vehículo
+        Vehiculo antes; float pase = 1, dura = 1; Vector3 desdePos, desdePieI, desdePieD; Quaternion desdeRot = Quaternion.identity; bool cruzaD;
+        float acel, rapidezAntes, ladeo, rebote, reboteV, altoAntes;
 
         // De dónde salen los cogollos y adónde llega lo aspirado en tercera persona: la punta de lo que lleva en la mano.
         public Transform Boca { get { Armar(); return bocaManguera && manguera && manguera.gameObject.activeSelf ? bocaManguera : boca; } }
         public bool Visible => visible;
         public float Yaw => yaw;
+        // Hacia dónde mira la cara.
+        Quaternion Mirada => cabeza ? cabeza.rotation * Quaternion.Inverse(qCabeza) : transform.rotation;
 
-        static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
-
-        static float Abajo(Transform t, float porDefecto)
-        {
-            bool hay = false; float y = porDefecto;
-            foreach (var r in t.GetComponentsInChildren<Renderer>(true)) { if (!hay || r.bounds.min.y < y) y = r.bounds.min.y; hay = true; }
-            return y;
-        }
-
-        Miembro Medir(Transform sup, Transform inf, Transform punta, float lado, bool pierna)
-        {
-            if (!sup) return null;
-            var m = new Miembro { sup = sup, inf = inf, punta = punta, lado = lado, qSup = sup.rotation, qInf = inf ? inf.rotation : Quaternion.identity };
-            Vector3 a = sup.position;
-            if (inf)
-            {
-                Vector3 b = inf.position;
-                // la punta: el agarre de la mano o, en la pierna, la suela debajo de la rodilla
-                Vector3 e = punta ? punta.position : new Vector3(b.x, Abajo(inf, b.y - 0.3f) + (pierna ? 0 : 0.06f), b.z);
-                m.dSup = (b - a).normalized; m.lSup = Vector3.Distance(a, b);
-                m.dInf = (e - b).normalized; m.lInf = Vector3.Distance(b, e);
-            }
-            else
-            {
-                m.dSup = m.dInf = Vector3.down; m.lSup = Mathf.Max(0.2f, a.y - Abajo(sup, a.y - 0.5f)); m.lInf = 0;
-            }
-            if (m.dSup.sqrMagnitude < 0.5f) m.dSup = Vector3.down;
-            if (m.dInf.sqrMagnitude < 0.5f) m.dInf = Vector3.down;
-            return m;
-        }
-
-        void Armar()
+        // ------------------------------------------------------------------ armar
+        // Todo se mide una vez, con el modelo en reposo (brazos abiertos en A) y mirando a +Z.
+        public void Armar()
         {
             if (armado || !modelo) return;
             armado = true;
-            var rot0 = transform.rotation;
-            transform.rotation = Quaternion.identity;
-            // el FBX mira hacia «Frente»: se gira para que el frente sea +Z de la raíz (igual que los peones)
-            var fr = PlantField.FindDeep(modelo, "Frente");
+            var rot0 = transform.rotation; var pos0 = transform.position;
+            transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            Transform F(string n) => PlantField.FindDeep(modelo, n);
+            // el FBX mira hacia «Frente»: se gira para que el frente sea +Z de la raíz
+            var fr = F("Frente");
             if (fr)
             {
                 Vector3 f = fr.position - modelo.position; f.y = 0;
                 if (f.sqrMagnitude > 1e-5f) modelo.RotateAround(modelo.position, Vector3.up, Vector3.SignedAngle(f, Vector3.forward, Vector3.up));
             }
-            Transform F(string n) => PlantField.FindDeep(modelo, n);
-            cuerpo = F("Cuerpo"); cabeza = F("Cabeza");
-            // lo que va en la cabeza se mueve con ella (en el rasta ya viene en la misma malla; esto es para el peón)
-            foreach (var n in new[] { "Boina", "Sombrero", "Gorra", "Bigote", "Parpados" })
+            cadera = F("Cadera"); torso = F("Torso"); pecho = F("Pecho"); cuello = F("Cuello"); cabeza = F("Cabeza");
+            bocaCara = F("Boca"); labios = F("Labios"); soplo = F("Soplo"); parpI = F("ParpadoL"); parpD = F("ParpadoR");
+            huesos = F("Raiz").GetComponentsInChildren<Transform>(true);
+            reposo = new Quaternion[huesos.Length];
+            for (int i = 0; i < huesos.Length; i++) reposo[i] = huesos[i].localRotation;
+            qCabeza = cabeza.rotation;
+
+            Miembro Brazo(string l, float lado) => new Miembro(F("Brazo" + l), F("Ante" + l), F("Mano" + l), F("Dedos1" + l).position, lado, false, Vector3.forward, Vector3.forward);
+            Miembro Pierna(string l, float lado) => new Miembro(F("Pierna" + l), F("Pant" + l), F("Pie" + l), F("Punta" + l).position, lado, true, Vector3.forward, Vector3.up);
+            brazoI = Brazo("L", -1); brazoD = Brazo("R", 1); piernaI = Pierna("L", -1); piernaD = Pierna("R", 1);
+            Quaternion Plano(Miembro m) => Quaternion.FromToRotation(m.inf.position - m.sup.position, Vector3.down) * m.punta.rotation;
+            qPieI = Plano(piernaI); qPieD = Plano(piernaD);
+            dedosI = new Dedos(F, "L", -1, Vector3.forward); dedosD = new Dedos(F, "R", 1, Vector3.forward);
+            Transform gI = F("AgarreL"), gD = F("AgarreR");
+            agarreI = Quaternion.Inverse(brazoI.punta.rotation) * (gI.position - brazoI.punta.position);
+            agarreD = Quaternion.Inverse(brazoD.punta.rotation) * (gD.position - brazoD.punta.position);
+            for (int i = 0; F("Rasta" + i + "A"); i++)
             {
-                var t = F(n); if (!t) continue;
-                if (cabeza) t.SetParent(cabeza, true);
-                t.gameObject.SetActive(provisorio && n == "Gorra");
+                Transform a = F("Rasta" + i + "A"), b = F("Rasta" + i + "B");
+                rastas.Add(new Colgante(a, b, b.position + (b.position - a.position).normalized * 0.09f));
             }
-            foreach (var n in new[] { "NumeroFrente", "NumeroDorso", "Canasto", "Raqueta" }) { var t = F(n); if (t) t.gameObject.SetActive(false); }
-            // izquierda y derecha según dónde quedaron, no según el nombre
-            void Par(string a, string b, out Transform izq, out Transform der)
-            {
-                Transform x = F(a), y = F(b);
-                bool xIzq = !x || !y || x.position.x <= y.position.x;
-                izq = xIzq ? x : y; der = xIzq ? y : x;
-            }
-            Par("BrazoL", "BrazoR", out var bI, out var bD); Par("AnteL", "AnteR", out var aI, out var aD);
-            Par("PiernaL", "PiernaR", out var pI, out var pD); Par("PantL", "PantR", out var tI, out var tD);
-            Par("AgarreL", "AgarreR", out var gI, out var gD);
-            // cada tramo cuelga del anterior; los agarres vienen sueltos en la raíz del FBX
-            if (aI && bI) aI.SetParent(bI, true); if (aD && bD) aD.SetParent(bD, true);
-            if (tI && pI) tI.SetParent(pI, true); if (tD && pD) tD.SetParent(pD, true);
-            if (gI && (aI || bI)) gI.SetParent(aI ? aI : bI, true); if (gD && (aD || bD)) gD.SetParent(aD ? aD : bD, true);
-            brazoI = Medir(bI, aI, gI, -1, false); brazoD = Medir(bD, aD, gD, 1, false);
-            piernaI = Medir(pI, tI, null, -1, true); piernaD = Medir(pD, tD, null, 1, true);
-            qCuerpo = cuerpo ? cuerpo.rotation : Quaternion.identity; qCabeza = cabeza ? cabeza.rotation : Quaternion.identity;
-            if (pI) altoCadera = Mathf.Max(0.3f, pI.position.y - transform.position.y);
-            // la cadera: de ahí para arriba se inclina el torso sin mover las piernas
-            cadera = new GameObject("Cadera").transform; cadera.SetParent(transform, false); cadera.localPosition = new Vector3(0, altoCadera, 0);
-            modelo.SetParent(cadera, true);
-            // la mano derecha y, un poco más allá, la boca de lo que lleva
-            var tramo = aD ? aD : bD;
-            mano = new GameObject("Mano").transform; boca = new GameObject("BocaHerramienta").transform;
-            if (tramo)
-            {
-                mano.SetParent(tramo, true);
-                mano.SetPositionAndRotation(gD ? gD.position : new Vector3(tramo.position.x, Abajo(tramo, tramo.position.y - 0.3f) + 0.06f, tramo.position.z), Quaternion.identity);
-            }
-            else { mano.SetParent(cadera, false); mano.localPosition = new Vector3(0.3f, -0.1f, 0.1f); }
-            boca.SetParent(mano, false); boca.localPosition = new Vector3(0, -0.16f, 0);
+
+            // el puño derecho: z a lo largo de la mano, y hacia el pulgar
+            Vector3 dMano = (brazoD.punta.position - brazoD.inf.position).normalized;
+            mano = new GameObject("Mano").transform; mano.SetPositionAndRotation(gD.position, Quaternion.LookRotation(dMano, Vector3.forward)); mano.SetParent(brazoD.punta, true);
+            boca = new GameObject("BocaHerramienta").transform; boca.position = mano.position + dMano * 0.16f; boca.SetParent(mano, true);
+            manoI = new GameObject("ManoI").transform; manoI.position = gI.position; manoI.SetParent(brazoI.punta, true);
             if (aspiradora)
             {
-                // En reposo (el brazo colgando) la aspiradora apunta para abajo, a lo largo del antebrazo, con el lomo hacia
-                // adelante: al doblar el codo queda derecha y apuntando al frente. Sus ejes se leen de dónde está la boquilla.
                 var punta = PlantField.FindDeep(aspiradora, "NozzleTip");
-                aspiradora.SetParent(mano, true);
-                if (punta)
+                if (Empunar(aspiradora, punta, out aspBase))
                 {
-                    Vector3 l = aspiradora.InverseTransformPoint(punta.position);
-                    Vector3 Mayor(Vector3 v) { Vector3 a = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); return a.x >= a.y && a.x >= a.z ? new Vector3(Mathf.Sign(v.x), 0, 0) : a.y >= a.z ? new Vector3(0, Mathf.Sign(v.y), 0) : new Vector3(0, 0, Mathf.Sign(v.z)); }
-                    Vector3 largo = Mayor(l), lomo = Mayor(l - Vector3.Scale(l, new Vector3(Mathf.Abs(largo.x), Mathf.Abs(largo.y), Mathf.Abs(largo.z))));
-                    var ahora = Quaternion.LookRotation(aspiradora.TransformDirection(largo), aspiradora.TransformDirection(lomo));
-                    aspiradora.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Inverse(ahora) * aspiradora.rotation;
-                    aspiradora.position = mano.position;
-                    boca.position = punta.position;
-                    aspBase = Quaternion.Inverse(Quaternion.LookRotation(Vector3.down, Vector3.forward)) * aspiradora.rotation;
-                    aspLargo = Mathf.Max(0.2f, Vector3.Distance(mano.position, punta.position)); aspEjes = true;
+                    boca.position = punta.position; aspLargo = Mathf.Max(0.2f, Vector3.Distance(mano.position, punta.position)); aspEjes = true;
                 }
-                else aspiradora.position = mano.position;
                 aspPos = aspiradora.localPosition; aspRot = aspiradora.localRotation;
             }
             if (manguera)
             {
                 // la pistola de la manguera va en la mano igual que la aspiradora (tienen la misma empuñadura)
                 var punta = PlantField.FindDeep(manguera, "MangueraTip");
-                Empunar(manguera, mano, punta);
+                Empunar(manguera, punta, out _);
                 bocaManguera = new GameObject("BocaManguera").transform; bocaManguera.SetParent(mano, false);
                 bocaManguera.position = punta ? punta.position : boca.position;
                 manguera.gameObject.SetActive(false);
             }
-            if (gomera)
-            {
-                // el puño izquierdo, y los ejes de la gomera: «arriba» va del mango a la horqueta y «adelante» hacia donde
-                // sale la piedra. Cada cuadro se la para en el puño, de frente a la mira.
-                var tramoI = aI ? aI : bI;
-                if (tramoI)
-                {
-                    manoI = new GameObject("ManoI").transform; manoI.SetParent(tramoI, true);
-                    manoI.position = gI ? gI.position : new Vector3(tramoI.position.x, Abajo(tramoI, tramoI.position.y - 0.3f) + 0.06f, tramoI.position.z);
-                }
-                Transform G(string n) => PlantField.FindDeep(gomera, n);
-                gomBolsa = G("Bolsa"); gomPiedra = G("Piedra"); gomPuntaI = G("PuntaI"); gomPuntaD = G("PuntaD");
-                var tip = G("GomeraTip");
-                if (gomPiedra && gomBolsa) gomPiedra.SetParent(gomBolsa, true);
-                gomera.SetParent(transform, true);
-                Vector3 medio = gomPuntaI && gomPuntaD ? (gomPuntaI.position + gomPuntaD.position) * 0.5f : gomera.position + gomera.up * 0.1f;
-                Vector3 arriba = (medio - gomera.position).normalized, adelante = tip ? tip.position - medio : gomera.forward;
-                adelante -= arriba * Vector3.Dot(adelante, arriba);
-                if (arriba.sqrMagnitude > 0.5f && adelante.sqrMagnitude > 1e-8f) gomBase = Quaternion.Inverse(Quaternion.LookRotation(adelante.normalized, arriba)) * gomera.rotation;
-                if (gomBolsa) gomBolsaRest = gomBolsa.localPosition;
-                gomera.gameObject.SetActive(false);
-            }
+            if (gomera) ArmarGomera();
+            ArmarPorro();
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             if (gomaI) gomaI.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (gomaD) gomaD.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (provisorio) Tenir();
-            transform.rotation = rot0; yaw = rot0.eulerAngles.y * Mathf.Deg2Rad;
+            // la caja con la que Unity decide si se dibuja: holgada, porque sentado o saltando se sale de la de reposo
+            foreach (var s in modelo.GetComponentsInChildren<SkinnedMeshRenderer>(true)) { var c = s.localBounds; c.Expand(1.2f); s.localBounds = c; }
+            var an = modelo.GetComponent<Animator>(); if (!an) an = modelo.gameObject.AddComponent<Animator>();
+            if (clips != null && clips.Length > 0) anim = new Animador(an, clips);
+            transform.SetPositionAndRotation(pos0, rot0); yaw = rot0.eulerAngles.y * Mathf.Deg2Rad;
             visible = true; Ver(false);
         }
 
-        // Acomoda en la mano derecha algo con empuñadura y punta: en reposo (el brazo colgando) apunta para abajo, a lo
-        // largo del antebrazo, con el lomo hacia adelante. Sus ejes se leen de dónde le queda la punta.
-        static void Empunar(Transform h, Transform mano, Transform punta)
+        // Pone en la mano derecha algo con empuñadura y punta: apunta a lo largo de la mano, con el lomo hacia el pulgar. Sus
+        // ejes se leen de dónde le queda la punta. giro: de «mirando a la punta» a cómo viene el modelo.
+        bool Empunar(Transform h, Transform punta, out Quaternion giro)
         {
-            h.SetParent(mano, true);
+            h.SetParent(mano, true); giro = Quaternion.identity;
             if (punta)
             {
                 Vector3 Mayor(Vector3 v) { Vector3 a = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); return a.x >= a.y && a.x >= a.z ? new Vector3(Mathf.Sign(v.x), 0, 0) : a.y >= a.z ? new Vector3(0, Mathf.Sign(v.y), 0) : new Vector3(0, 0, Mathf.Sign(v.z)); }
@@ -211,26 +150,28 @@ namespace Cosecha
                 Vector3 largo = Mayor(l), resto = l - Vector3.Scale(l, new Vector3(Mathf.Abs(largo.x), Mathf.Abs(largo.y), Mathf.Abs(largo.z)));
                 Vector3 lomo = resto.sqrMagnitude > 1e-10f ? Mayor(resto) : new Vector3(largo.y, largo.z, largo.x);
                 var ahora = Quaternion.LookRotation(h.TransformDirection(largo), h.TransformDirection(lomo));
-                h.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward) * Quaternion.Inverse(ahora) * h.rotation;
+                giro = Quaternion.Inverse(ahora) * h.rotation;
+                h.rotation = mano.rotation * giro;
             }
             h.position = mano.position;
+            return punta;
         }
 
-        void Tenir()
+        // La gomera: «arriba» va del mango a la horqueta y «adelante» hacia donde sale la piedra. Cada cuadro se la para en el
+        // puño izquierdo, de frente a la mira.
+        void ArmarGomera()
         {
-            var mpb = new MaterialPropertyBlock();
-            foreach (var r in modelo.GetComponentsInChildren<Renderer>(true))
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (!mats[i]) continue;
-                    string n = mats[i].name;
-                    Color? c = n.StartsWith("M_PeonCamisa") ? Camisa : n.StartsWith("M_PeonPantalon") ? Pantalon : n.StartsWith("M_PeonSombrero") ? Gorro : (Color?)null;
-                    if (c == null) continue;
-                    r.GetPropertyBlock(mpb, i); mpb.SetColor(BaseColor, c.Value); r.SetPropertyBlock(mpb, i);
-                }
-            }
+            Transform G(string n) => PlantField.FindDeep(gomera, n);
+            gomBolsa = G("Bolsa"); gomPiedra = G("Piedra"); gomPuntaI = G("PuntaI"); gomPuntaD = G("PuntaD");
+            var tip = G("GomeraTip");
+            if (gomPiedra && gomBolsa) gomPiedra.SetParent(gomBolsa, true);
+            gomera.SetParent(transform, true);
+            Vector3 medio = gomPuntaI && gomPuntaD ? (gomPuntaI.position + gomPuntaD.position) * 0.5f : gomera.position + gomera.up * 0.1f;
+            Vector3 arriba = (medio - gomera.position).normalized, adelante = tip ? tip.position - medio : gomera.forward;
+            adelante -= arriba * Vector3.Dot(adelante, arriba);
+            if (arriba.sqrMagnitude > 0.5f && adelante.sqrMagnitude > 1e-8f) gomBase = Quaternion.Inverse(Quaternion.LookRotation(adelante.normalized, arriba)) * gomera.rotation;
+            if (gomBolsa) gomBolsaRest = gomBolsa.localPosition;
+            gomera.gameObject.SetActive(false);
         }
 
         void Ver(bool si)
@@ -241,70 +182,225 @@ namespace Cosecha
         }
 
         void Start() => Armar();
+        void OnDestroy() => anim?.Soltar();
 
+        // ------------------------------------------------------------------ cada cuadro
         void LateUpdate()
         {
             var g = Game.I; if (!g || !g.player || !modelo) return;
             Armar();
             var pl = g.player;
-            if (!pl.tercera && pl.PaseVista <= 0) { Ver(false); hayPose = false; return; }
+            bool primera = !pl.tercera && pl.PaseVista <= 0;
+            if (primera && !pl.Rodando) { Ver(false); hayPose = false; return; }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             var v = pl.Rodando ? pl.vehiculo : Vehiculo.Ninguno;
             var vv = v != Vehiculo.Ninguno && g.vehiculos ? g.vehiculos.De(v) : null;
-            if (vv && !vv.asiento) vv = null;
+            if (!vv || !vv.asiento) { vv = null; v = Vehiculo.Ninguno; }
             Vector3 vel = pl.velocity; var plano = new Vector2(vel.x, vel.z); float hs = plano.magnitude;
-            paso += dt * hs * Tercera.PasoPorMetro;
-            var mira = pl.Mira; Vector3 mf = mira.forward;
+            Vector3 mf = pl.Mira.forward;
             float miraYaw = Mathf.Atan2(mf.x, mf.z);
-            var gesto = g.GestoActual;
-            if (!hayPose) yaw = Tercera.YawAlEntrar(miraYaw, vv, pl.marcha.rumbo);
+            var gesto = g.GestoActual; var fu = g.FumadaActual;
+            bool nuevo = !hayPose;
+            if (nuevo) { yaw = Tercera.YawAlEntrar(miraYaw, vv, pl.marcha.rumbo); foreach (var r in rastas) r.Soltar(); }
             yaw = Tercera.Yaw(yaw, miraYaw, plano, gesto != Gesto.Nada, vv, pl.marcha.rumbo, dt);
 
             var e = new EstadoCuerpo
             {
-                paso = paso, rapidez = hs, enElAire = !vv && !pl.Grounded, vehiculo = vv ? v : Vehiculo.Ninguno,
-                pedal = vv ? vv.Pedal : 0, manillar = pl.marcha.manillar, gesto = gesto,
+                paso = fase * 2 * Mathf.PI, rapidez = hs, enElAire = !vv && !pl.Grounded, vehiculo = v, gesto = gesto,
                 mira = Mathf.Asin(Mathf.Clamp(mf.y, -1f, 1f)), miraYaw = Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, miraYaw * Mathf.Rad2Deg) * Mathf.Deg2Rad,
                 tension = g.Tension, reloj = Time.time,
-                lleva = aspiradora && !vv && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada,
+                lleva = !vv && fu == null && ((aspiradora && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada) || g.ConManguera),
             };
             var meta = Tercera.Pose(e);
-            pose = hayPose ? Mezclar(pose, meta, 1 - Mathf.Exp(-14f * dt)) : meta;
+            pose = nuevo ? meta : Mezclar(pose, meta, 1 - Mathf.Exp(-14f * dt));
             hayPose = true;
 
-            // dónde va: con la cadera en el asiento del vehículo (y acostado con él) o parado en los pies del jugador
+            // subirse o bajarse: desde donde estaba el cuerpo hasta donde le toca
+            if (nuevo) { pase = 1; antes = v; sentado = vv ? 1 : 0; }
+            else if (v != antes)
+            {
+                antes = v; pase = 0; dura = vv ? Paso.Sube : Paso.Baja;
+                desdePos = transform.position; desdeRot = transform.rotation; desdePieI = piernaI.punta.position; desdePieD = piernaD.punta.position;
+                cruzaD = Paso.CruzaDerecha(vv ? vv.transform.InverseTransformPoint(desdePos).x : transform.InverseTransformPoint(pl.transform.position).x);
+            }
+            pase = Mathf.MoveTowards(pase, 1, dt / dura);
+            float ps = Paso.Pase(pase);
+            sentado = vv ? Mathf.Max(sentado, ps) : Mathf.Min(sentado, 1 - ps);
+
+            Clips(e, dt);
+            Ubicar(pl, vv, ps, dt);
+            Tronco(vv, fu, g.PegueIntensidad);
+            if (primera && pl.cam) transform.position += pl.cam.transform.position + transform.rotation * CuelloDesdeLosOjos - cuello.position;
+            Estirar(brazoI, primera && vv ? vv.punoI : null, agarreI); Estirar(brazoD, primera && vv ? vv.punoD : null, agarreD);
+            brazoI.Leer(); brazoD.Leer(); piernaI.Leer(); piernaD.Leer();
+            Piernas(vv, ps);
+            Brazos(g, vv, ps, gesto, fu, dt);
+            Herramientas(g, vv, fu, mf, dt);
+            CaraYPelo(fu, g.PegueIntensidad, dt);
+
+            // en primera persona, arriba del vehículo, la cámara está donde la cabeza: no se dibuja. Y si la derecha la muestra la
+            // mano de siempre (aspirando en el cuatri, fumando), tampoco ese brazo.
+            cabeza.localScale = primera ? Vector3.zero : Vector3.one;
+            if (primera && !g.ManosAlManubrio) brazoD.sup.localScale = Vector3.zero;
+            Ver(primera || Tercera.SeVe(pl.PaseVista, pl.LargoCamara));
+        }
+
+        static void Estirar(Miembro m, Transform puno, Vector3 agarre)
+        {
+            float falta = puno ? (Vector3.Distance(m.sup.position, puno.position) - agarre.magnitude * 0.6f) / ((m.lSup + m.lInf) * 0.96f) : 1;
+            m.Estirar(Mathf.Clamp(falta, 1f, EstiraMax));
+        }
+
+        // Qué clips y cuánto pesa cada uno.
+        void Clips(in EstadoCuerpo e, float dt)
+        {
+            for (int i = 0; i < huesos.Length; i++) huesos[i].localRotation = reposo[i];
+            if (anim == null) return;
+            bool aPie = e.vehiculo == Vehiculo.Ninguno;
+            rapidez = Mathf.Lerp(rapidez, aPie ? e.rapidez : 0, 1 - Mathf.Exp(-12f * dt));
+            fase = Paso.Avanza(fase, rapidez, dt);
+            if (e.enElAire) enAire += dt;
+            else { if (enAire > Paso.AireMinimo) { caida = 0; caidaPeso = rapidez; } enAire = 0; }
+            caida += dt;
+            aire = Mathf.MoveTowards(aire, enAire > 0.06f ? 1 : 0, dt / 0.12f);
+            float cae = aPie ? Paso.Cae(caida, caidaPeso) : 0;
+            anim.Limpiar();
+            var m = Paso.Mezcla(rapidez); float k = (1 - sentado) * (1 - aire) * (1 - cae);
+            anim.Poner("Quieto", m.quieto * k, Time.time);
+            anim.Poner("Camina", m.camina * k, fase * anim.Largo("Camina"));
+            anim.Poner("Trota", m.trota * k, (fase + Paso.FaseTrota) * anim.Largo("Trota"));
+            anim.Poner("Corre", m.corre * k, (fase + Paso.FaseCorre) * anim.Largo("Corre"));
+            float salta = Paso.SaltaDesde + enAire, sigue = Mathf.Clamp01((salta - anim.Largo("Salta") + 0.2f) / 0.2f);
+            anim.Poner("Salta", aire * (1 - sentado) * (1 - sigue), salta, false);
+            anim.Poner("Aire", aire * (1 - sentado) * sigue, salta);
+            anim.Poner("Cae", cae * (1 - aire) * (1 - sentado), Paso.CaeDesde + caida, false);
+            anim.Poner("Sentado", sentado, Time.time);
+            anim.Evaluar();
+        }
+
+        // Dónde va el cuerpo: en los pies del jugador, o con la cadera en el asiento (y acostándose con el vehículo).
+        void Ubicar(PlayerController pl, VehiculoVista vv, float ps, float dt)
+        {
             Quaternion rot; Vector3 pos;
             if (vv)
             {
                 rot = vv.cuerpo ? vv.cuerpo.rotation : vv.transform.rotation;
-                pos = vv.asiento.position - rot * Vector3.up * altoCadera;
+                // el asiento sacude al que va arriba: un resorte que sigue la altura del vehículo, más el traqueteo del camino
+                float alto = vv.asiento.position.y, golpe = pase < 1 ? 0 : Mathf.Clamp((alto - altoAntes) / Mathf.Max(dt, 1e-3f), -3f, 3f); altoAntes = alto;
+                float v = Mathf.Abs(pl.marcha.rapidez), camino = (Mathf.PerlinNoise(Time.time * 6.3f, 0.4f) - 0.5f) * 0.05f * Mathf.Clamp01(v / 6f);
+                Paso.Resorte(ref rebote, ref reboteV, camino - golpe * 0.012f, 160f, 14f, dt);
+                rebote = Mathf.Clamp(rebote, -0.05f, 0.07f);
+                float a = (pl.marcha.rapidez - rapidezAntes) / Mathf.Max(dt, 1e-3f); rapidezAntes = pl.marcha.rapidez;
+                acel = Mathf.Lerp(acel, Mathf.Clamp(a, -14f, 14f), 1 - Mathf.Exp(-6f * dt));
+                ladeo = Mathf.Lerp(ladeo, pl.marcha.manillar / Vehiculos.ManillarMax * Mathf.Clamp01(v / 3f), 1 - Mathf.Exp(-7f * dt));
+                // en la bici la cadera se hamaca con cada pedaleo
+                float ham = antes == Vehiculo.Bici ? Mathf.Sin(vv.Pedal) * Mathf.Clamp01(v / 2f) * 0.022f : 0;
+                transform.SetPositionAndRotation(Vector3.zero, rot);
+                pos = vv.asiento.position + rot * new Vector3(ham, Mathf.Max(0, rebote), 0) - cadera.position;
             }
-            else { rot = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); pos = pl.transform.position + Vector3.up * pose.sube; }
+            else
+            {
+                rot = Quaternion.Euler(0, yaw * Mathf.Rad2Deg, 0); pos = pl.transform.position;
+                acel = ladeo = rebote = reboteV = rapidezAntes = 0;
+            }
+            if (pase < 1)
+            {
+                pos = Vector3.Lerp(desdePos, pos, ps) + Vector3.up * Paso.Arco(ps, Paso.Brinco);
+                rot = Quaternion.Slerp(desdeRot, rot, ps);
+            }
             transform.SetPositionAndRotation(pos, rot);
-            float pecho = !vv && hs < Tercera.CaminaDesde ? Mathf.Sin(Time.time * 1.7f) * Respira : 0;
-            cadera.localRotation = Quaternion.Euler(pose.torso + pecho, 0, 0);
-            Quaternion torso = cadera.rotation;
-            if (cuerpo) cuerpo.rotation = torso * qCuerpo;
-            if (cabeza) cabeza.rotation = torso * Quaternion.AngleAxis(pose.cabezaYaw, Vector3.up) * Quaternion.AngleAxis(pose.cabeza, Vector3.right) * qCabeza;
+        }
 
-            // los brazos: a los puños del vehículo si los tiene; si no, la postura
-            bool manos = pose.alManillar && vv;
-            if (manos && vv.punoI) Alcanzar(brazoI, torso, vv.punoI.position, torso * new Vector3(-0.5f, -1f, -0.4f));
-            else Posar(brazoI, torso, pose.brazoL, pose.codoL);
-            if (manos && vv.punoD && !pose.derechaOcupada) Alcanzar(brazoD, torso, vv.punoD.position, torso * new Vector3(0.5f, -1f, -0.4f));
-            else Posar(brazoD, torso, pose.brazoR, pose.codoR);
-            // las piernas: a los pedales o los estribos; si no, la postura
-            bool pies = pose.alPedal && vv;
-            if (pies && vv.pedalI) Alcanzar(piernaI, rot, vv.pedalI.position + rot * Vector3.up * Suela, rot * new Vector3(-0.25f, 0.4f, 1f));
-            else Posar(piernaI, rot, Tercera.Dir(-pose.piernaL, pose.abre, -1), pose.rodillaL);
-            if (pies && vv.pedalD) Alcanzar(piernaD, rot, vv.pedalD.position + rot * Vector3.up * Suela, rot * new Vector3(0.25f, 0.4f, 1f));
-            else Posar(piernaD, rot, Tercera.Dir(-pose.piernaR, pose.abre, 1), pose.rodillaR);
+        static void Girar(Transform t, Vector3 eje, float grados) { if (grados != 0) t.rotation = Quaternion.AngleAxis(grados, eje) * t.rotation; }
 
+        // El torso se inclina hacia el manubrio, va para atrás al acelerar y para adelante al frenar, y se mete en la curva.
+        // La cabeza mira a donde mirás: un poco con el pecho, el resto entre el cuello y la cabeza.
+        void Tronco(VehiculoVista vv, Fumada fu, float pegue)
+        {
+            Vector3 der = transform.right, fr = transform.forward;
+            float adelante = pose.torso, lado = 0;
+            if (vv)
+            {
+                // en la bici empujás vos; en el cuatri te lleva
+                float empuje = acel < 0 ? -acel * 0.8f : antes == Vehiculo.Bici ? acel * 1.3f : -acel * 0.9f;
+                adelante = sentado * (adelante + Mathf.Clamp(empuje, -9f, 12f)); lado = sentado * ladeo * (antes == Vehiculo.Bici ? 6f : 15f);
+            }
+            float asiente = Cabeceo(fu, pegue, ref lado, ref adelante);
+            Girar(torso, der, adelante * 0.6f); Girar(pecho, der, adelante * 0.4f);
+            Girar(torso, fr, -lado * 0.6f); Girar(pecho, fr, -lado * 0.4f);
+            float py = pose.cabezaYaw, pp = pose.cabeza + asiente;
+            Girar(pecho, Vector3.up, py * 0.2f);
+            Girar(cuello, Vector3.up, py * 0.3f); Girar(cuello, fr, lado * 0.4f);
+            Girar(cabeza, Vector3.up, py * 0.5f); Girar(cabeza, fr, lado * 0.4f);
+            Vector3 d2 = Quaternion.AngleAxis(py, Vector3.up) * der;
+            Girar(cuello, d2, pp * 0.35f); Girar(cabeza, d2, pp * 0.65f);
+        }
+
+        // Los pies a los pedales o a los estribos. Al subirse y al bajarse, una pierna pasa por arriba del asiento.
+        void Piernas(VehiculoVista vv, float ps)
+        {
+            Quaternion rot = transform.rotation;
+            void Pierna(Miembro m, Transform pedal, Quaternion plano, Vector3 desde, bool cruza)
+            {
+                Vector3 pie = m.punta.position; Quaternion q = m.punta.rotation; float k = 0;
+                if (vv && pedal)
+                {
+                    k = 1;
+                    q = rot * Quaternion.Euler(antes == Vehiculo.Bici ? 8 : -4, m.lado * 7, 0) * plano;
+                    pie = pedal.position + rot * new Vector3(0, Suela + Tobillo, -PieAdelante);
+                }
+                if (pase < 1) { pie = Vector3.Lerp(desde, pie, ps) + Vector3.up * Paso.Arco(ps, cruza ? Paso.PiernaPorArriba : Paso.PiernaApoyo); k = 1; }
+                m.Alcanzar(pie, rot * new Vector3(m.lado * (antes == Vehiculo.Cuatri ? 0.45f : 0.12f), 0.4f, 1f), q, k, 0);
+            }
+            Pierna(piernaI, vv ? vv.pedalI : null, qPieI, desdePieI, !cruzaD);
+            Pierna(piernaD, vv ? vv.pedalD : null, qPieD, desdePieD, cruzaD);
+        }
+
+        void Brazos(Game g, VehiculoVista vv, float ps, Gesto gesto, Fumada fu, float dt)
+        {
+            float r = 1 - Mathf.Exp(-14f * dt);
+            // los ejes del torso, ya inclinado
+            Vector3 arribaT = (pecho.position - cadera.position).normalized;
+            Quaternion t = Quaternion.LookRotation(Vector3.Cross(transform.right, arribaT), arribaT);
+            FumaTick(fu, dt);
+            // lo que pide la postura (herramientas), sobre el braceo del clip. Apunta a la mira: va con los ejes del cuerpo
+            usaI = Mathf.Lerp(usaI, pose.usaL, r); usaD = Mathf.Lerp(usaD, pose.usaR, r);
+            Quaternion c = transform.rotation; Vector3 bis = transform.right;
+            if (usaI > 0.01f) brazoI.Apuntar(c * pose.brazoL, c * Tercera.Tramo(pose.brazoL, pose.codoL), bis, usaI);
+            if (usaD > 0.01f) brazoD.Apuntar(c * pose.brazoR, c * Tercera.Tramo(pose.brazoR, pose.codoR), bis, usaD);
+            Vector3 cierraI = g.ConGomera ? Puno : Sueltos, cierraD = pose.usaR > 0 ? Puno : Sueltos;
+
+            if (pose.alManillar && vv && vv.punoI && vv.punoD)
+            {
+                Vector3 barra = (vv.punoD.position - vv.punoI.position).normalized, arriba = vv.transform.up, al = Vector3.Cross(barra, arriba).normalized;
+                void AlPuno(Miembro m, Transform puno, Vector3 agarre)
+                {
+                    Quaternion q = m.Punta((al - arriba * 0.45f).normalized, barra * -m.lado);
+                    m.Alcanzar(puno.position - q * agarre, t * new Vector3(m.lado * 0.8f, -0.8f, -0.5f), q, ps);
+                }
+                AlPuno(brazoI, vv.punoI, agarreI); cierraI = Puno;
+                if (!pose.derechaOcupada && fuma <= 0) { AlPuno(brazoD, vv.punoD, agarreD); cierraD = Puno; }
+            }
+            // con una herramienta larga, la izquierda la sostiene por debajo, donde esté
+            else if (!vv && usaI > 0.05f && (gesto == Gesto.Aspira || gesto == Gesto.Tira || gesto == Gesto.Riega))
+            {
+                Quaternion q = brazoI.Punta(mano.right * -0.8f + mano.forward * 0.45f, mano.forward + mano.right * 0.4f);
+                Vector3 donde = mano.position + mano.forward * (gesto == Gesto.Riega ? 0.1f : 0.2f) - mano.up * 0.05f;
+                brazoI.Alcanzar(donde - q * agarreI, t * new Vector3(-0.6f, -1f, -0.2f), q, usaI); cierraI = Puno * 0.6f;
+            }
+            dedosI.Cerrar(cierraI, r);
+            if (fuma <= 0) dedosD.Cerrar(cierraD, r);
+            Fumando(fu, t, r);
+        }
+
+        void Herramientas(Game g, VehiculoVista vv, Fumada fu, Vector3 mf, float dt)
+        {
+            bool libre = fu == null && fuma <= 0;
             if (aspiradora)
             {
-                bool lleva = g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada;
+                bool lleva = libre && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada;
                 // con la mano en el puño no la puede llevar: viaja parada en el cajón (sin cajón, no se dibuja)
-                bool guardada = lleva && manos && vv.punoD && !pose.derechaOcupada;
+                bool guardada = lleva && pose.alManillar && vv && vv.punoD && !pose.derechaOcupada;
                 Transform cajon = guardada && aspEjes ? vv.carga : null;
                 bool ver = lleva && (!guardada || cajon);
                 if (aspiradora.gameObject.activeSelf != ver) aspiradora.gameObject.SetActive(ver);
@@ -318,71 +414,37 @@ namespace Cosecha
                 else if (ver) aspiradora.SetLocalPositionAndRotation(aspPos, aspRot);
             }
             // la pistola de la manguera en la derecha (el gesto de regar ya apunta el antebrazo a la mira)
-            if (manguera) { bool ver = g.ConManguera && !vv; if (manguera.gameObject.activeSelf != ver) manguera.gameObject.SetActive(ver); }
-            if (gomera)
+            if (manguera) { bool ver = libre && g.ConManguera && !vv; if (manguera.gameObject.activeSelf != ver) manguera.gameObject.SetActive(ver); }
+            if (!gomera) return;
+            bool con = libre && g.ConGomera && !vv;
+            if (gomera.gameObject.activeSelf != con) gomera.gameObject.SetActive(con);
+            if (!con) { tiron = 0; tironV = 0; return; }
+            // la horqueta parada en el puño izquierdo, de frente a la mira; la bolsa va hacia la mano derecha mientras
+            // estirás y sale para adelante al soltar (el mismo resorte que en primera persona)
+            Vector3 arriba = Vector3.up - mf * mf.y;
+            if (arriba.sqrMagnitude < 1e-4f) arriba = transform.up;
+            gomera.SetPositionAndRotation(manoI.position, Quaternion.LookRotation(mf, arriba.normalized) * gomBase);
+            Gomera.Resorte(ref tiron, ref tironV, g.Tension, dt);
+            Vector3 enBolsa = gomera.position;
+            if (gomBolsa)
             {
-                bool ver = g.ConGomera && !vv && manoI;
-                if (gomera.gameObject.activeSelf != ver) gomera.gameObject.SetActive(ver);
-                if (!ver) { tiron = 0; tironV = 0; }
-                else
-                {
-                    // la horqueta parada en el puño izquierdo, de frente a la mira; la bolsa va hacia la mano derecha mientras
-                    // estirás y sale para adelante al soltar (el mismo resorte que en primera persona)
-                    Vector3 arriba = Vector3.up - mf * mf.y;
-                    if (arriba.sqrMagnitude < 1e-4f) arriba = torso * Vector3.up;
-                    gomera.SetPositionAndRotation(manoI.position, Quaternion.LookRotation(mf, arriba.normalized) * gomBase);
-                    Gomera.Resorte(ref tiron, ref tironV, g.Tension, dt);
-                    Vector3 enBolsa = gomera.position;
-                    if (gomBolsa)
-                    {
-                        gomBolsa.localPosition = gomBolsaRest;
-                        gomBolsa.position = Vector3.LerpUnclamped(gomBolsa.position, mano.position, tiron * 0.92f);
-                        enBolsa = gomBolsa.position;
-                    }
-                    if (gomPiedra) { bool hay = g.GomeraCargada && tiron > -0.05f; if (gomPiedra.gameObject.activeSelf != hay) gomPiedra.gameObject.SetActive(hay); }
-                    float ancho = ViewModel.AnchoGoma * Gomera.Afina(tiron);
-                    if (gomaI && gomPuntaI) { gomaI.SetPosition(0, gomPuntaI.position); gomaI.SetPosition(1, enBolsa); gomaI.widthMultiplier = ancho; }
-                    if (gomaD && gomPuntaD) { gomaD.SetPosition(0, gomPuntaD.position); gomaD.SetPosition(1, enBolsa); gomaD.widthMultiplier = ancho; }
-                }
+                gomBolsa.localPosition = gomBolsaRest;
+                gomBolsa.position = Vector3.LerpUnclamped(gomBolsa.position, mano.position, tiron * 0.92f);
+                enBolsa = gomBolsa.position;
             }
-            Ver(Tercera.SeVe(pl.PaseVista, pl.LargoCamara));
-        }
-
-        // Los dos tramos según la postura: el primero apunta a «dir» (ejes del cuerpo) y el segundo dobla «grados».
-        static void Posar(Miembro m, Quaternion eje, Vector3 dir, float grados)
-        {
-            if (m == null) return;
-            Apuntar(m, eje, eje * dir, eje * Tercera.Tramo(dir, grados));
-        }
-
-        // Los dos tramos para que la punta llegue a «meta» (en el mundo), doblando hacia «hacia».
-        static void Alcanzar(Miembro m, Quaternion eje, Vector3 meta, Vector3 hacia)
-        {
-            if (m == null) return;
-            Vector3 a = m.sup.position;
-            if (!m.inf || m.lInf < 1e-4f) { Apuntar(m, eje, (meta - a).normalized, (meta - a).normalized); return; }
-            Vector3 k = Tercera.Articulacion(a, meta, m.lSup, m.lInf, hacia);
-            Vector3 d2 = meta - k;
-            Apuntar(m, eje, (k - a).normalized, d2.sqrMagnitude > 1e-8f ? d2.normalized : (k - a).normalized);
-        }
-
-        // Gira cada tramo desde su reposo (en los ejes «eje») hasta la dirección pedida, por el camino más corto.
-        static void Apuntar(Miembro m, Quaternion eje, Vector3 dirSup, Vector3 dirInf)
-        {
-            if (dirSup.sqrMagnitude < 1e-8f) return;
-            m.sup.rotation = Quaternion.FromToRotation(eje * m.dSup, dirSup) * eje * m.qSup;
-            if (m.inf && dirInf.sqrMagnitude > 1e-8f) m.inf.rotation = Quaternion.FromToRotation(eje * m.dInf, dirInf) * eje * m.qInf;
+            if (gomPiedra) { bool hay = g.GomeraCargada && tiron > -0.05f; if (gomPiedra.gameObject.activeSelf != hay) gomPiedra.gameObject.SetActive(hay); }
+            float ancho = ViewModel.AnchoGoma * Gomera.Afina(tiron);
+            if (gomaI && gomPuntaI) { gomaI.SetPosition(0, gomPuntaI.position); gomaI.SetPosition(1, enBolsa); gomaI.widthMultiplier = ancho; }
+            if (gomaD && gomPuntaD) { gomaD.SetPosition(0, gomPuntaD.position); gomaD.SetPosition(1, enBolsa); gomaD.widthMultiplier = ancho; }
         }
 
         static Postura Mezclar(in Postura a, in Postura b, float k) => new Postura
         {
             brazoL = Vector3.Slerp(a.brazoL, b.brazoL, k), brazoR = Vector3.Slerp(a.brazoR, b.brazoR, k),
             codoL = Mathf.Lerp(a.codoL, b.codoL, k), codoR = Mathf.Lerp(a.codoR, b.codoR, k),
-            piernaL = Mathf.Lerp(a.piernaL, b.piernaL, k), piernaR = Mathf.Lerp(a.piernaR, b.piernaR, k),
-            rodillaL = Mathf.Lerp(a.rodillaL, b.rodillaL, k), rodillaR = Mathf.Lerp(a.rodillaR, b.rodillaR, k),
-            abre = Mathf.Lerp(a.abre, b.abre, k), torso = Mathf.Lerp(a.torso, b.torso, k),
+            usaL = b.usaL, usaR = b.usaR, torso = Mathf.Lerp(a.torso, b.torso, k),
             cabeza = Mathf.Lerp(a.cabeza, b.cabeza, k), cabezaYaw = Mathf.Lerp(a.cabezaYaw, b.cabezaYaw, k),
-            sube = Mathf.Lerp(a.sube, b.sube, k), alManillar = b.alManillar, alPedal = b.alPedal, derechaOcupada = b.derechaOcupada,
+            alManillar = b.alManillar, alPedal = b.alPedal, derechaOcupada = b.derechaOcupada,
         };
     }
 }

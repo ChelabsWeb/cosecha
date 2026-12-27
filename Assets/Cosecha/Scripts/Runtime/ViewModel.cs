@@ -62,8 +62,7 @@ namespace Cosecha
         Transform encendedor; Light luz;
         public Vector3 LlamaPos => AlMundo(encendedor ? encendedor.position + encendedor.up * 0.012f : transform.position);
         // para achicar el porro a medida que se fuma
-        Renderer papelR; int ceniza = -1;      // la banda de ceniza de la punta también brilla (se ve aunque la brasa mire para otro lado)
-        Transform papel; Vector3 papelRest, puntaRest, brasaRest, ejeRoot; float largoU; int ejePapel, ejeIdx = 1;
+        Porro pucho;                                  // lo achica y le pinta la brasa (Porro.cs)
         public Vector3 scissorsAxis = Vector3.right;
         public float scissorsOpen = 28f;
         public Vector3 triggerAxis = Vector3.right;
@@ -141,15 +140,9 @@ namespace Cosecha
             lastCam = transform.parent ? transform.parent.rotation : Quaternion.identity;
             if (porro && porroPunta)
             {
-                papel = PlantField.FindDeep(porro, "Porro_Papel");
-                puntaRest = porroPunta.localPosition; ejeRoot = puntaRest.normalized; largoU = puntaRest.magnitude * 0.096f / 0.1f;
-                ejeIdx = MayorEje(ejeRoot);
-                if (porroBrasa) brasaRest = porroBrasa.transform.localPosition;
-                if (papel) { papelRest = papel.localScale; ejePapel = MayorEje(Quaternion.Inverse(papel.localRotation) * ejeRoot); papelR = papel.GetComponent<Renderer>(); ceniza = IndiceCeniza(papelR); }
+                pucho = new Porro(porro, porroPunta, porroBrasa);
             }
         }
-
-        static int MayorEje(Vector3 v) { v = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); return v.x >= v.y && v.x >= v.z ? 0 : v.y >= v.z ? 1 : 2; }
 
         public void SwitchTool(ToolKind t)
         {
@@ -345,10 +338,7 @@ namespace Cosecha
         {
             if (!porro || !PorroEn(out var pos, out var rot)) return;
             porro.rotation = rot; porro.position = pos;
-            Acortar(fu.Largo);
-            float b = fu.Encendido ? fu.Brasa : 0;
-            if (porroBrasa) PintarBrasa(porroBrasa, b, mpb);
-            PintarCeniza(papelR, ceniza, b, mpb);
+            pucho?.Pintar(fu);
         }
 
         // El filtro viaja derecho hasta la boca mientras la mano gira por el camino más corto (sin molinete).
@@ -450,16 +440,6 @@ namespace Cosecha
             return t.TransformPoint(l);
         }
 
-        // Se consume desde la punta: el papel se achica hacia el filtro y la brasa lo sigue.
-        void Acortar(float largo)
-        {
-            if (!papel || !porroPunta) return;
-            var sc = papelRest; sc[ejePapel] *= largo; papel.localScale = sc;
-            Vector3 corr = -ejeRoot * largoU * (1 - largo);
-            porroPunta.localPosition = puntaRest + corr;
-            if (porroBrasa) porroBrasa.transform.localPosition = brasaRest + corr;
-        }
-
         // b: 0 apagada (ceniza), ~0.4 quieta, 1 chupando
         public static void PintarBrasa(Renderer r, float b, MaterialPropertyBlock mpb)
         {
@@ -492,7 +472,7 @@ namespace Cosecha
         {
             float k = fu?.Encendedor ?? 0;
             if (k <= 0.001f) { if (encendedor && encendedor.gameObject.activeSelf) encendedor.gameObject.SetActive(false); return; }
-            if (!encendedor) ArmarEncendedor();
+            if (!encendedor && Application.isPlaying && transform.parent && porroBrasa) encendedor = Porro.Encendedor(transform.parent, porroBrasa.sharedMaterial, gameObject.layer, out luz);
             if (!encendedor) return;
             var cam = transform.parent;
             encendedor.gameObject.SetActive(true);
@@ -508,51 +488,7 @@ namespace Cosecha
             }
         }
 
-        void ArmarEncendedor()
-        {
-            var cam = transform.parent;
-            if (!Application.isPlaying || !cam || !porroBrasa) return;
-            encendedor = new GameObject("Encendedor").transform; encendedor.SetParent(cam, false);
-            var mat = porroBrasa.sharedMaterial;
-            Pieza(PrimitiveType.Cube, new Vector3(0, -0.026f, 0), new Vector3(0.017f, 0.05f, 0.0105f), new Color(0.86f, 0.2f, 0.16f), mat);    // cuerpo
-            Pieza(PrimitiveType.Cube, new Vector3(0, 0.0045f, 0), new Vector3(0.0172f, 0.011f, 0.011f), new Color(0.74f, 0.75f, 0.78f), mat); // capuchón
-            Pieza(PrimitiveType.Cylinder, new Vector3(0.002f, 0.0065f, -0.0045f), new Vector3(0.0075f, 0.003f, 0.0075f), new Color(0.3f, 0.3f, 0.32f), mat, new Vector3(0, 0, 90)); // ruedita
-            luz = new GameObject("Luz").AddComponent<Light>(); luz.transform.SetParent(encendedor, false);
-            luz.transform.localPosition = new Vector3(0, 0.02f, 0);
-            luz.type = LightType.Point; luz.range = 0.7f; luz.color = new Color(1f, 0.62f, 0.3f); luz.shadows = LightShadows.None; luz.enabled = false;
-            foreach (var t in encendedor.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = gameObject.layer;
-        }
-
-        void Pieza(PrimitiveType tipo, Vector3 pos, Vector3 escala, Color color, Material baseMat, Vector3 euler = default)
-        {
-            var go = GameObject.CreatePrimitive(tipo); Destroy(go.GetComponent<Collider>());
-            go.transform.SetParent(encendedor, false); go.transform.localPosition = pos; go.transform.localScale = escala; go.transform.localRotation = Quaternion.Euler(euler);
-            var m = new Material(baseMat); m.SetColor(BaseColorId, color); m.SetColor(EmissionId, Color.black);
-            var r = go.GetComponent<Renderer>(); r.sharedMaterial = m;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
-        }
-
-        // Copia el porro de la mano al mundo, con física, y lo larga. Lo que queda se encarga Colilla.
-        public void SoltarColilla(Vector3 vel, Vector3 giro, float largo, Fx fx, Collider ignorar)
-        {
-            if (!porro || !porro.gameObject.activeInHierarchy) return;
-            var go = Instantiate(porro.gameObject, AlMundo(porro.position), porro.rotation);
-            go.name = "Colilla";
-            go.transform.localScale = porro.lossyScale;
-            foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 0;
-            float len = largoU * largo, grosor = largoU * 0.18f;
-            var bc = go.AddComponent<BoxCollider>();
-            bc.center = ejeRoot * len / 2;
-            var size = Vector3.one * grosor; size[ejeIdx] = len; bc.size = size;
-            var rb = go.AddComponent<Rigidbody>();
-            rb.mass = 0.01f; rb.linearDamping = 0.15f; rb.angularDamping = 0.4f;
-            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.linearVelocity = vel; rb.angularVelocity = giro;
-            if (ignorar) Physics.IgnoreCollision(bc, ignorar);
-            var c = go.AddComponent<Colilla>();
-            var br = PlantField.FindDeep(go.transform, "Porro_Brasa"); if (br) c.brasa = br.GetComponent<Renderer>();
-            c.punta = PlantField.FindDeep(go.transform, "Porro_Punta"); c.fx = fx;
-            var pa = PlantField.FindDeep(go.transform, "Porro_Papel"); if (pa) { c.papel = pa.GetComponent<Renderer>(); c.ceniza = IndiceCeniza(c.papel); }
-        }
+        public void SoltarColilla(Vector3 vel, Vector3 giro, float largo, Fx fx, Collider ignorar) =>
+            pucho?.Largar(AlMundo(porro.position), vel, giro, largo, fx, ignorar);
     }
 }

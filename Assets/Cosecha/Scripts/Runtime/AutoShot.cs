@@ -55,6 +55,7 @@ namespace Cosecha
             if (chacra != null) { yield return RecorrerChacraModo(g); yield break; }   // AutoShot.Chacra.cs
             if (movil != null) { yield return RecorrerMovil(g); yield break; }
             if (radio) { yield return RecorrerRadio(g); yield break; }   // AutoShot.Radio.cs
+            if (cuerpo) { yield return RecorrerCuerpo(g); yield break; }   // AutoShot.Cuerpo.cs
             if (pistaccio) { yield return RecorrerPistaccio(g); yield break; }   // AutoShot.Pistaccio.cs
             if (modoHud) { yield return RecorrerHud(g); yield break; }   // AutoShot.Hud.cs
             if (ui) { yield return RecorrerInterfaz(g, gordo); yield break; }

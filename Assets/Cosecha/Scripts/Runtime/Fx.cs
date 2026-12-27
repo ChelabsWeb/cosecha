@@ -53,6 +53,10 @@ namespace Cosecha
             var n = ps.noise; n.enabled = true; n.strength = fuerza; n.frequency = 1.4f; n.scrollSpeed = 0.35f; n.damping = true; n.octaveCount = 2; n.quality = ParticleSystemNoiseQuality.Medium;
         }
 
+        // Lo de fumar está hecho para verse a centímetros de la cámara. En tercera persona se mira a tres metros: todo más grande.
+        public const float DeLejos = 2.4f;
+        [System.NonSerialized] public float grande = 1f;
+
         // ───────── fumar ─────────
         static readonly Color[] Chispa = { new Color(1.8f, 0.9f, 0.3f), new Color(1.6f, 0.6f, 0.15f), new Color(2f, 1.3f, 0.5f) };
 
@@ -62,7 +66,7 @@ namespace Cosecha
             for (int i = 0; i < n; i++)
             {
                 ep.position = at; ep.velocity = Random.onUnitSphere * Random.Range(0.25f, 0.7f) + Vector3.up * 0.35f;
-                ep.startColor = Chispa[Random.Range(0, Chispa.Length)]; ep.startSize = Random.Range(0.004f, 0.009f); ep.startLifetime = Random.Range(0.18f, 0.4f);
+                ep.startColor = Chispa[Random.Range(0, Chispa.Length)]; ep.startSize = Random.Range(0.004f, 0.009f) * grande; ep.startLifetime = Random.Range(0.18f, 0.4f);
                 glow.Emit(ep, 1);
             }
         }
@@ -80,7 +84,7 @@ namespace Cosecha
                 ep.position = at + Random.insideUnitSphere * 0.0015f;
                 ep.velocity = new Vector3(Random.Range(-0.02f, 0.02f), base_ ? 0.03f : Random.Range(0.16f, 0.26f), Random.Range(-0.02f, 0.02f));
                 ep.startColor = base_ ? Fuego[2] : Fuego[Random.Range(0, 2)];
-                ep.startSize = base_ ? 0.009f : Random.Range(0.011f, 0.016f); ep.startLifetime = base_ ? 0.07f : Random.Range(0.08f, 0.13f);
+                ep.startSize = (base_ ? 0.009f : Random.Range(0.011f, 0.016f)) * grande; ep.startLifetime = base_ ? 0.07f : Random.Range(0.08f, 0.13f);
                 glow.Emit(ep, 1);
             }
         }
@@ -96,7 +100,7 @@ namespace Cosecha
                 ep.position = at + Random.insideUnitSphere * 0.002f;
                 ep.velocity = new Vector3(Random.Range(-0.02f, 0.02f), Random.Range(0.16f, 0.26f), Random.Range(-0.02f, 0.02f));
                 float g = Random.Range(0.82f, 0.92f); ep.startColor = new Color(g * 0.9f, g, g * 0.8f, 0.46f);   // humo de la punta: verde pistacho (Dubai)
-                ep.startSize = Random.Range(0.011f, 0.017f); ep.startLifetime = Random.Range(1.5f, 2.2f);
+                ep.startSize = Random.Range(0.011f, 0.017f) * grande; ep.startLifetime = Random.Range(1.5f, 2.2f);
                 ep.rotation = Random.Range(0, 360f);
                 humo.Emit(ep, 1);
             }
@@ -125,7 +129,7 @@ namespace Cosecha
                 ep.position = at + Random.insideUnitSphere * 0.012f;
                 ep.velocity = fwd * Random.Range(0.7f, 1.2f) * (0.4f + 0.6f * k) + Random.insideUnitSphere * 0.1f + Vector3.up * 0.06f;
                 float g = Random.Range(0.9f, 1f); ep.startColor = new Color(g * 0.95f, g, g * 0.9f, 0.4f);   // humo de la boca: más blanco, apenas verde
-                ep.startSize = Random.Range(0.03f, 0.05f); ep.startLifetime = Random.Range(1.3f, 2f);
+                ep.startSize = Random.Range(0.03f, 0.05f) * grande; ep.startLifetime = Random.Range(1.3f, 2f);
                 ep.rotation = Random.Range(0, 360f);
                 humo.Emit(ep, 1);
             }
@@ -140,7 +144,7 @@ namespace Cosecha
                 ep.position = at + Random.insideUnitSphere * 0.04f;
                 ep.velocity = (fwd * Random.Range(0.8f, 1.8f) + Random.insideUnitSphere * 0.5f + Vector3.up * 0.15f) * fuerza;
                 float g = Random.Range(0.88f, 1f); ep.startColor = new Color(g * 0.95f, g, g * 0.9f, 0.38f);
-                ep.startSize = Random.Range(0.04f, 0.08f); ep.startLifetime = Random.Range(1.1f, 1.9f);
+                ep.startSize = Random.Range(0.04f, 0.08f) * grande; ep.startLifetime = Random.Range(1.1f, 1.9f);
                 ep.rotation = Random.Range(0, 360f);
                 humo.Emit(ep, 1);
             }
@@ -156,10 +160,10 @@ namespace Cosecha
             {
                 float a = fase + 2 * Mathf.PI * i / PorAnillo;
                 Vector3 d = right * Mathf.Cos(a) + up * Mathf.Sin(a);
-                ep.position = at + d * 0.022f;
+                ep.position = at + d * 0.022f * grande;
                 ep.velocity = fwd * velocidad * Random.Range(0.97f, 1.03f) + d * 0.34f + Vector3.up * 0.05f;
                 ep.startColor = new Color(0.9f, 0.97f, 0.85f, 0.4f);   // anillos con tinte pistacho
-                ep.startSize = Random.Range(0.026f, 0.032f); ep.startLifetime = Random.Range(1.9f, 2.2f);
+                ep.startSize = Random.Range(0.026f, 0.032f) * grande; ep.startLifetime = Random.Range(1.9f, 2.2f);
                 ep.rotation = Random.Range(0, 360f);
                 aros.Emit(ep, 1);
             }

@@ -645,26 +645,33 @@ namespace Cosecha
         {
             if (Fumar.TocaPapel(S, NearShop)) { S.papel = 1; hud?.Toast("El Gordo te tiró un papel de armar. Apretá G para armarte uno.", 8); }
             Vector3 boca = camPos + fwd * 0.16f - cam.up * 0.09f;
+            // en tercera persona fuma el cuerpo: el humo sale de su boca, para donde mira
+            var cu = EnTercera && cuerpo && cuerpo.Visible ? cuerpo : null;
+            if (cu) { boca = cu.BocaPos; fwd = cu.Cara; }
+            if (fx) fx.grande = cu ? Fx.DeLejos : 1f;
             if (fumada != null)
             {
                 var f = fumada;
                 var e = f.Tick(dt);
-                Vector3 tip = viewModel && viewModel.porroPunta ? viewModel.PorroPuntaPos : camPos + fwd * 0.4f;
+                Vector3 tip = cu ? cu.PorroPuntaPos : viewModel && viewModel.porroPunta ? viewModel.PorroPuntaPos : camPos + fwd * 0.4f;
                 if ((e & Fumada.Evento.Saca) != 0) sfx?.Llevar();
                 if ((e & Fumada.Evento.Llama) != 0) sfx?.Encendedor();
-                if (f.Llama && viewModel) fx?.Llama(viewModel.LlamaPos, dt);
+                if (f.Llama && viewModel) fx?.Llama(cu ? cu.LlamaPos : viewModel.LlamaPos, dt);
                 if ((e & Fumada.Evento.Prende) != 0) { sfx?.Prender(); fx?.Chispas(tip, 7); }
                 if ((e & Fumada.Evento.Inhala) != 0) sfx?.Pitada();
                 if (f.ConPorro && f.Encendido && f.Boca < 0.85f) fx?.Humo(tip, dt, 0.35f + 0.9f * f.Brasa);
                 if ((e & Fumada.Evento.Pega) != 0) Pega(f, boca, fwd);
                 if ((e & Fumada.Evento.Anillo) != 0)
                 {
-                    fx?.Anillo(boca + fwd * 0.06f, (fwd + Vector3.up * 0.06f).normalized, cam.right, cam.up);
+                    fx?.Anillo(boca + fwd * 0.06f, (fwd + Vector3.up * 0.06f).normalized, cu ? Vector3.Cross(Vector3.up, fwd).normalized : cam.right, cu ? Vector3.up : cam.up);
                     sfx?.Anillo();
                 }
                 if ((e & Fumada.Evento.Suelta) != 0)
                 {
-                    viewModel?.SoltarColilla(fwd * 1.5f + cam.right * 0.5f + Vector3.up * 1.5f, Random.onUnitSphere * 14f, f.Largo, fx, player ? player.GetComponent<Collider>() : null);
+                    Vector3 vuela = fwd * 1.5f + (cu ? cu.transform.right : cam.right) * 0.5f + Vector3.up * 1.5f;
+                    var suyo = player ? player.GetComponent<Collider>() : null;
+                    if (cu) cu.SoltarColilla(vuela, Random.onUnitSphere * 14f, f.Largo, fx, suyo);
+                    else viewModel?.SoltarColilla(vuela, Random.onUnitSphere * 14f, f.Largo, fx, suyo);
                     sfx?.Tirar();
                 }
                 if ((e & Fumada.Evento.Termina) != 0) fumada = null;
@@ -800,7 +807,7 @@ namespace Cosecha
             hud?.ShowBrujo(BrujoOpen);
             hud?.ShowBlackjack(BjOpen);
             player.eyeHeight = Sentado ? Casa.OjoSentado : ojoParado;
-            if (camMano) camMano.enabled = !Sentado && !EnTercera;
+            if (camMano) camMano.enabled = !Sentado && !EnTercera && !ManosAlManubrio;
             if (Paused) sfx?.SetVacuum(false, 0);
         }
 

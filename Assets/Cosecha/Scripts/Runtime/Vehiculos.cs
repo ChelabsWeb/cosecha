@@ -60,7 +60,7 @@ namespace Cosecha
         static readonly Manejo Pie = new Manejo();
         static readonly Manejo MBici = new Manejo
         {
-            Vel = VelBici, Acel = 2.6f, Freno = 3.2f, GiroLento = 230f, GiroRapido = 120f, Inclina = 20f, Ojo = 1.55f, OjoAtras = 0.24f, Rueda = 0.33f,
+            Vel = VelBici, Acel = 2.6f, Freno = 3.2f, GiroLento = 230f, GiroRapido = 120f, Inclina = 20f, Ojo = 1.5f, OjoAtras = 0.5f, Rueda = 0.33f,
             Largo = 1.82f, Ancho = 0.64f, Alto = 1.14f,
         };
         static readonly Manejo MCuatri = new Manejo
