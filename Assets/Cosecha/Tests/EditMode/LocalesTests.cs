@@ -83,6 +83,65 @@ namespace Cosecha.Tests
             }
         }
 
+        // ---------------------------------------------------------------- el club: mismas medidas que el choque y las marcas que usa la escena
+        static GameObject Club() { var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/Club.fbx"); Assert.IsNotNull(pf); return pf; }
+        static Vector3 Girar(GameObject pf, Vector3 p) { float s = pf.transform.InverseTransformPoint(PlantField.FindDeep(pf.transform, "Frente").position).z < 0 ? -1 : 1; return new Vector3(p.x * s, p.y, p.z * s); }
+        static Vector3[] PuntosClub()
+        {
+            var pf = Club(); var mf = pf.GetComponentInChildren<MeshFilter>(); var m = pf.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            return mf.sharedMesh.vertices.Select(v => Girar(pf, m.MultiplyPoint3x4(v))).ToArray();
+        }
+
+        [TestCase("HopperMouth", -4.4f, 1.4f, 1.5f)]
+        [TestCase("ShopSpot", 0f, 0f, 2.6f)]
+        [TestCase("CashierSpot", 0f, 0f, -0.75f)]
+        [TestCase("Puerta", 4.15f, 0f, -0.1f)]
+        public void El_club_trae_las_marcas_en_su_lugar(string marca, float x, float y, float z)
+        {
+            var pf = Club(); var t = PlantField.FindDeep(pf.transform, marca); Assert.IsNotNull(t, "falta " + marca);
+            Assert.Less((Girar(pf, pf.transform.InverseTransformPoint(t.position)) - new Vector3(x, y, z)).magnitude, 0.02f);
+        }
+
+        [Test]
+        public void El_mostrador_del_club_esta_a_la_altura_de_la_radio_y_deja_lugar()
+        {
+            var v = PuntosClub(); var radio = Radio.Lugar(-4.4f);
+            var tapa = v.Where(p => Mathf.Abs(p.y - Radio.AltoMostrador) < 0.015f && p.z > 0 && p.z < 1.95f).ToArray();
+            Assert.Greater(tapa.Max(p => p.x) - tapa.Min(p => p.x), 6.2f);
+            foreach (var p in v)
+            {
+                if (p.y > 0.3f && p.y < 1.9f && Mathf.Abs(p.x) < 3.1f) Assert.Less(p.z, 2.6f - 0.35f, $"{p} le pega al que atienden");
+                if (p.y > 1.1f && p.y < 1.45f && p.z > 0) Assert.Greater(new Vector2(p.x - radio.x, p.z - radio.z).magnitude, 0.35f, $"{p} está donde va la radio");
+                if (p.y > 1.12f && p.y < 2.05f && Mathf.Abs(p.x) < 0.55f) Assert.IsFalse(p.z > -1.3f && p.z < 1.9f, $"{p} le tapa la cara al Gordo");
+            }
+        }
+
+        // Los cantos de los huecos del muro miran hacia adentro del hueco: al revés no se dibujan y se ve a través de la pared.
+        [TestCase(1.25f, 1.1f, 2.3f)]   // el despacho
+        [TestCase(1.6f, 1.25f, 2.15f)]   // las vidrieras
+        public void Los_huecos_del_muro_del_club_no_dejan_ver_a_traves(float x, float desde, float hasta)
+        {
+            var pf = Club(); var mf = pf.GetComponentInChildren<MeshFilter>(); var m = pf.transform.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            var v = mf.sharedMesh.vertices; var nn = mf.sharedMesh.normals; int cuantos = 0; float hacia = x < 1.5f ? -1 : 1;
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = Girar(pf, m.MultiplyPoint3x4(v[i])); var q = Girar(pf, m.MultiplyVector(nn[i]).normalized);
+                if (Mathf.Abs(Mathf.Abs(p.x) - x) > 0.002f || p.y < desde || p.y > hasta || p.z > 0.001f || p.z < -0.26f || Mathf.Abs(q.x) < 0.9f) continue;
+                cuantos++; Assert.Greater(q.x * Mathf.Sign(p.x) * hacia, 0.9f, $"{p} mira para afuera");
+            }
+            Assert.Greater(cuantos, 3);
+        }
+
+        [Test]
+        public void El_club_es_el_mas_alto_y_barato_de_dibujar()
+        {
+            var v = PuntosClub(); float alto = v.Max(p => p.y);
+            foreach (var l in Pueblo.Nuevos) Assert.Greater(alto, Puntos(l).Max(p => p.y), l + " le gana en altura al club");
+            Assert.Less(alto, 9.2f);
+            var mallas = Club().GetComponentsInChildren<MeshFilter>(); Assert.AreEqual(1, mallas.Length); var m = mallas[0].sharedMesh;
+            Assert.LessOrEqual(m.subMeshCount, 5); Assert.Less(m.triangles.Length / 3, 75000); Assert.AreEqual(m.vertexCount, m.colors32.Length);
+        }
+
         // El cartel de las metas: la tabla donde Unity escribe y nada colgando abajo, que se pasa caminando.
         [Test]
         public void El_cartel_de_las_metas_deja_pasar_y_sostiene_al_cogollo()

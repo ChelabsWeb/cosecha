@@ -85,7 +85,17 @@ namespace Cosecha
                 if (g.LocalAbierto != l) Roto($"abrió {g.LocalAbierto} en vez de {l}");
                 g.OpenShop(false);
             }
-            // el club, con lo que le quedó
+            // el club: de frente, del lado de la puerta, del lado de la boca que come, desde el camino, de cerca y de atrás
+            if (g.viewModel) g.viewModel.gameObject.SetActive(false);
+            yield return FotoP("pb_15_club", new Vector2(0.4f, 3.2f), new Vector2(0, -9.3f), 3.0f, 0.9f);
+            yield return FotoP("pb_15_club_puerta", new Vector2(8.6f, -1.0f), new Vector2(0.6f, -9.6f), 2.9f, 0.5f);
+            yield return FotoP("pb_15_club_boca", new Vector2(-7.4f, -1.4f), new Vector2(-0.8f, -9.6f), 2.9f, 0.5f);
+            yield return FotoP("pb_15_club_camino", new Vector2(0.6f, 30f), new Vector2(1f, -9.3f), 3.2f, 0.5f);
+            yield return FotoP("pb_15_club_cerca", new Vector2(0.2f, -6.5f), new Vector2(0, -9.3f), 1.55f, 0.8f);
+            yield return FotoP("pb_15_club_vidriera", new Vector2(-1.6f, -5.9f), new Vector2(-2.3f, -9.3f), 1.45f, 0.5f);
+            yield return FotoP("pb_15_club_fondo", new Vector2(9.0f, -22f), new Vector2(0, -12f), 3.0f, 0.5f);
+            if (g.viewModel) g.viewModel.gameObject.SetActive(true);
+            // y con lo que le quedó en el panel
             g.player.Teleport(new Vector3(0.3f, GroundShape.Height(0.3f, -6.4f) + 0.05f, -6.4f), Mathf.PI, 0.05f);
             g.OpenShop(true);
             yield return new WaitForSeconds(0.7f); yield return Shot("pb_13_club_panel");

@@ -113,7 +113,7 @@ namespace Cosecha.EditorTools
             // la radio del mostrador (radio.py): el color del plástico va pintado en los vértices
             ["M_Radio_Plastico"] = new Spec { color = "#ffffff", spec = 0.35f, smooth = 0.55f, rim = 0.4f, noise = 0 },
             ["M_Radio_Metal"] = new Spec { color = "#c3ccd4", spec = 1.0f, smooth = 0.75f, rim = 0.5f, noise = 0, shadow = "#7f88b0" },
-            // --- los locales del pueblo (locales.py, 27/12): el color va pintado en los vértices, así cada local son 3 o 4 materiales
+            // --- los locales del pueblo y el club (locales.py, 27/12): el color va pintado en los vértices, así cada local son 3 o 4 materiales
             ["M_Local"] = new Spec { color = "#ffffff", noise = 0.09f, noiseScale = 3f, rim = 0.22f, shadow = "#cdbdc6" },
             ["M_LocalMetal"] = new Spec { color = "#ffffff", spec = 0.7f, smooth = 0.65f, rim = 0.4f, noise = 0.04f, noiseScale = 5f, shadow = "#b3aec4" },
             ["M_LocalHoja"] = new Spec { color = "#ffffff", wind = true, windMode = 1, windAmount = 0.16f, windFlutter = 0.02f, twoSided = true, trans = 0.35f, rim = 0.25f, noise = 0 },   // cuánto se hamaca va en la UV
@@ -146,15 +146,12 @@ namespace Cosecha.EditorTools
             ["M_Gold"] = new Spec { color = "#ffffff", spec = 1.2f, smooth = 0.8f, rim = 0.7f, noise = 0, emission = "#2a1a00" },
             ["M_Mate"] = new Spec { color = "#ffffff", spec = 0.4f, smooth = 0.55f, rim = 0.3f, noise = 0.08f, noiseScale = 30f },
             ["M_Yerba"] = new Spec { color = "#ffffff", rim = 0.2f, noise = 0.15f, noiseScale = 60f },
-            // --- club
-            ["M_Wall"] = new Spec { color = "#ffffff", noise = 0.09f, noiseScale = 1.4f, rim = 0.2f },
+            // --- ladrillo, maderas, frascos y macetas (el rancho, las tranqueras, la gomera, los bancos)
             ["M_Plinth"] = new Spec { color = "#ffffff", noise = 0.1f, noiseScale = 2f, rim = 0.15f },
             ["M_Brick"] = new Spec { color = "#ffffff", noise = 0.08f, noiseScale = 6f, rim = 0.15f },
-            ["M_Roof"] = new Spec { color = "#ffffff", noise = 0.08f, noiseScale = 3f, rim = 0.3f },
             ["M_Wood"] = new Spec { color = "#ffffff", noise = 0.12f, noiseScale = 5f, rim = 0.2f },
             ["M_Tranquera"] = new Spec { color = "#a3825a", noise = 0.16f, noiseScale = 5f, rim = 0.2f },
             ["M_WoodPaint"] = new Spec { color = "#ffffff", noise = 0.08f, noiseScale = 4f, rim = 0.25f },
-            ["M_Awning"] = new Spec { color = "#ffffff", tex = MyTex + "Awning.png", rim = 0.25f, noise = 0.03f, twoSided = true, trans = 0.3f },
             ["M_Jar"] = new Spec { color = "#e6f4ee", spec = 1.2f, smooth = 0.85f, rim = 0.8f, noise = 0 },
             ["M_Plant"] = new Spec { color = "#ffffff", wind = true, windAmount = 0.05f, windHeight = 0.6f, rim = 0.3f, trans = 0.4f, noise = 0, twoSided = true },
             ["M_Pot"] = new Spec { color = "#ffffff", spec = 0.3f, rim = 0.3f, noise = 0.05f },

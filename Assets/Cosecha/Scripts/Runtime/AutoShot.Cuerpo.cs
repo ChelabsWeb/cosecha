@@ -146,6 +146,7 @@ namespace Cosecha
             var e = Ejes(gordo); Vector3 frente = new Vector3(0.5f, 0.15f, 2.1f), costado = new Vector3(1.7f, 0.25f, 1.3f);
             Vector3 p = g.shopSpot.position; pl.Teleport(p, g.shopSpot.eulerAngles.y * Mathf.Deg2Rad, 0.02f);
             yield return new WaitForSeconds(0.8f); yield return Shot("go_00_mostrador");
+            yield return Tira("go_00_retrato", g, 1, 0, new Vector3(0, 0.02f, 2.1f), 1.63f, 27f, 1, true, e);   // de acá sale UI/Gordo.png
             yield return Tira("go_01_callado", g, 6, 0.5f, frente, 1.5f, 40f, 6, true, e);
             gordo.Callar(); gordo.MateYa(); yield return Tira("go_02_mate", g, 12, 0.27f, frente, 1.5f, 40f, 6, true, e);
             gordo.Callar(); gordo.MateYa(); yield return new WaitForSeconds(GestosGordo.Lleva + 0.4f); yield return Tira("go_02b_mate_costado", g, 3, 0.2f, costado, 1.55f, 36f, 3, true, e);

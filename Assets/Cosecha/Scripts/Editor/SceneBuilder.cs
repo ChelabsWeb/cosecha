@@ -572,47 +572,26 @@ namespace Cosecha.EditorTools
         }
 
         // ------------------------------------------------------------------ club
+        // El club del Gordo (cosecha-assets/blender/_local_club.py): una malla y las marcas de la boca, el mostrador y la puerta.
         static GameObject BuildClub(out Transform hopper, out Transform shopSpot, out Transform cashierSpot)
         {
             var root = new GameObject("Club").transform;
             root.position = new Vector3(0, 0, -9.3f);
-            var pf = Prefab(Models + "Club.fbx", "Placeholder");
-            GameObject club = null;
-            if (pf)
+            var club = ModeloPueblo(root, "Club", 1);
+            Transform Marca(string nombre, Vector3 siFalta)
             {
-                club = (GameObject)PrefabUtility.InstantiatePrefab(pf, root);
-                club.transform.localPosition = Vector3.zero;
-                var hm = PlantField.FindDeep(club.transform, "HopperMouth");
-                // el frente tiene que mirar al campo (+Z): si la tolva quedó detrás, girar
-                if (hm && root.InverseTransformPoint(hm.position).z < 0) club.transform.localRotation = Quaternion.Euler(0, 180, 0);
-            }
-            else
-            {
-                var b = GameObject.CreatePrimitive(PrimitiveType.Cube); b.name = "Edificio"; b.transform.SetParent(root, false);
-                b.transform.localPosition = new Vector3(0, 1.5f, -3.1f); b.transform.localScale = new Vector3(10.3f, 3f, 6.2f);
-                b.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("Placeholder");
-                var c = GameObject.CreatePrimitive(PrimitiveType.Cube); c.name = "Mostrador"; c.transform.SetParent(root, false);
-                c.transform.localPosition = new Vector3(0, 0.54f, 0.9f); c.transform.localScale = new Vector3(6.3f, 1.08f, 1.8f);
-                c.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get("M_Wood") ?? MaterialLibrary.Get("Placeholder");
+                var m = club ? PlantField.FindDeep(club.transform, nombre) : null;
+                if (m) return m;
+                Debug.LogWarning($"[Cosecha] El club no trae la marca {nombre}");
+                m = new GameObject(nombre).transform; m.SetParent(root, false); m.localPosition = siFalta;
+                return m;
             }
             // colisiones simples
             Box(root, "ColEdificio", new Vector3(0, 1.75f, -3.1f), new Vector3(10.3f, 3.5f, 6.2f));
             Box(root, "ColMostrador", new Vector3(0, 0.54f, 0.9f), new Vector3(6.3f, 1.08f, 1.8f));
-
-            hopper = club ? PlantField.FindDeep(club.transform, "HopperMouth") : null;
-            if (!hopper)
-            {
-                hopper = new GameObject("HopperMouth").transform; hopper.SetParent(root, false); hopper.localPosition = new Vector3(4.4f, 1.4f, 1.5f);
-            }
-            else
-            {
-                // en el lugar de la tolva va Pistaccio en su cajón (SceneBuilder.Pistaccio.cs), con su propio choque
-                var tolva = PlantField.FindDeep(club.transform, "Hopper");
-                if (tolva && tolva != hopper) tolva.gameObject.SetActive(false); else Debug.LogWarning("[Cosecha] No se encontró la malla de la tolva del club");
-            }
-            shopSpot = club ? PlantField.FindDeep(club.transform, "ShopSpot") : null;
-            if (!shopSpot) { shopSpot = new GameObject("ShopSpot").transform; shopSpot.SetParent(root, false); shopSpot.localPosition = new Vector3(0, 0, 2.6f); }
-            cashierSpot = club ? PlantField.FindDeep(club.transform, "CashierSpot") : null;
+            hopper = Marca("HopperMouth", new Vector3(-4.4f, 1.4f, 1.5f));   // ahí come Pistaccio en su cajón (SceneBuilder.Pistaccio.cs), con su propio choque
+            shopSpot = Marca("ShopSpot", new Vector3(0, 0, 2.6f));
+            cashierSpot = Marca("CashierSpot", new Vector3(0, 0, -0.75f));
             return root.gameObject;
         }
 
@@ -930,7 +909,7 @@ namespace Cosecha.EditorTools
 
         // ------------------------------------------------------------------ la casa del Gordo (casa.py, ROADMAP §8.10)
         // Una sala cerrada abajo del campo (Casa.Origen) con la mesa del brujo. Los empties de Casa.fbx dicen dónde
-        // entrás, dónde te sentás y dónde va el brujo; la puerta de afuera es la del club (la pieza Door de Club.fbx).
+        // entrás, dónde te sentás y dónde va el brujo; la puerta de afuera es la del club (la marca Puerta de Club.fbx).
         static CasaVista BuildCasa(Transform club)
         {
             var root = new GameObject("Casa").transform;
@@ -1316,26 +1295,13 @@ namespace Cosecha.EditorTools
             return idx;
         }
 
-        // La puerta de adelante del club: la pieza Door trae las dos puertas (la del fondo también); se toman los vértices
-        // del frente (+Z) y se deja un punto en el piso, en la cara de afuera, mirando al campo.
+        // La puerta de adelante del club: la marca «Puerta» del modelo. Deja un punto en el piso mirando al campo.
         static Transform PuertaDelClub(Transform club)
         {
-            var door = PlantField.FindDeep(club, "Door");
-            var mf = door ? door.GetComponent<MeshFilter>() : null;
+            var marca = PlantField.FindDeep(club, "Puerta");
+            if (!marca) Debug.LogWarning("[Cosecha] El club no trae la marca de la puerta");
+            Vector3 c = marca ? marca.position : club.position + new Vector3(4.15f, 0, -0.1f); c.y = club.position.y;
             var p = new GameObject("PuertaCasa").transform; p.SetParent(club, false);
-            Vector3 c = club.position + new Vector3(-4.15f, 0, 0.25f);
-            if (mf && mf.sharedMesh)
-            {
-                var m = door.localToWorldMatrix; Vector3 suma = Vector3.zero; int n = 0; float zMax = float.MinValue;
-                foreach (var v in mf.sharedMesh.vertices)
-                {
-                    var w = m.MultiplyPoint3x4(v);
-                    if (w.z < club.position.z - 1f) continue;
-                    suma += w; n++; zMax = Mathf.Max(zMax, w.z);
-                }
-                if (n > 0) { c = suma / n; c.z = zMax; }
-            }
-            c.y = club.position.y;
             p.SetPositionAndRotation(c, Quaternion.LookRotation(Vector3.forward, Vector3.up));
             return p;
         }

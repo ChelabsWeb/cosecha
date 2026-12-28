@@ -1143,7 +1143,10 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
    - El renglón de abajo del cartel lo sigue escribiendo el juego; el nombre va en relieve en el modelo. El choque del mostrador ocupa todo el frente (5,4 m), porque a los costados hay barriles, latas y bolsas.
    - Cuadros por segundo: 43,9 de promedio (antes 44,6, medido el mismo rato). Mirando a la plaza se pierden entre 2 y 4; el peor lugar sigue siendo el corral 6 (34).
    - 1461 tests; los de `LocalesTests.cs` comparan los modelos con las medidas de `Pueblo.cs`. Lámina: `Capturas/laminas/locales_lamina.png`.
-   - **Falta:** quién atienda en cada local (personaje y frases: las escribe el usuario). Sigue el club, que al lado de los nuevos quedó más oscuro y más simple.
+   - **El club del Gordo** (27/12, hecho, sin publicar, falta opinión): rehecho con el mismo kit y las mismas medidas. Pretil con frontón y el bigote del Gordo en relieve, cartel vino y dorado, y arriba un frasco gigante de cogollos: es el edificio más alto de la plaza. Atrás del Gordo, estantes llenos y dos lámparas; en el mostrador, balanza, frasco, la libreta del fiado, una bandeja y el termo. Las dos vidrieras tienen cosas adentro.
+   - `_local_club.py` y `_club_kit.py` (cogollos, frascos, muro con huecos, tejas, toldo): 71.800 triángulos en 5 materiales y una malla (antes eran 16 mallas). La boca que come, el mostrador y la puerta de la casa son marcas del modelo. Las piezas viejas quedaron en `club_v1.py` y `backup/Club_v1.fbx`; se borraron la tolva de metal que venía apagada y cuatro materiales. El retrato del panel (`UI/Gordo.png`) sale de `-autoshot-gordo`.
+   - Cuadros por segundo con el club nuevo: 43,4 de promedio (antes 43,9, medido el mismo rato); el peor lugar, el corral 6, 33 (antes 34). 1469 tests. Lámina: `Capturas/laminas/club_lamina.png`.
+   - **Falta:** quién atienda en cada local (personaje y frases: las escribe el usuario).
 3. **Cañerías por tramos** que se colocan en grilla, y una animación de compra o uso en cada objeto.
 
 ### 9.5 Para decidir
