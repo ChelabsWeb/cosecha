@@ -1157,3 +1157,9 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - ¿La casa de juego al fondo del camino, o en el pueblo?
 - ¿Las metas abren parcelas y locales, o solo dan premio? (Hoy solo dan premio.)
 - ¿La integración de la vuelta 2 se publica como v0.5 antes de arrancar esto?
+
+### 9.6 Ideas del usuario del 28/12 (sin diseñar ni aprobar en detalle)
+Sus palabras: «cuando le pagás la deuda al Gordo le puedas tirar el paquete de billetes en la cara y te salga a buscar tipo Hello Neighbor y te saque plata o los pistaccios que llevás arriba»; «construirle una casa a nuestro personaje full canábica, hawaiana, hippie»; «vas en bote, ahí arrancás el juego, en realidad es una isla»; «van pasando los días»; «clave que les puedas dar de fumar a los empleados».
+Orden propuesto (mío, falta su sí): 1) fumar con los empleados; 2) tirarle los billetes al Gordo y la persecución; 3) la isla y la llegada en bote; 4) los días; 5) la casa, por etapas.
+- **Ya hay de qué agarrarse:** Fumar y Pegue (el pegue por raza), los siete empleados con esqueleto, Tiro, el Gordo con esqueleto (hoy atiende quieto: falta que camine y busque camino), y la cama de la cueva, que ya hace pasar una noche (`Rancho.Dormir`). No hay día y noche en la superficie.
+- **Para decidir con él:** si el plazo de las cuotas pasa a contarse en días.
