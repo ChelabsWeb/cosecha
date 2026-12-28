@@ -36,9 +36,9 @@ namespace Cosecha
         void TerceraAplicar()
         {
             if (!player) return;
-            bool vale = Tercera.Activa(Opciones.Actual.tercera, EnCasa, Sentado, Montado, Durmiendo);
+            bool vale = Tercera.Activa(Opciones.Actual.tercera, EnCasa, Sentado || MirandoLocal, Montado, Durmiendo);
             player.tercera = vale;
-            if (camMano) { bool ver = !Sentado && !vale && !ManosAlManubrio; if (camMano.enabled != ver) camMano.enabled = ver; }
+            if (camMano) { bool ver = !Sentado && !Paused && !MirandoLocal && !vale && !ManosAlManubrio; if (camMano.enabled != ver) camMano.enabled = ver; }
             if (viewModel) viewModel.bocaTercera = vale && cuerpo ? cuerpo.Boca : null;
         }
 

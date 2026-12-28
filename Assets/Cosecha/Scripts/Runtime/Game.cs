@@ -755,6 +755,7 @@ namespace Cosecha
         public void OpenOpciones(bool open) { ui.Set(UiPanel.Opciones, open); ApplyUi(); }
         public void Escape()
         {
+            if (CierraLibreta()) return;
             // en mitad de una mano de blackjack no te podés levantar: Esc pausa
             if (ui.Top == UiPanel.Blackjack && Bj.EnMano) ui.Open(UiPanel.Pausa);
             else { if (ui.Top == UiPanel.Blackjack) BjArmada = 0; ui.Escape(); }
@@ -807,7 +808,7 @@ namespace Cosecha
             hud?.ShowBrujo(BrujoOpen);
             hud?.ShowBlackjack(BjOpen);
             player.eyeHeight = Sentado ? Casa.OjoSentado : ojoParado;
-            if (camMano) camMano.enabled = !Sentado && !EnTercera && !ManosAlManubrio;
+            if (camMano) camMano.enabled = !Sentado && !ShopOpen && !Paused && !EnTercera && !ManosAlManubrio;
             if (Paused) sfx?.SetVacuum(false, 0);
         }
 
@@ -856,7 +857,8 @@ namespace Cosecha
                 if (NuevaRazaOpen && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) CloseNuevaRaza();
                 else if (kb.eKey.wasPressedThisFrame && !Paused)
                 {
-                    if (ShopOpen) { if (EnTablero) OpenTablero(false); else OpenShop(false); }
+                    if (CierraLibreta()) { }
+                    else if (ShopOpen) { if (EnTablero) OpenTablero(false); else OpenShop(false); }
                     else if (BrujoOpen) Levantarse();
                     else if (BjOpen) LevantarseBJ();
                     else if (TeclaECueva()) { }   // línea cueva: la vagoneta y las geodas (Game.Galeria.cs)
@@ -882,6 +884,7 @@ namespace Cosecha
                     if (musica) musica.muted = callar;
                 }
                 if (kb.nKey.wasPressedThisFrame && musica) RadioE();
+                if ((kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) && ui.Top == UiPanel.Mostrador) hud?.ComprarElegido();
                 if (kb.tabKey.wasPressedThisFrame && ui.Top == UiPanel.Mostrador) hud?.NextTab(kb.shiftKey.isPressed);
                 else if (kb.tabKey.wasPressedThisFrame && (ui.Top == UiPanel.Cuadrilla || (!ui.Any && cuadrilla && cuadrilla.Contratados > 0))) ToggleCuadrilla();
                 if (BrujoOpen && ui.Top == UiPanel.Brujo)
@@ -944,6 +947,7 @@ namespace Cosecha
             player.resorte = S.Has(Salto.Item);
             HallazgosTick(dt);
             ArribaTick(dt);
+            LocalTick(dt);     // Game.Tienda.cs: la cámara mira el local abierto
             CuevaTick(dt);
             HongosTick(dt);
             GaleriaTick(dt);   // línea cueva (Game.Galeria.cs)

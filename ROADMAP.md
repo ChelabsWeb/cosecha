@@ -1147,6 +1147,8 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
    - `_local_club.py` y `_club_kit.py` (cogollos, frascos, muro con huecos, tejas, toldo): 71.800 triángulos en 5 materiales y una malla (antes eran 16 mallas). La boca que come, el mostrador y la puerta de la casa son marcas del modelo. Las piezas viejas quedaron en `club_v1.py` y `backup/Club_v1.fbx`; se borraron la tolva de metal que venía apagada y cuatro materiales. El retrato del panel (`UI/Gordo.png`) sale de `-autoshot-gordo`.
    - Cuadros por segundo con el club nuevo: 43,4 de promedio (antes 43,9, medido el mismo rato); el peor lugar, el corral 6, 33 (antes 34). 1469 tests. Lámina: `Capturas/laminas/club_lamina.png`.
    - **Falta:** quién atienda en cada local (personaje y frases: las escribe el usuario).
+   - **Los menús, «el local»** (28/12, hecho, sin publicar, falta opinión): fuera los paneles de crema de pistacho («siento que no queda bien»). Cada local abre su mueble con su cartel, sus colores y las cosas en 3D en los estantes; la cámara se corre para ver el negocio y, en el club, al Gordo con su globo. La deuda es la libreta del fiado; la pausa y el inicio, carteles colgados. 35 dibujos nuevos (`blender/iconos_tienda.py`, `tools/menu_piezas.py`). Lógica en `Vidriera.cs` y `CamaraLocal.cs`, dibujo en `HudTienda.cs` y `HudMueble.cs`; reglas en `UI_DESIGN.md`. 1.506 tests, capturas y compras de verdad con `-autoshot-menus` a 1920 × 1080, 1366 × 768 y en los tres tamaños de interfaz.
+     - **Flojo:** nadie lo usó con el mouse; al 130 % el vivero y la ferretería se bajan; en los locales del pueblo no atiende nadie.
 3. **Cañerías por tramos** que se colocan en grilla, y una animación de compra o uso en cada objeto.
 
 ### 9.5 Para decidir

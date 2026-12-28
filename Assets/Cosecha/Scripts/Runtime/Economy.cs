@@ -354,7 +354,7 @@ namespace Cosecha
                 case "rinde": return $"{YieldP(l)}" + (mx ? "" : $" → {YieldP(l + 1)}") + " cogollos por planta";
                 case "tost":
                     {
-                        string Pct(int n) => n == 0 ? "precio normal" : $"+{Num(Mathf.Round((TostMult(n) - 1) * 100), 0)} % por cogollo";
+                        string Pct(int n) => n == 0 ? "Precio normal" : $"+{Num(Mathf.Round((TostMult(n) - 1) * 100), 0)} % por cogollo";
                         return Pct(l) + (mx ? "" : $" → {Pct(l + 1)}");
                     }
                 case "emp": return (l == 0 ? "Nadie en la cuadrilla" : l == 1 ? "1 en la cuadrilla" : $"{l} en la cuadrilla") + (mx ? "" : $" · el próximo es {Peones.De(l).Nombre}") + $" · {Num(EmpPeriod(s), 1)} s por planta";

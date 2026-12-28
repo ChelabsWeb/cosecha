@@ -1,5 +1,4 @@
-// El tablero eléctrico de la cueva (Macetas.cs): el mismo mostrador crema, sin el Gordo ni las pestañas. Los locales del
-// pueblo (Pueblo.cs) se dibujan igual, con su nombre de título.
+// El tablero eléctrico de la cueva (Macetas.cs): un mueble ancho de chapa con su cartel (HudMueble.cs) y una grilla de tarjetas.
 // Una tarjeta por grupo de macetas con su lámpara y la raza que crece ahí; abajo, la jaula y los niveles.
 // Con seis grupos (25/12) las tarjetas van de a dos por renglón y la ventilación solo muestra los grupos prendidos.
 // Las razas de cueva tienen su sección: se abren acá, en orden, y cada grupo elige entre las abiertas.
@@ -10,18 +9,36 @@ namespace Cosecha
 {
     public sealed partial class Hud
     {
-        VisualElement shopRotulo, shopTabs, gordoPic, gordoCola, shopPie; Label gordoNombre, tableroTitulo;
+        Label tableroPlata, tableroDice;
 
-        void ModoTablero(bool on)
+        void BuildTablero(VisualElement r)
         {
-            var si = DisplayStyle.Flex; var no = DisplayStyle.None;
-            if (shopRotulo != null) shopRotulo.style.display = on ? no : si;
-            if (tableroTitulo != null) tableroTitulo.style.display = on ? si : no;
-            if (shopTabs != null) shopTabs.style.display = on ? no : si;
-            if (gordoPic != null) gordoPic.style.display = on ? no : si;
-            if (gordoNombre != null) gordoNombre.style.display = on ? no : si;
-            if (gordoCola != null) gordoCola.style.display = on ? no : si;   // sin retrato, el globo no sale de nadie
-            if (shopPie != null && shopPie.childCount > 0) shopPie[0].style.display = on ? no : si;   // sin pestañas, sin «Tab»
+            tablero = new VisualElement(); tablero.AddToClassList("scrim"); tablero.AddToClassList("mostrador"); tablero.style.display = DisplayStyle.None; r.Add(tablero);
+            MuebleAncho(tablero, "tema--tablero", "Tablero", out _, out var barra, out var fondo);
+            tableroPlata = L("shop-money", "$0"); barra.Add(tableroPlata);
+            barra.Add(CloseButton(() => g.OpenTablero(false)));
+            shopScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, mouseWheelScrollSize = 90 };
+            shopScroll.AddToClassList("grilla-scroll"); fondo.Add(shopScroll);
+            shopList = shopScroll.contentContainer; shopList.AddToClassList("grilla");
+            tableroDice = L("tablero-dice", ""); fondo.Add(tableroDice);
+        }
+
+        // Precios y faltantes de las filas del tablero se actualizan solos.
+        void UpdateTablero()
+        {
+            var S = g.S;
+            tableroPlata.text = Economy.Money(S.money); tableroDice.text = TableroDice();
+            foreach (var row in rows)
+            {
+                if (row.buy == null) continue;
+                bool ok = g.CanBuy(row.key, out float cost, out _);
+                row.buy.text = Economy.Money(cost);
+                // los precios de millones no entraban en el botón (el ancho no se recalcula al cambiar el texto)
+                row.buy.style.minWidth = Mathf.Max(116, 44 + 17 * row.buy.text.Length);
+                row.buy.SetEnabled(ok);
+                row.el.EnableInClassList("is-short", !ok);
+                if (!ok) row.need.text = "Te faltan " + Economy.Money(cost - S.money);
+            }
         }
 
         // Las capturas automáticas: deja una sección del tablero arriba de todo.
@@ -29,23 +46,23 @@ namespace Cosecha
         {
             if (shopScroll == null) return;
             foreach (var el in shopList.Children())
-                if (el is Label l && l.text == seccion) { shopScroll.scrollOffset = new Vector2(0, Mathf.Max(0, l.layout.y - 6)); return; }
+                if (el.ClassListContains("seccion") && ((Label)el[0]).text == seccion) { shopScroll.scrollOffset = new Vector2(0, Mathf.Max(0, el.layout.y - 6)); return; }
         }
 
         void TableroRefresh()
         {
             var S = g.S;
             if (g.EnHongos) TableroHongos();   // línea hongos: abajo, lo de los hongos va primero
-            shopList.Add(L("section", "Lámparas"));
+            shopList.Add(Seccion("Lámparas"));
             for (int gr = 0; gr < Macetas.Grupos; gr++) GrupoRow(gr);
-            shopList.Add(L("section", "Razas de cueva"));
+            shopList.Add(Seccion("Razas de cueva"));
             for (int i = 0; i < Razas.Cueva; i++) SemillaRow(i);
             if (Macetas.Luz(S, 0) > 0)
             {
-                shopList.Add(L("section", "Ventilación"));
+                shopList.Add(Seccion("Ventilación"));
                 for (int gr = 0; gr < Macetas.Grupos; gr++) if (Macetas.Luz(S, gr) > 0) VentRow(gr);
             }
-            shopList.Add(L("section", "Montacargas"));
+            shopList.Add(Seccion("Montacargas"));
             foreach (var k in new[] { Macetas.KeyCarga, Macetas.KeyNivel })
             {
                 g.CanBuy(k, out _, out string blocked);

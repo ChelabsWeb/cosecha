@@ -1,6 +1,6 @@
 // HUD con UI Toolkit armado por código: plata (con jugo al cobrar), tanque por raza, anillo de progreso, avisos,
 // textos flotantes, anillos de rebrote sobre las plantas, pausa y tienda del mostrador con el Gordo.
-// Menús en el estilo crema (inicio, pausa, opciones, mostrador, raza nueva): panel de crema de pistacho a pantalla completa, DynaPuff, celeste + chocolate.
+// Los menús (28/12) son cosas del lugar: el mueble y el cartel de cada local (HudTienda.cs) y carteles de madera colgados (HudMueble.cs).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,13 +12,13 @@ namespace Cosecha
     {
         public StyleSheet style;
         Game g;
-        VisualElement root, bagTrack, cross, toasts, pauseScrim, shop, shopList, promptBox;
-        Label money, bagFull, shopMoney, gordoText;
+        VisualElement root, bagTrack, cross, toasts, pauseScrim, tablero, shopList, promptBox;
+        Label money, bagFull, shopMoney;
         readonly List<VisualElement> bagSegs = new List<VisualElement>();
         float shownMoney = -1, cobroT;                 // plata que rueda hacia la real; latido al cobrar
         const float Cobro = 0.24f;                     // t-festejo
         string boughtName; float boughtT;              // lo último que compraste, para que el Gordo lo comente
-        Button go, reset, opFumar, opTimba, opTuto;
+        Button reset, opFumar, opTimba, opTuto;
         bool resetArmed;
         string promptKey;
         float shopTick;
@@ -29,7 +29,6 @@ namespace Cosecha
         sealed class ItemRow { public string key, name; public VisualElement el; public Button buy; public Label need; }
         Pestana tab = Pestana.Venta;
         ScrollView shopScroll;
-        public void ShopAlFinal() { if (shopScroll != null) shopScroll.scrollOffset = new Vector2(0, 100000); }   // las capturas automáticas
         readonly List<Button> tabButtons = new List<Button>();
         readonly List<Label> tabCounts = new List<Label>();
 
@@ -63,7 +62,8 @@ namespace Cosecha
             BuildEquipo();
             BuildPause(r);
             BuildOpciones(r);
-            BuildShop(r);
+            BuildTienda(r);     // HudTienda.cs
+            BuildTablero(r);    // HudTablero.cs
             BuildAdmin(r);      // HudAdmin.cs: el panel de pruebas (F1); la tarjeta de raza nueva le pasa por arriba
             BuildNuevaRaza(r);
             BuildBlackjack(r);  // HudBlackjack.cs: la mesa de blackjack (abajo, como la del brujo)
@@ -88,16 +88,6 @@ namespace Cosecha
         static VisualElement Img(string cls)
         {
             var e = new VisualElement(); e.AddToClassList(cls); e.pickingMode = PickingMode.Ignore; return e;
-        }
-
-        // Caja del tamaño de la imagen de crema (con su sombra), centrada por el scrim. La crema va atrás
-        // y el contenido en «in», un contenedor absoluto con los márgenes de la parte plana de la crema.
-        static VisualElement Caja(bool ancha, out VisualElement inner)
-        {
-            var caja = new VisualElement(); caja.AddToClassList(ancha ? "caja-ancha" : "caja"); caja.pickingMode = PickingMode.Ignore;
-            caja.Add(Img(ancha ? "crema-ancha" : "crema"));
-            inner = new VisualElement(); inner.AddToClassList(ancha ? "caja-ancha-in" : "caja-in"); caja.Add(inner);
-            return caja;
         }
 
         static Button CloseButton(System.Action onClick)
@@ -139,23 +129,21 @@ namespace Cosecha
         }
 
         // ───────── inicio y pausa ─────────
-        // Una sola pantalla con dos caras: el inicio (crema que chorrea, título, mascota; Jugar · Opciones · Salir)
-        // y la pausa (solo el panel, «En pausa»; Seguir · Opciones · Salir al inicio). Arranca en el inicio.
+        // Una sola pantalla con dos caras: el inicio (título y mascota; Jugar · Opciones · Salir) y la pausa («En pausa»;
+        // Seguir · Opciones · Salir al inicio). Los botones son carteles de madera colgados uno del otro. Arranca en el inicio.
         bool inicio = true;
-        VisualElement chorreado, tituloInicio, rotuloPausa, mascota, escSeguir;
-        Button salir;
+        VisualElement tituloInicio, rotuloPausa, mascota, escSeguir, salir; Label go, salirTexto;
 
         void BuildPause(VisualElement r)
         {
             pauseScrim = new VisualElement(); pauseScrim.AddToClassList("scrim"); pauseScrim.AddToClassList("pausa"); r.Add(pauseScrim);
-            chorreado = Img("chorreado"); pauseScrim.Add(chorreado);
-            tituloInicio = Img("titulo-pistaccio"); pauseScrim.Add(tituloInicio);
-            var caja = Caja(false, out var col); pauseScrim.Add(caja);
-            rotuloPausa = Img("rotulo-en-pausa"); col.Add(rotuloPausa);
-            go = Btn("Seguir", () => g.SetPaused(false), "btn--menu", "btn--grande"); col.Add(go);
-            col.Add(Btn("Opciones", () => g.OpenOpciones(true), "btn--menu", "btn--choco"));
-            salir = Btn("Salir al inicio", OnSalir, "btn--menu", "btn--choco"); col.Add(salir);
-            mascota = Img("mascota"); caja.Add(mascota);
+            var col = Img("carteles"); pauseScrim.Add(col);
+            rotuloPausa = Colgante("En pausa", null, out _, "tema--pausa", "colgante--grande"); col.Add(rotuloPausa);
+            col.Add(Colgante("Seguir", () => g.SetPaused(false), out go, "tema--principal", "colgante--medio"));
+            col.Add(Colgante("Opciones", () => g.OpenOpciones(true), out _, "tema--madera", "colgante--chico"));
+            salir = Colgante("Salir al inicio", OnSalir, out salirTexto, "tema--madera", "colgante--chico", "colgante--otro"); col.Add(salir);
+            mascota = Img("mascota"); col.Add(mascota);
+            tituloInicio = Img("titulo-pistaccio"); col.Add(tituloInicio);   // al final: las sogas de «Jugar» cuelgan de atrás de las letras
             BuildDonde(pauseScrim);   // HudOpciones.cs: al costado, dónde estabas (cuota, deuda, partida)
             // borrar la partida queda afuera del panel y chico: se usa poco y no se toca sin querer
             reset = Btn("Empezar de cero", OnReset, "btn--ghost"); pauseScrim.Add(reset);
@@ -213,128 +201,21 @@ namespace Cosecha
             var si = DisplayStyle.Flex; var no = DisplayStyle.None;
             pauseScrim.EnableInClassList("es-inicio", inicio);
             tituloInicio.style.display = mascota.style.display = inicio ? si : no;
-            chorreado.style.display = no;   // 12/12: el inicio va sin la crema chorreada (pedido del usuario)
             rotuloPausa.style.display = escSeguir.style.display = inicio ? no : si;
             go.text = inicio ? "Jugar" : "Seguir";
-            salir.text = inicio ? "Salir" : "Salir al inicio";
+            salirTexto.text = inicio ? "Salir" : "Salir al inicio";
             // en el navegador no hay de dónde salir
             salir.style.display = inicio && Application.platform == RuntimePlatform.WebGLPlayer ? no : si;
             reset.style.display = started ? si : no;
             RefrescarDonde(!inicio);
         }
 
-        // ───────── mostrador ─────────
+        // ───────── los locales (HudTienda.cs) y el tablero (HudTablero.cs) ─────────
 
-        // Pantalla completa: la crema ancha al medio, el club se asoma por los bordes. Arriba: rótulo, pestañas,
-        // plata y X. A la izquierda el Gordo con su globo; a la derecha la grilla de dos columnas.
-        void BuildShop(VisualElement r)
-        {
-            shop = new VisualElement(); shop.AddToClassList("scrim"); shop.AddToClassList("scrim--crema"); shop.AddToClassList("mostrador");
-            shop.style.display = DisplayStyle.None; r.Add(shop);
-            var caja = Caja(true, out var inner); shop.Add(caja);
-            var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
-            shopRotulo = Img("rotulo-mostrador"); head.Add(shopRotulo);
-            tableroTitulo = L("tablero-titulo", "Tablero"); tableroTitulo.style.display = DisplayStyle.None; head.Add(tableroTitulo);
-            // pestañas: las del local abierto (en el club, Venta y Timba), con un contador de lo que te alcanza
-            var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs); shopTabs = tabs;
-            for (int i = 0; i < Tienda.Pestanas; i++)
-            {
-                var p = (Pestana)i;
-                var b = new Button(() => SetTab(p)) { text = "" }; b.AddToClassList("tab"); b.focusable = false; tabs.Add(b);
-                b.Add(L("tab-label", Tienda.Titulos[i]));
-                var n = L("tab-count", ""); b.Add(n);
-                tabButtons.Add(b); tabCounts.Add(n);
-            }
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
-            shopMoney = L("shop-money", "$0"); head.Add(shopMoney);
-            head.Add(CloseButton(() => g.OpenShop(false)));
-
-            var body = new VisualElement(); body.AddToClassList("mostrador-cuerpo"); inner.Add(body);
-            // el Gordo atiende: retrato grande, su nombre y una frase que cambia según lo que tenés (de Stardew)
-            var gordo = new VisualElement(); gordo.AddToClassList("gordo"); gordo.pickingMode = PickingMode.Ignore; body.Add(gordo);
-            gordoPic = Img("gordo-pic"); gordo.Add(gordoPic);
-            gordoNombre = L("gordo-nombre", "Gordo"); gordo.Add(gordoNombre);
-            var dice = new VisualElement(); dice.AddToClassList("gordo-dice"); dice.pickingMode = PickingMode.Ignore; gordo.Add(dice);
-            gordoCola = Img("gordo-cola"); dice.Add(gordoCola);
-            gordoText = L("gordo-text", ""); dice.Add(gordoText);
-
-            var sv = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, mouseWheelScrollSize = 90 };
-            sv.AddToClassList("grilla-scroll"); body.Add(sv);
-            shopScroll = sv; shopList = sv.contentContainer; shopList.AddToClassList("grilla");
-            shopPie = Pie((new[] { "Tab" }, "pestaña"), (new[] { "Clic" }, "comprar"), (new[] { "E", "Esc" }, "cerrar"));
-            inner.Add(shopPie);
-        }
-
-        // Con un menú abierto, la plata, el tanque y la mira no se asoman por detrás de la crema.
+        // Con un menú abierto, la plata, el tanque y la mira no se asoman por detrás.
         public void ShowHud(bool visible)
         {
             if (root != null) root.style.visibility = visible ? Visibility.Visible : Visibility.Hidden;
-        }
-
-        public void ShowShop(bool open)
-        {
-            if (shop == null) return;
-            bool was = shop.style.display == DisplayStyle.Flex;
-            shop.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
-            if (open && !was) RefreshShop();
-        }
-
-        public Pestana Tab => tab;
-        public void SetTab(Pestana p)
-        {
-            if (tab == p) return;
-            tab = p; RefreshShop();
-            if (shopScroll != null) shopScroll.scrollOffset = Vector2.zero;
-        }
-        public void NextTab(bool atras) => SetTab(Tienda.Siguiente(tab, atras, g?.S));
-
-        public void RefreshShop()
-        {
-            if (shopList == null || g == null) return;
-            shopList.Clear(); rows.Clear();
-            var local = Tienda.LocalDe(tab);
-            ModoTablero(g.EnTablero || local != Local.Club);
-            tableroTitulo.text = g.EnTablero ? "Tablero" : Pueblo.Nombre(local);
-            if (g.EnTablero) { TableroRefresh(); UpdateShop(); return; }
-            if (!Tienda.Visible(g.S, tab)) tab = Tienda.Primera(local);   // p. ej. la timba recién apagada
-            for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].EnableInClassList("is-on", (int)tab == i);
-            var S = g.S;
-            var claves = Tienda.Claves(S, tab);
-            switch (tab)
-            {
-                case Pestana.Venta:
-                    Section("La deuda", claves.FindAll(k => k == Deuda.Key));
-                    VentaTab();
-                    Section("El club", claves.FindAll(k => k != Deuda.Key && k != Economy.KeyMayor));
-                    break;
-                case Pestana.Timba:
-                    TimbaTab();
-                    break;
-                case Pestana.Herramientas:
-                    Section("Herramientas", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) >= 0));
-                    Section("Para andar por la chacra", claves.FindAll(k => System.Array.IndexOf(Economy.HerrOrder, k) < 0));
-                    break;
-                case Pestana.Razas:
-                    shopList.Add(L("section", "Razas y surcos"));
-                    for (int c = 0; c < Razas.Count; c++) RazaRow(c);
-                    Section("Para la tierra", claves.FindAll(k => Economy.Up(k) != null));
-                    break;
-                case Pestana.Riego:
-                    Section("Manguera y aspersores", claves.FindAll(k => k != Cano.Item));
-                    Section("El caño", claves.FindAll(k => k == Cano.Item));
-                    break;
-                default:
-                    Section("Vehículos", claves.FindAll(k => Vehiculos.Es(k) || k == Acoplado.Item));
-                    Section("Para la cuadrilla", claves.FindAll(k => !Vehiculos.Es(k) && k != Acoplado.Item));
-                    break;
-            }
-            if (rows.Count == 0 && tab != Pestana.Timba) shopList.Add(L("section", "Ya compraste todo lo de este local"));
-            for (int i = 0; i < tabButtons.Count; i++) tabButtons[i].style.display = Tienda.LocalDe((Pestana)i) == local && Tienda.Visible(S, (Pestana)i) ? DisplayStyle.Flex : DisplayStyle.None;
-            // una sola pestaña no se dibuja, ni la tecla para cambiarla
-            bool varias = Tienda.Siguiente(tab, false, S) != tab;
-            shopTabs.style.display = varias ? DisplayStyle.Flex : DisplayStyle.None;
-            if (shopPie.childCount > 0) shopPie[0].style.display = varias ? DisplayStyle.Flex : DisplayStyle.None;
-            UpdateShop();
         }
 
         VisualElement Row(string name, string desc, out VisualElement tx)
@@ -347,34 +228,13 @@ namespace Cosecha
             return row;
         }
 
-        void Section(string title, List<string> keys)
-        {
-            if (keys.Count == 0) return;
-            shopList.Add(L("section", title));
-            foreach (var k in keys)
-            {
-                var up = Economy.Up(k); var tool = Economy.Tool(k);
-                g.CanBuy(k, out _, out string blocked);
-                bool max = blocked == "Al máximo", locked = blocked != null && !max;
-                string name = Tienda.Nombre(k, g.S);
-                var row = Row(name, locked ? blocked : tool != null ? tool.Desc : Economy.Effect(g.S, k), out var tx);
-                row.EnableInClassList("is-max", max); row.EnableInClassList("is-locked", locked);
-                if (up != null)
-                {
-                    var pips = new VisualElement(); pips.AddToClassList("pips"); tx[0].Add(pips);
-                    for (int i = 0; i < up.Max; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < g.S.Lv(k)); pips.Add(pip); }
-                }
-                AddBuy(row, tx, k, name, max ? "Completo" : locked ? "Bloqueado" : null);
-            }
-        }
-
         // Precio con botón, o la etiqueta si no se puede comprar; la fila queda registrada para actualizarse sola.
         void AddBuy(VisualElement row, VisualElement tx, string k, string name, string tag)
         {
             var need = L("item-need", ""); tx.Add(need);
             var item = new ItemRow { key = k, name = name, el = row, need = need };
             if (tag != null) row.Add(L("item-tag", tag));
-            else { item.buy = Btn("", () => { if (g.Buy(k)) { boughtName = name; boughtT = 4f; } }, "btn--small"); row.Add(item.buy); }
+            else { item.buy = Btn("", () => { g.Buy(k); }, "btn--small"); row.Add(item.buy); }
             rows.Add(item); shopList.Add(row);
         }
 
@@ -395,115 +255,18 @@ namespace Cosecha
             return ring;
         }
 
-        void RazaRow(int c)
-        {
-            var S = g.S; var est = Tienda.Raza(S, c);
-            // abierto y sin llenar, vende los surcos que faltan (los mismos del pizarrón del corral)
-            bool surcos = est == EstadoRaza.Abierta && S.Plantas(c) < Economy.PlantasMax;
-            string k = surcos ? Economy.KeyPlanta(c) : Economy.KeyCorral(c), name = Razas.Nombres[c];
-            string desc = est == EstadoRaza.Bloqueada ? "Primero abrí " + Razas.Nombres[c - 1]
-                : surcos ? $"{S.Plantas(c)} de {Economy.PlantasMax} plantas\nSumás {Economy.SurcosPorCompra} surcos"
-                : $"Cogollo {Economy.Money(Economy.Valor[c])} · rebrota en {Economy.Num(Economy.Rebrote(S, c), 0)} s";
-            var row = Row(name, desc, out var tx);
-            row.AddToClassList("item--raza");
-            row.EnableInClassList("is-max", est == EstadoRaza.Abierta && !surcos); row.EnableInClassList("is-locked", est == EstadoRaza.Bloqueada);
-            row.Insert(0, RazaPic(c, 60, 4, 0, est == EstadoRaza.Bloqueada));
-            AddBuy(row, tx, k, name, surcos ? null : est == EstadoRaza.Abierta ? "Completo" : est == EstadoRaza.Bloqueada ? "Bloqueada" : null);
-        }
-
-        static string ConArticulo(string escalon) => (escalon == "Bolsita" ? "la " : "el ") + escalon.ToLowerInvariant();
-
-        void VentaTab()
-        {
-            var S = g.S;
-            shopList.Add(L("section", "Venta por mayor"));
-            var card = new VisualElement(); card.AddToClassList("tarjeta"); card.AddToClassList("ladder-card"); shopList.Add(card);
-            var ladder = new VisualElement(); ladder.AddToClassList("ladder"); card.Add(ladder);
-            int nEsc = Economy.Mayor.Length;
-            for (int i = 1; i < nEsc; i++)            // las líneas van primero para quedar detrás de los círculos
-            {
-                var line = new VisualElement(); line.AddToClassList("step-line"); line.pickingMode = PickingMode.Ignore;
-                line.style.left = Length.Percent((i - 0.5f) * 100f / nEsc); line.style.width = Length.Percent(100f / nEsc);
-                line.EnableInClassList("on", Tienda.Escalon(S, i) <= EstadoEscalon.Actual);
-                ladder.Add(line);
-            }
-            for (int i = 0; i < nEsc; i++)
-            {
-                var e = Economy.Mayor[i]; var est = Tienda.Escalon(S, i);
-                var step = new VisualElement(); step.AddToClassList("step"); step.pickingMode = PickingMode.Ignore; ladder.Add(step);
-                string cls = est == EstadoEscalon.Hecho ? "done" : est == EstadoEscalon.Actual ? "cur" : est == EstadoEscalon.Bloqueado ? "locked" : "next";
-                step.AddToClassList(cls);
-                var dot = new VisualElement(); dot.AddToClassList("step-dot"); dot.pickingMode = PickingMode.Ignore; step.Add(dot);
-                dot.Add(L("step-n", Economy.Num(e.Junta, 0)));
-                step.Add(L("step-name", e.Nombre));
-                step.Add(L("step-sub", est <= EstadoEscalon.Actual ? "×" + Economy.Num(e.Mult, 1) : est == EstadoEscalon.Siguiente ? Economy.Money(e.Costo) : "Bloqueado"));
-            }
-            if (S.mayor + 1 >= Economy.Mayor.Length) { shopList.Add(L("section", "Ya vendés por frasco: el escalón más alto")); return; }
-            shopList.Add(L("section", "Siguiente escalón"));
-            var n = Economy.Mayor[S.mayor + 1];
-            var row = Row(n.Nombre, $"Tiros de {n.Junta} cogollos y todo vale ×{Economy.Num(n.Mult, 1)}", out var tx);
-            AddBuy(row, tx, Economy.KeyMayor, n.Nombre, null);
-            for (int i = S.mayor + 2; i < Economy.Mayor.Length; i++)
-            {
-                var locked = Row(Economy.Mayor[i].Nombre, "Primero comprá " + ConArticulo(Economy.Mayor[i - 1].Nombre), out var ltx);
-                locked.AddToClassList("is-locked");
-                locked.Add(L("item-tag", "Bloqueado"));
-                shopList.Add(locked);
-            }
-        }
-
-        // Precios y faltantes se actualizan solos mientras la tienda está abierta.
-        void UpdateShop()
-        {
-            var S = g.S;
-            shopMoney.text = Economy.Money(S.money);
-            foreach (var row in rows)
-            {
-                if (row.buy == null) continue;
-                bool ok = g.CanBuy(row.key, out float cost, out _);
-                row.buy.text = Economy.Money(cost);
-                // los precios de millones no entraban en el botón (el ancho no se recalcula al cambiar el texto)
-                row.buy.style.minWidth = Mathf.Max(116, 44 + 17 * row.buy.text.Length);
-                row.buy.SetEnabled(ok);
-                row.el.EnableInClassList("is-short", !ok);
-                if (!ok) row.need.text = "Te faltan " + Economy.Money(cost - S.money);
-            }
-            for (int i = 0; i < tabCounts.Count; i++)
-            {
-                int n = (int)tab == i ? 0 : Tienda.Alcanzan(S, (Pestana)i);
-                tabCounts[i].text = n.ToString();
-                tabCounts[i].style.display = n > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            }
-            gordoText.text = g.EnTablero ? TableroDice() : Tienda.LocalDe(tab) == Local.Club ? GordoDice() : LocalDice(Tienda.LocalDe(tab));
-        }
-
-        // En los demás locales no atiende nadie todavía: un renglón que dice qué te alcanza ahí.
-        string LocalDice(Local l)
-        {
-            bool hay = Tienda.ProximoEn(g.S, l, out string nombre, out float costo);
-            return HudLogic.LocalFrase(boughtT > 0 ? boughtName : null, g.S.money, hay ? nombre : null, costo);
-        }
-
-        // Lo que dice el Gordo en el mostrador: lo último que compraste, el tanque lleno o lo próximo que te alcanza.
-        string GordoDice()
-        {
-            var S = g.S;
-            bool hay = Tienda.Proximo(S, out string nombre, out float costo, out string afuera);
-            return HudLogic.GordoFrase(boughtT > 0 ? boughtName : null, S.bag, Economy.Capacity(S), S.money, hay ? nombre : null, costo, Tienda.Donde(afuera), afuera == AspiRota.Item);
-        }
-
         // ───────── raza nueva: la única celebración ─────────
-        VisualElement nuevaScrim, nuevaBody, nuevaRotulo; Label nuevaNum; Label[] nuevaStats;
+        VisualElement nuevaScrim, nuevaBody; Label nuevaNum, nuevaNombre; Label[] nuevaStats;
 
         void BuildNuevaRaza(VisualElement r)
         {
             nuevaScrim = new VisualElement(); nuevaScrim.AddToClassList("scrim"); nuevaScrim.AddToClassList("scrim--fuerte"); nuevaScrim.style.display = DisplayStyle.None; r.Add(nuevaScrim);
-            var caja = Caja(true, out var body); nuevaScrim.Add(caja);
-            body.AddToClassList("nueva");
+            MuebleAncho(nuevaScrim, "tema--vivero", "Raza nueva", out _, out _, out var fondo, "ancho--bajo", "ancho--nueva");
+            var body = new VisualElement(); body.AddToClassList("nueva"); fondo.Add(body);
             nuevaBody = body;
             body.Add(new VisualElement()); // lugar de la foto (se reemplaza en ShowNuevaRaza)
             nuevaNum = L("raza-num", ""); body.Add(nuevaNum);
-            nuevaRotulo = Img("rotulo-raza"); body.Add(nuevaRotulo);
+            nuevaNombre = L("nueva-nombre", ""); body.Add(nuevaNombre);
             body.Add(L("body-text", "La tranquera de su corral ya está abierta."));
             var stats = new VisualElement(); stats.AddToClassList("stats"); body.Add(stats);
             nuevaStats = new Label[3];
@@ -513,20 +276,20 @@ namespace Cosecha
                 var st = new VisualElement(); st.AddToClassList("stat"); st.pickingMode = PickingMode.Ignore; stats.Add(st);
                 nuevaStats[i] = L("stat-b", ""); st.Add(nuevaStats[i]); st.Add(L("stat-s", subs[i]));
             }
-            body.Add(Btn("Seguir", () => g.CloseNuevaRaza(), "btn--menu", "btn--grande"));
+            body.Add(Btn("Seguir", () => g.CloseNuevaRaza(), "btn--menu"));
             body.Add(Pie((new[] { "Enter", "Esc" }, "también siguen")));
         }
 
         public void ShowNuevaRaza(int c)
         {
             if (nuevaScrim == null) return;
+            tienda.style.visibility = c < 0 ? Visibility.Visible : Visibility.Hidden;   // el panel del vivero no compite con la tarjeta
             if (c < 0) { nuevaScrim.style.display = DisplayStyle.None; return; }
             var S = g.S;
             nuevaBody.RemoveAt(0); nuevaBody.Insert(0, RazaPic(c, 180, 10, 0));
             nuevaBody[0].AddToClassList("nueva-pic");
-            nuevaNum.text = $"Raza nueva · {c + 1} de {Razas.Count}";
-            foreach (var k in Razas.Keys) nuevaRotulo.RemoveFromClassList("rotulo-raza--" + k);
-            nuevaRotulo.AddToClassList("rotulo-raza--" + Razas.Keys[c]);
+            nuevaNum.text = $"{c + 1} de {Razas.Count}";
+            nuevaNombre.text = Razas.Nombres[c];
             nuevaStats[0].text = Economy.Money(Economy.ValorCogollo(S, c));
             nuevaStats[1].text = Economy.Num(Economy.Rebrote(S, c), 0) + " s";
             nuevaStats[2].text = S.Plantas(c).ToString();
@@ -865,10 +628,10 @@ namespace Cosecha
         readonly float[] apuestas = new float[4];
         int dadoCara = 20; float dadoT, dadoGiro, dadoPunch; Jugada? ultima; float ultimoNeto;
 
-        void TimbaTab()
+        void TimbaTab(VisualElement into)
         {
             var S = g.S;
-            var card = new VisualElement(); card.AddToClassList("timba"); shopList.Add(card);
+            var card = new VisualElement(); card.AddToClassList("timba"); into.Add(card);
             dado = new VisualElement(); dado.AddToClassList("dado"); dado.pickingMode = PickingMode.Ignore;
             dado.generateVisualContent += DibujarDado; card.Add(dado);
             dadoNum = L("dado-num", dadoCara.ToString()); dado.Add(dadoNum);
@@ -878,8 +641,8 @@ namespace Cosecha
             timbaNeto = L("timba-neto", ""); txt.Add(timbaNeto);
             PintarResultado();
 
-            shopList.Add(L("section", "Cuánto ponés"));
-            var fila = new VisualElement(); fila.AddToClassList("apuestas"); shopList.Add(fila);
+            into.Add(Seccion("Cuánto ponés"));
+            var fila = new VisualElement(); fila.AddToClassList("apuestas"); into.Add(fila);
             apuestaBtns.Clear();
             int n = Timba.Apuestas(S, apuestas);
             for (int i = 0; i < n; i++)
@@ -890,12 +653,12 @@ namespace Cosecha
             }
             if (n == 0) fila.Add(L("body-text", "Con menos de $10 el Gordo no te deja jugar."));
 
-            shopList.Add(L("section", "La tabla"));
-            var tabla = new VisualElement(); tabla.AddToClassList("tabla"); shopList.Add(tabla);
+            into.Add(Seccion("La tabla"));
+            var tabla = new VisualElement(); tabla.AddToClassList("tabla"); into.Add(tabla);
             void Celda(string caras, string paga, string cls) { var c = new VisualElement(); c.AddToClassList("celda"); if (cls != null) c.AddToClassList(cls); c.Add(L("celda-caras", caras)); c.Add(L("celda-paga", paga)); tabla.Add(c); }
             Celda("1", "pifia", "is-pifia"); Celda("2 a 12", "perdés", null); Celda("13", "empate", null);
             Celda("14 a 18", "×2", "is-gana"); Celda("19", "×3", "is-gana"); Celda("20", "×5", "is-critico");
-            if (S.timba > 0) shopList.Add(L("timba-cuenta", $"{S.timba} {(S.timba == 1 ? "tirada" : "tiradas")} · {(S.timbaNeto >= 0 ? "ganás" : "perdés")} {Economy.Money(Mathf.Abs(S.timbaNeto))} en total"));
+            if (S.timba > 0) into.Add(L("timba-cuenta", $"{S.timba} {(S.timba == 1 ? "tirada" : "tiradas")} · {(S.timbaNeto >= 0 ? "ganás" : "perdés")} {Economy.Money(Mathf.Abs(S.timbaNeto))} en total"));
         }
 
         void PintarResultado()
@@ -1051,7 +814,7 @@ namespace Cosecha
         {
             if (g == null || root == null) return;
             var S = g.S;
-            AplicarTamano(); EncajarCajas(); OpcionesTick();   // HudOpciones.cs
+            AplicarTamano(); EncajarLienzos(); OpcionesTick();   // HudOpciones.cs y HudMueble.cs
             MoneyTick(dt);
             CargaTick(dt);
             cross.MarkDirtyRepaint();
@@ -1110,6 +873,7 @@ namespace Cosecha
             CasaTick(dt);
             BlackjackTick();
             if (g.ShopOpen && (shopTick -= dt) <= 0) { shopTick = 0.2f; UpdateShop(); }
+            if (g.ShopOpen) VidrieraTick();
 
             for (int i = toastList.Count - 1; i >= 0; i--)
             {

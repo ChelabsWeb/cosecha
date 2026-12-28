@@ -10,7 +10,7 @@ namespace Cosecha
 
         void AdminInterfaz()
         {
-            adminInterfazSec = L("section", "Interfaz"); adminList.Add(adminInterfazSec);
+            adminInterfazSec = Seccion("Interfaz"); adminList.Add(adminInterfazSec);
             var plata = AdminFila("Plata grande", "Deja la plata justo en ese monto, para ver cómo se abrevia arriba desde el millón.", null);
             plata.AddToClassList("item--grupo");
             foreach (float m in Game.AdminPlatas) { float mm = m; plata.Add(AdminBtn(Cifras.Hud(m), () => g.AdminPlataJusta(mm))); }

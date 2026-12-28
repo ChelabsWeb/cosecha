@@ -58,19 +58,16 @@ namespace Cosecha
 
         void BuildOpciones(VisualElement r)
         {
-            opcionesScrim = new VisualElement(); opcionesScrim.AddToClassList("scrim"); opcionesScrim.AddToClassList("scrim--crema");
+            opcionesScrim = new VisualElement(); opcionesScrim.AddToClassList("scrim");
             opcionesScrim.style.display = DisplayStyle.None; r.Add(opcionesScrim);
-            var caja = Caja(true, out var inner); opcionesScrim.Add(caja);
-            var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
-            head.Add(Img("rotulo-opciones"));
-            var tabs = new VisualElement(); tabs.AddToClassList("tabs"); tabs.AddToClassList("tabs--opciones"); head.Add(tabs);
+            MuebleAncho(opcionesScrim, "tema--pausa", "Opciones", out _, out var head, out var inner, "ancho--bajo");
+            var tabs = new VisualElement(); tabs.AddToClassList("tabs"); head.Add(tabs);
             for (int i = 0; i < OpPestanas.Length; i++)
             {
                 int p = i;
                 var b = new Button(() => OpcionesTab(p)) { text = "" }; b.AddToClassList("tab"); b.focusable = false; tabs.Add(b);
                 b.Add(L("tab-label", OpPestanas[i])); opTabs[i] = b;
             }
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
             head.Add(CloseButton(() => g.OpenOpciones(false)));
             var body = new VisualElement(); body.AddToClassList("opciones-cuerpo"); inner.Add(body);
             for (int i = 0; i < OpPestanas.Length; i++)
@@ -289,27 +286,6 @@ namespace Cosecha
 
         // El lienzo de ahora, en unidades de interfaz (las capturas lo anotan).
         public Vector2 Lienzo => root != null ? root.layout.size : Vector2.zero;
-
-        // Las cajas de crema anchas (mostrador, opciones, mesas) nunca se cortan: si el lienzo quedó más chico que la
-        // parte plana de la crema (interfaz al 130 % en una pantalla casi cuadrada), la caja se achica lo justo.
-        const float CajaAncho = 1400f + 2 * 30f, CajaAlto = 730f + 2 * 20f;   // la parte plana de .caja-ancha-in, con un aire
-        // La parte plana no está al medio de la imagen (350 px de borde a la izquierda, 290 a la derecha): con el lienzo
-        // más angosto que la crema, la caja se corre hasta 30 px para que el contenido quede centrado en la pantalla.
-        const float CajaCorrida = 30f;
-        Vector2 encajeVisto;
-        void EncajarCajas()
-        {
-            var lugar = root.layout.size;
-            if (float.IsNaN(lugar.x) || lugar.x <= 0 || lugar == encajeVisto) return;
-            encajeVisto = lugar;
-            float k = Ajustes.Encaje(CajaAncho, CajaAlto, lugar.x, lugar.y);
-            float corre = CajaCorrida * Mathf.Clamp01((Ajustes.AnchoBase - lugar.x) / (Ajustes.AnchoBase - Ajustes.Lienzo(Ajustes.Tamanos.Length - 1).x));
-            root.parent.Query<VisualElement>(className: "caja-ancha").ForEach(c =>
-            {
-                if (k < 1f) c.style.scale = new Scale(new Vector3(k, k, 1)); else c.style.scale = StyleKeyword.Null;
-                if (corre > 0.5f) c.style.translate = new Translate(-corre, 0); else c.style.translate = StyleKeyword.Null;
-            });
-        }
 
         // ───────── la pausa: dónde estabas ─────────
         VisualElement donde; Label dondeCuota, dondeCuotaDato, dondeDeuda, dondePartida; VisualElement dondeCuotaFila;

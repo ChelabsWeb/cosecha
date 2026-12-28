@@ -12,6 +12,9 @@ namespace Cosecha.Tests
     {
         public static readonly int[] Escala = { 20, 22, 26, 30, 38, 52 };
         public const int Piso = 20, GrandeSobreCeleste = 26;
+        // Fuera de la escala, y solo para las letras pintadas de un cartel de madera y el nombre de la raza nueva.
+        public const int Cartel = 72;
+        static bool EsCartel(string sel) => sel.EndsWith(".letrero") || sel == ".nueva-nombre";
 
         static string Uss() => File.ReadAllText(Path.Combine(Application.dataPath, "Cosecha", "UI", "Hud.uss"));
 
@@ -38,6 +41,7 @@ namespace Cosecha.Tests
                     var px = Regex.Match(m.Groups[1].Value.Trim(), @"^(\d+)px$");
                     Assert.IsTrue(px.Success, $"{sel}: «font-size: {m.Groups[1].Value}» no está en px enteros");
                     int n = int.Parse(px.Groups[1].Value);
+                    if (n == Cartel && EsCartel(sel)) continue;
                     Assert.Contains(n, Escala, $"{sel}: {n} px está fuera de la escala 20 · 22 · 26 · 30 · 38 · 52");
                 }
             Assert.Greater(vistos, 100);
@@ -59,6 +63,21 @@ namespace Cosecha.Tests
             Assert.AreEqual(6, Escala.Length);
             Assert.AreEqual(Piso, Escala[0]);
             for (int i = 1; i < Escala.Length; i++) Assert.Greater(Escala[i], Escala[i - 1]);
+        }
+
+        [Test]
+        public void Todas_las_imagenes_que_pide_existen()
+        {
+            string ui = Path.Combine(Application.dataPath, "Cosecha", "UI"); int vistas = 0;
+            foreach (Match m in Regex.Matches(Uss(), @"url\(""([^""]+)""\)")) { vistas++; FileAssert.Exists(Path.Combine(ui, m.Groups[1].Value)); }
+            Assert.Greater(vistas, 40);
+        }
+
+        [TestCase("club")] [TestCase("ferreteria")] [TestCase("vivero")] [TestCase("riego")] [TestCase("taller")] [TestCase("tablero")]
+        public void Cada_lugar_tiene_su_color(string tema)
+        {
+            StringAssert.IsMatch(@"\.tema--" + tema + @" \.mueble-cuerpo \{ background-color", Uss());
+            StringAssert.IsMatch(@"\.tema--" + tema + @" \.tablon-tabla \{ background-color", Uss());
         }
 
         [TestCase("--pistacho")]

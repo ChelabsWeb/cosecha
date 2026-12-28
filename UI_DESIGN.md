@@ -1,5 +1,22 @@
 # Cosecha · sistema de diseño de la interfaz
 
+## Los menús, «el local» (28/12/26): lo que vale hoy
+Reemplaza al estilo crema de pistacho (paneles, rótulos y chorreado borrados; queda el título del inicio y la mascota). **Cada menú es una cosa del lugar**, no un panel flotante.
+
+- **Mueble** (`HudMueble.cs`, `.mueble`): el cuerpo pintado del color del local y adentro una trama (`.trama`: tablas, perforado, chapa, celosía). Los colores son una clase `tema--<lugar>` en `Hud.uss`, los mismos del edificio en la plaza. Un lugar nuevo es un tema nuevo: `.mueble-cuerpo`, `.tablon-tabla`, `.letrero` y `.trama`.
+- **Cartel** (`.tablon`): marco de madera, tabla pintada y letras DynaPuff con relieve. Es lo único que va en 72 px (fuera de la escala, lo cuida `HudUssTests`).
+- **Panel de local** (`HudTienda.cs`): a la derecha, 1104 px y nunca más del 68 % del ancho; a la izquierda se ve el local de verdad con la cámara corrida (`CamaraLocal.cs`, `Game.Tienda.cs`) y, en el club, el Gordo 3D con su globo. Qué va en cada estante lo arma `Vidriera.cs` (pura, con tests).
+- **Producto** (`.prod`): el dibujo 3D arriba y la etiqueta colgada abajo con nombre y precio. Un clic elige; el botón, Enter u otro clic sobre lo elegido, compra. Estados: precio celeste (te alcanza), marrón (no te alcanza), silueta (trabado: la ficha dice qué falta), verde (completo). Después de comprar algo que desaparece del estante no queda nada elegido, así un doble clic no compra otra cosa.
+- **La etiqueta dice qué se paga**: «2 surcos · $20», «Abrir · $400.000». El aspersor lleva el nombre del corral; el empleado, su nombre, su foto y «Contratar». En un estante no hay dos cosas con el mismo nombre (hay test).
+- **Ficha** (`.vitrina-ficha`): lo elegido, qué hace, los niveles o los surcos, y el botón con el precio.
+- **Libreta del fiado** (`.libreta`): se abre tocando la cuota. Esc o E vuelven a los estantes; otra vez, cierran.
+- **Carteles colgados** (`.colgante`): la pausa y el inicio. Las sogas siempre salen de algo: del cartel de arriba, del título o del borde de la pantalla.
+- **Las fotos se achican antes de tener que bajar** (`Vidriera.Foto`, `FotoMedida`). Si igual sobra, abajo aparece una sombra. En 1920 × 1080 y en 1366 × 768 entra todo; al 130 % el vivero y la ferretería se bajan.
+- **Dibujos y texturas**: `cosecha-assets/blender/iconos_tienda.py` y después `cosecha-assets/tools/menu_piezas.py` (salen en `UI/Local/`). Algo nuevo para vender necesita su `Ic_<clave>.png` y su clase `.ic--<clave>`; si falta, falla `VidrieraTests`.
+- **Verificar**: `Cosecha.exe -autoshot-menus <carpeta>` (46 capturas y las compras de verdad).
+
+Lo que sigue es historia: el cuero, la crema y la pasada de HUD. Del HUD de la escena, las cifras y los tokens de estado siguen valiendo.
+
 Leer antes de tocar `Assets/Cosecha/UI/Hud.uss` o de armar un menú nuevo. Los tokens viven en `:root` del USS; los componentes, en `Hud.cs` (helpers `Panel`, `CloseButton`, `Key`, `Control`, `Btn`).
 
 ## Referencias (qué se toma de cada una)

@@ -206,19 +206,6 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Cada_local_recomienda_solo_lo_suyo()
-        {
-            var s = new GameState { money = 0 };
-            Assert.IsTrue(Tienda.ProximoEn(s, Local.Ferreteria, out string nombre, out float costo));
-            Assert.AreEqual("Guantes", nombre); Assert.AreEqual(5f, costo);
-            StringAssert.Contains("te faltan", HudLogic.LocalFrase(null, 0, nombre, costo));
-            StringAssert.Contains("Te alcanza", HudLogic.LocalFrase(null, 5, nombre, costo));
-            StringAssert.Contains("Compraste Guantes", HudLogic.LocalFrase("Guantes", 0, nombre, costo));
-            Assert.IsFalse(Tienda.ProximoEn(s, Local.Riego, out _, out _), "sin tijeras no hay nada para comprar en riego");
-            Assert.IsNotEmpty(HudLogic.LocalFrase(null, 0, null, 0));
-        }
-
-        [Test]
         public void Los_vehiculos_quedan_entre_el_taller_y_el_camino()
         {
             foreach (var v in new[] { Vehiculo.Bici, Vehiculo.Cuatri })

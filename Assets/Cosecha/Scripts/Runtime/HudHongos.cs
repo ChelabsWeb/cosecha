@@ -73,7 +73,7 @@ namespace Cosecha
         {
             var S = g.S;
             if (!Hongos.Abierto(S)) return;
-            shopList.Add(L("section", "Hongos"));
+            shopList.Add(Seccion("Hongos"));
             for (int e = 0; e < Hongos.Especies; e++)
             {
                 string k = Hongos.KeyEspecie(e);
@@ -86,7 +86,7 @@ namespace Cosecha
                 if (!locked) for (int i = 0; i < Hongos.CanterosMax; i++) { var pip = new VisualElement(); pip.AddToClassList("pip"); pip.EnableInClassList("pip--on", i < Hongos.Canteros(S, e)); pips.Add(pip); }
                 AddBuy(row, tx, k, Hongos.Nombres[e], max ? "Completo" : locked ? "Bloqueado" : null);
             }
-            shopList.Add(L("section", "Riego y canasta"));
+            shopList.Add(Seccion("Riego y canasta"));
             foreach (var k in new[] { Hongos.KeyRiego, Hongos.KeyCanasta, Hongos.KeyAbanico })
             {
                 g.CanBuy(k, out _, out string blocked);
@@ -116,7 +116,7 @@ namespace Cosecha
         {
             var S = g.S;
             if (!Cueva.Abierta(S)) return;
-            adminList.Add(L("section", "Los hongos"));
+            adminList.Add(Seccion("Los hongos"));
             AdminClave(Macetas.KeyNivel);
             if (!Hongos.Abierto(S)) return;
             AdminFila("Madurar los hongos", "Todo lo plantado, listo para juntar.", null, ("Madurar", g.AdminHongosMaduros));

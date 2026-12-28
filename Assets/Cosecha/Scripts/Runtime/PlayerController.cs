@@ -22,6 +22,7 @@ namespace Cosecha
         [HideInInspector] public bool inputBlocked;
         // La vista de arriba del blackjack (Tab): 0 = los ojos, 1 = la cámara en arribaPos mirando con arribaRot.
         [HideInInspector] public float arriba; [HideInInspector] public Vector3 arribaPos; [HideInInspector] public Quaternion arribaRot = Quaternion.identity;
+        [HideInInspector] public float arribaFov;            // el campo de visión de esa cámara (0: el de siempre)
         [HideInInspector] public bool resorte;               // Zapatillas con resorte: Espacio salta la valla (Salto.cs)
         // Montado en el montacargas (Cueva.cs): los pies siguen ese punto de la plataforma y solo se mira alrededor.
         [HideInInspector] public Transform montura; [HideInInspector] public Vector3 monturaLocal;
@@ -144,6 +145,7 @@ namespace Cosecha
                 cameraPivot.SetPositionAndRotation(Vector3.Lerp(cameraPivot.position, arribaPos, k), Quaternion.Slerp(cameraPivot.rotation, arribaRot, k));
             }
             if (cam) cam.fieldOfView = baseFov + (Ajustes.Fov(Opciones.Actual.fov) - Ajustes.FovBase) + Ajustes.Movimiento(fovKick * 6f + fovExtra, quieto);
+            if (cam && arribaFov > 0) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, arribaFov, arriba * arriba * (3 - 2 * arriba));
             CamaraTercera(dt, rodando);
         }
 

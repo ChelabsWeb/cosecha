@@ -1,5 +1,5 @@
-// El panel de admin (F1, Admin.cs): atajos para probar. La misma crema ancha del mostrador, sin el Gordo ni las
-// pestañas: una grilla de tarjetas con el botón a la derecha. Nada de lo que se aprieta acá se cobra.
+// El panel de admin (F1, Admin.cs): atajos para probar. Un mueble ancho (HudMueble.cs) con
+// una grilla de tarjetas con el botón a la derecha. Nada de lo que se aprieta acá se cobra.
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,20 +11,16 @@ namespace Cosecha
 
         void BuildAdmin(VisualElement r)
         {
-            adminScrim = new VisualElement(); adminScrim.AddToClassList("scrim"); adminScrim.AddToClassList("scrim--crema");
+            adminScrim = new VisualElement(); adminScrim.AddToClassList("scrim");
             adminScrim.AddToClassList("mostrador"); adminScrim.AddToClassList("admin");
             adminScrim.style.display = DisplayStyle.None; r.Add(adminScrim);
-            var caja = Caja(true, out var inner); adminScrim.Add(caja);
-            var head = new VisualElement(); head.AddToClassList("cabecera"); inner.Add(head);
-            head.Add(L("tablero-titulo", "Admin"));
+            MuebleAncho(adminScrim, "tema--admin", "Admin", out _, out var head, out var inner);
             head.Add(L("admin-sub", "Atajos para probar. Nada de esto se cobra."));
-            var gap = new VisualElement(); gap.style.flexGrow = 1; head.Add(gap);
             adminMoney = L("shop-money", "$0"); head.Add(adminMoney);
             head.Add(CloseButton(() => g.OpenAdmin(false)));
 
-            var body = new VisualElement(); body.AddToClassList("mostrador-cuerpo"); inner.Add(body);
             adminScroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, mouseWheelScrollSize = 90 };
-            adminScroll.AddToClassList("grilla-scroll"); body.Add(adminScroll);
+            adminScroll.AddToClassList("grilla-scroll"); inner.Add(adminScroll);
             adminList = adminScroll.contentContainer; adminList.AddToClassList("grilla");
             inner.Add(Pie((new[] { "Clic" }, "aplicar"), (new[] { "F1", "Esc" }, "cerrar")));
         }
@@ -100,16 +96,16 @@ namespace Cosecha
             adminMoney.text = Economy.Money(S.money);
 
             // arriba de todo, para que quien entra a probar lo encuentre sin buscar
-            adminList.Add(L("section", "Todo junto"));
+            adminList.Add(Seccion("Todo junto"));
             AdminFila("Desbloquear todo", "El juego entero: la deuda saldada, la casa del Gordo, la cueva y todo comprado. O solo la chacra, que deja la deuda: siguen las cuotas y los encargos.",
                       null, ("Todo el juego", g.AdminTodoElJuego), ("Solo la chacra", g.AdminTodo)).AddToClassList("item--grupo");
 
-            adminList.Add(L("section", "Plata"));
+            adminList.Add(Seccion("Plata"));
             var plata = AdminFila("Sumar plata", "Se suma a la que tenés. No cuenta como plata ganada.", null);
             plata.AddToClassList("item--grupo");
             foreach (float m in Admin.Montos) { float mm = m; plata.Add(AdminBtn("+" + Economy.Money(m), () => g.AdminPlata(mm))); }
 
-            adminList.Add(L("section", "Avance"));
+            adminList.Add(Seccion("Avance"));
             if (Deuda.Saldada(S)) AdminFila("Deuda saldada", "La trampilla de la cueva ya no tiene candado.", "Hecho");
             else AdminFila(Deuda.Nombre(S), "La da por pagada. La última cuota abre la cueva.", null,
                            ("Pagar", () => g.AdminComprar(Deuda.Key)), ("Saldar todo", g.AdminSaldar));
@@ -133,7 +129,7 @@ namespace Cosecha
             AdminFila("Tierra curtida", $"Barrer curte el corral: {Barrido.CurtidoPorciento(1)} más por nivel. Hoy, {Admin.CurtidoResumen(S)}.", null,
                       ("Subir", () => g.AdminCurtir(true)), ("A cero", () => g.AdminCurtir(false)));
 
-            adminList.Add(L("section", "En el momento"));
+            adminList.Add(Seccion("En el momento"));
             AdminFila("Madurar las plantas", "Todas listas para cosechar, las de arriba y las de la cueva.", null, ("Madurar", g.AdminMadurar));
             if (Peones.Cuantos(S) > 0)   // línea chacra, vuelta 2
                 AdminFila("Llamar a la cuadrilla", $"Todos al corral más cercano por {Llamado.Dura:0} segundos. Jugando, con C.", null, ("Llamarlos", g.AdminLlamar));
@@ -159,18 +155,18 @@ namespace Cosecha
 
             AdminInterfaz();   // línea hud (HudAdminInterfaz.cs): plata grande y tanque casi lleno
 
-            adminList.Add(L("section", "Herramientas"));
+            adminList.Add(Seccion("Herramientas"));
             foreach (var k in Admin.Herramientas()) AdminClave(k);
-            adminList.Add(L("section", "Mejoras"));
+            adminList.Add(Seccion("Mejoras"));
             foreach (var k in Admin.Mejoras()) AdminClave(k);
             if (Riego.Tiene(S))
             {
-                adminList.Add(L("section", "Aspersores"));
+                adminList.Add(Seccion("Aspersores"));
                 foreach (var k in Admin.Aspersores()) AdminClave(k);
             }
             if (Cueva.Abierta(S))
             {
-                adminList.Add(L("section", "La cueva"));
+                adminList.Add(Seccion("La cueva"));
                 foreach (var k in Admin.DeLaCueva()) AdminClave(k);
             }
             AdminHongos();   // línea hongos (HudHongos.cs)

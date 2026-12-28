@@ -136,15 +136,6 @@ namespace Cosecha
             return mejor != null;
         }
 
-        // Lo próximo dentro de un solo local.
-        public static bool ProximoEn(GameState s, Local l, out string nombre, out float costo)
-        {
-            string mejor = null; float min = float.MaxValue;
-            for (int p = 0; p < Pestanas; p++) if (LocalDe((Pestana)p) == l) Barato(s, Claves(s, (Pestana)p), ref mejor, ref min);
-            nombre = mejor != null ? Nombre(mejor, s) : null; costo = mejor != null ? min : 0;
-            return mejor != null;
-        }
-
         // Si en la lista hay algo disponible más barato que lo que se traía, lo cambia. Devuelve si cambió.
         static bool Barato(GameState s, IEnumerable<string> claves, ref string mejor, ref float min)
         {

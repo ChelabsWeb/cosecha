@@ -133,14 +133,6 @@ namespace Cosecha
             return $"¿{proximo}? Te faltan {Economy.Money(proximoCosto - money)}. Andá a cosechar.";
         }
 
-        // En los locales del pueblo, donde todavía no atiende nadie: lo que acabás de comprar o lo próximo de ahí.
-        public static string LocalFrase(string recienComprado, float money, string proximo, float costo)
-        {
-            if (recienComprado != null) return $"Compraste {recienComprado}.";
-            if (proximo == null) return "Por ahora no queda nada para comprar acá.";
-            return money >= costo ? $"Te alcanza para {proximo}." : $"Para {proximo} te faltan {Economy.Money(costo - money)}.";
-        }
-
         // ───────── anillos de rebrote ─────────
         public const float RingCerca = 6f, RingFundido = 10f, RingLejos = 14f, RingMira = 60f, RingSeparacion = 34f;
 

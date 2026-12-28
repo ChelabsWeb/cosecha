@@ -60,6 +60,7 @@ namespace Cosecha
             if (elGordo) { yield return RecorrerGordo(g, gordo); yield break; }
             if (pistaccio) { yield return RecorrerPistaccio(g); yield break; }   // AutoShot.Pistaccio.cs
             if (modoHud) { yield return RecorrerHud(g); yield break; }   // AutoShot.Hud.cs
+            if (modoMenus) { yield return RecorrerMenus(g); yield break; }   // AutoShot.Menus.cs
             if (ui) { yield return RecorrerInterfaz(g, gordo); yield break; }
             if (corrales) { yield return RecorrerCorrales(g, gordo); yield break; }
             if (fumar) { yield return RecorrerFumar(g, gordo); yield break; }
