@@ -51,6 +51,8 @@ namespace Cosecha
                 case Fase.Volcada: pies = true; return PosesPeon.Volcada(faseT);
                 case Fase.Pose: return PosesPeon.Rayo(faseT);
                 case Fase.Sienta: return PosesPeon.Sienta(faseT);
+                case Fase.Convida: return PoseConvite();       // Peon.Fuma.cs
+                case Fase.Palida: return PosesPeon.Palido(faseT, faseT + Colocon.palida);
                 default: return lleva ? PosesPeon.Lleva(cuerpo.Fase) : default;
             }
         }
@@ -62,6 +64,7 @@ namespace Cosecha
             rapidez = Mathf.Lerp(rapidez, camino ? Mathf.Min(d.magnitude / dt, 9f) : 0, 1 - Mathf.Exp(-12f * dt));
             aire = Mathf.MoveTowards(aire, hopT >= 0 ? 1 : 0, dt / 0.12f);
             var meta = Quiere(out bool latigazo);
+            Notar(ref meta);
             pose = PosePeon.Lerp(pose, meta, 1 - Mathf.Exp(-(latigazo ? 32f : 15f) * dt), 1 - Mathf.Exp(-(latigazo ? 45f : 12f) * dt));
             // sin nada que hacer: cruza los brazos y, si pasás cerca, te mira
             bool libre = fase == Fase.Quieto && rapidez < 0.2f && carga == 0;
@@ -74,7 +77,8 @@ namespace Cosecha
             mirando = Mathf.MoveTowards(mirando, mira ? 1 : 0, dt / 0.6f);
             cuerpo.modelo.localPosition = posModelo + Vector3.up * alto;
             cuerpo.Empunar(Golpe == Golpe.Saque && (fase == Fase.Prepara || fase == Fase.Festeja));
-            if (cuerpo.Visible) cuerpo.Mover(pose, rapidez, aire, cruza, ojos, Paso.Pase(mirando), fase == Fase.Cosecha, dt);
+            if (cuerpo.Visible) cuerpo.Mover(pose, rapidez, aire, cruza, ojos, Paso.Pase(mirando), fase == Fase.Cosecha || (fase == Fase.Convida && (llego || loTiene)) || fase == Fase.Palida, dt);
+            if (cuerpo.Visible) cuerpo.Palidez(Mathf.MoveTowards(cuerpo.palidez, Colocon.Palido || (fase == Fase.Convida && Colocon.palida > 0) ? 1 : 0, dt / 1.5f));
         }
     }
 }

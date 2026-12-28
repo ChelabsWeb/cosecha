@@ -111,10 +111,11 @@ namespace Cosecha
 
         // Las plantas que el empleado corta de paso con la suya: las maduras y libres de al lado (Peones.Manojo).
         readonly List<int> vecinas = new List<int>();
-        public void Manojo(Plant centro, List<Plant> salida)
+        public void Manojo(Plant centro, List<Plant> salida, float mas = 1f)
         {
             salida.Clear();
-            if (Peones.Manojo <= 1) return;
+            int cuantas = Mathf.RoundToInt(Peones.Manojo * mas);
+            if (cuantas <= 1) return;
             cands.Clear(); candPlants.Clear(); int yo = -1;
             foreach (var p in g.field.plants)
             {
@@ -123,8 +124,24 @@ namespace Cosecha
                 cands.Add(new Peones.Cand { x = p.x, z = p.z, lista = p.g >= 1, libre = p.res == null && !tomadas.Contains(p), corral = p.raza });
                 candPlants.Add(p);
             }
-            Peones.Vecinas(cands, yo, Peones.Manojo - 1, Peones.RadioManojo, vecinas);
+            Peones.Vecinas(cands, yo, cuantas - 1, Peones.RadioManojo * Mathf.Sqrt(mas), vecinas);
             foreach (int i in vecinas) salida.Add(candPlants[i]);
+        }
+
+        // ¿Tiene cerca a uno que baila? (Convite.cs; el que baila no se contagia a sí mismo)
+        public bool Contagiado(Peon yo)
+        {
+            if (yo.Colocon.Efecto == 5 || yo.Colocon.Palido) return false;
+            foreach (var o in peones) if (o && o != yo && o.Colocon.Efecto == 5 && (o.transform.position - yo.transform.position).sqrMagnitude < Convite.Contagia * Convite.Contagia) return true;
+            return false;
+        }
+        public void CortarPegues() { foreach (var p in peones) if (p) p.Colocon.Cortar(); }
+        // Al que le ofrecés el porro: el más centrado en la mira de los que tenés cerca.
+        public Peon ParaConvidar(Vector3 ojos, Vector3 mira)
+        {
+            Peon mejor = null; float m = 0;
+            foreach (var p in peones) if (p && p.PuedeFumar && Convite.AlAlcance(ojos, mira, p.transform.position, out float c) && c > m) { m = c; mejor = p; }
+            return mejor;
         }
 
         // Separación: que no caminen uno adentro del otro.
@@ -144,7 +161,7 @@ namespace Cosecha
 
     public sealed partial class Peon : MonoBehaviour
     {
-        enum Fase { Quieto, Va, Cosecha, Vuelve, Vuelca, Tira, Festeja, Aguarda, Prepara, Volcada, Pose, Sienta }
+        enum Fase { Quieto, Va, Cosecha, Vuelve, Vuelca, Tira, Festeja, Aguarda, Prepara, Volcada, Pose, Sienta, Convida, Palida }
 
         public string Nombre { get; private set; }
         public int Indice { get; private set; }
@@ -200,11 +217,13 @@ namespace Cosecha
         {
             faseT += dt; EnFase[(int)fase] += dt;
             camino = false;
+            PegueTick(dt, g);                              // Peon.Fuma.cs
             switch (fase)
             {
                 case Fase.Quieto:
                     if ((esperaT -= dt) <= 0)
                     {
+                        if (carga >= Peones.CargaDe(Indice)) { IrATolva(); break; }    // lo cortaste en el camino para convidarlo
                         meta = cq.Buscar(transform.position, g.ZonaPeon(Indice));   // la suya, o el corral al que lo llamaste (Game.Chacra.cs)
                         int corral = CorralDeEspera(g);
                         if (meta != null) Cambiar(Fase.Va);
@@ -230,7 +249,7 @@ namespace Cosecha
                     Mirar(new Vector3(meta.x, 0, meta.z), dt);
                     if (meta.g < 1) { Liberar(); Cambiar(Fase.Quieto); break; }
                     meta.tug = Mathf.Max(meta.tug, 0.5f + 0.5f * Mathf.Sin(faseT * 18f));
-                    if (faseT >= Peones.Cosecha(g.S, Indice)) Cosechar(g);
+                    if (faseT >= Peones.Cosecha(g.S, Indice) / Corte) Cosechar(g);
                     break;
                 case Fase.Vuelve:
                     if (alAcoplado != g.EsAcoplado(boca)) { IrATolva(); break; }   // se lo llevaron (o ya se llenó): busca otra boca
@@ -265,6 +284,10 @@ namespace Cosecha
                     break;
                 case Fase.Sienta:
                     if (faseT >= 3f) { Cambiar(Fase.Quieto); esperaT = 0.2f; }
+                    break;
+                case Fase.Convida: ConviteTick(dt, g); break;
+                case Fase.Palida:
+                    if (!Colocon.Palido) { Cambiar(Fase.Quieto); Descansa(); }
                     break;
                 case Fase.Vuelca:
                     Mirar(boca, dt);
@@ -347,10 +370,11 @@ namespace Cosecha
             float val = Peones.ValorPlanta(g.S, p.raza, p.gold, p.arco);
             g.CosechaPeon(p);
             Liberar();
-            valorCarga += val; carga++;
+            float paga = Colocon.Trabajo.Paga;             // el pegue: elige mejor (Convite.cs)
+            valorCarga += val * paga; carga++;
             // el manojo: de paso corta las maduras de al lado
-            cq.Manojo(p, manojo);
-            foreach (var v in manojo) { valorCarga += Peones.ValorPlanta(g.S, v.raza, v.gold, v.arco); carga++; g.CosechaPeon(v); }
+            cq.Manojo(p, manojo, Colocon.Trabajo.Manojo);
+            foreach (var v in manojo) { valorCarga += Peones.ValorPlanta(g.S, v.raza, v.gold, v.arco) * paga; carga++; g.CosechaPeon(v); }
             Cortadas += 1 + manojo.Count;
             if (EsCurri) { ElegirBoca(); Cambiar(Fase.Tira); hacia = boca; return; }
             if (canasto) canasto.gameObject.SetActive(true);
@@ -363,7 +387,7 @@ namespace Cosecha
             Vector3 mano = SaleDeLaMano;
             Vector3 aro = boca + Vector3.down * 0.05f;
             Vector3 d = aro - mano; d.y = 0; distTiro = d.magnitude;
-            erro = FestejoFijo == null && Peones.Erra(Rnd);
+            erro = FestejoFijo == null && Peones.Erra(DadoErra);
             festejo = FestejoFijo ?? Peones.FestejoCurri(distTiro, Rnd);
             if (erro) aro = Errada(g, aro);
             float t = Peones.Vuelo(distTiro);
@@ -428,7 +452,7 @@ namespace Cosecha
                 {
                     Vector3 desde = pelota.p, aro = boca + Vector3.down * 0.05f;
                     Vector3 d = aro - desde; d.y = 0; distTiro = d.magnitude;
-                    erro = FestejoFijo == null && Peones.Erra(Golpe, Rnd);
+                    erro = FestejoFijo == null && Peones.Erra(Golpe, DadoErra);
                     if (erro) aro = Errada(g, aro);
                     float t = Peones.VueloDe(Golpe, distTiro);
                     Vector3 extra = Golpe == Golpe.TiroLibre ? Peones.Comba(desde, aro, true) : Vector3.zero;
@@ -450,12 +474,13 @@ namespace Cosecha
             Vector3 p = transform.position, d = a - p; d.y = 0;
             float m = d.magnitude;
             if (m <= llegar && hopT < 0) return true;
+            if (tosiendo > 0 && hopT < 0) return false;     // frenó a toser
             // si en el medio hay un local del pueblo, lo rodea
             var via = Pueblo.Rumbo(new Vector2(p.x, p.z), new Vector2(a.x, a.z));
             if (via.x != a.x || via.y != a.z) { a = new Vector3(via.x, 0, via.y); d = a - p; d.y = 0; m = d.magnitude; }
             Vector3 dir = d / Mathf.Max(m, 1e-4f);
             Mirar(a, dt);
-            float v = Peones.PasoDe(cq.Estado, Indice);
+            float v = Peones.PasoDe(cq.Estado, Indice) * Colocon.Trabajo.Paso;
             // la valla se salta de un brinco
             if (hopT < 0 && Physics.Raycast(p + Vector3.up * 0.55f, dir, out var hit, 0.75f, ~0, QueryTriggerInteraction.Ignore) && hit.collider.name == "Choque")
             hopT = 0;

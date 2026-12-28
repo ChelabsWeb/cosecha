@@ -91,7 +91,7 @@ namespace Cosecha
             // el eje del porro (del filtro a la brasa), hacia dónde van los dedos y el punto donde lo pinza: en reposo y en la boca
             Vector3 eje0 = Vector3.Slerp(t * new Vector3(0.55f, 0.1f, 0.8f), t * new Vector3(0.95f, 0.05f, 0.3f), lia), eje1 = h * new Vector3(-0.42f, -0.16f, 1f).normalized;
             Vector3 dir0 = Vector3.Slerp(t * new Vector3(-0.72f, 0.3f, 0.6f), t * new Vector3(-0.35f, 0.25f, 0.9f), lia), dir1 = h * new Vector3(-0.66f, 0.72f, 0.1f);
-            Vector3 p0 = Vector3.Lerp(brazoD.sup.position + t * new Vector3(-0.02f, -0.25f, 0.29f), panza + frota, lia) + t * new Vector3(0.22f, 0.12f, 0.16f) * tiro;
+            Vector3 p0 = Vector3.Lerp(brazoD.sup.position + t * new Vector3(-0.02f, -0.25f, 0.29f), panza + frota, lia) + t * new Vector3(0.22f, 0.12f, 0.16f) * tiro + t * new Vector3(-0.14f, 0.1f, 0.33f) * (fu?.Ofrece ?? 0);
             Vector3 p1 = BocaPos + eje1 * pinzaEn;
             Vector3 eje = Vector3.Slerp(eje0, eje1, k).normalized, dir = Quaternion.AngleAxis(tiro * 40f, t * Vector3.up) * Vector3.Slerp(dir0, dir1, k);
             dir = (dir - eje * Vector3.Dot(dir, eje)).normalized;

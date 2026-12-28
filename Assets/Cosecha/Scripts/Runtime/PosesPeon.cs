@@ -73,7 +73,7 @@ namespace Cosecha
         }
     }
 
-    public static class PosesPeon
+    public static partial class PosesPeon
     {
         public static readonly Vector3 Suelta = new Vector3(12, 16, 6), Puno = new Vector3(64, 68, 32), Abierta = new Vector3(2, 3, -6), Senala = new Vector3(0, 74, 38), Agarra = new Vector3(26, 30, 14);
 

@@ -26,10 +26,10 @@ namespace Cosecha
         static int MayorEje(Vector3 v) { v = new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); return v.x >= v.y && v.x >= v.z ? 0 : v.y >= v.z ? 1 : 2; }
 
         // Se consume desde la punta: el papel se achica hacia el filtro y la brasa lo sigue. Y pinta la brasa y la ceniza.
-        public void Pintar(Fumada f)
+        public void Pintar(Fumada f) => Pintar(f.Largo, f.Encendido ? f.Brasa : 0);
+        public void Pintar(float largo, float b)
         {
-            Acortar(f.Largo);
-            float b = f.Encendido ? f.Brasa : 0;
+            Acortar(largo);
             if (brasa) ViewModel.PintarBrasa(brasa, b, mpb);
             ViewModel.PintarCeniza(papelR, ceniza, b, mpb);
         }

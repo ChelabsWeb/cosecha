@@ -51,6 +51,29 @@ namespace Cosecha
         public bool Visible => !piel || piel.isVisible;
         public Vector3 ManoL => L.palma.position;
         public Vector3 ManoR => R.palma.position;
+        public Vector3 Boca => labios.position;
+        public float Escala => escala;
+        // Entre las yemas del índice y el pulgar de la derecha: ahí va el porro.
+        public Vector3 Yemas => (indice.TransformPoint(yemaI) + pulgar.TransformPoint(yemaP)) * 0.5f;
+        readonly Transform indice, pulgar; readonly Vector3 yemaI, yemaP;
+        // Un lugar del mundo visto desde el medio de los hombros, como lo escriben las poses (PoseBrazo.mano).
+        public Vector3 EnPecho(Vector3 mundo) => Quaternion.Inverse(pecho.rotation * pechoInv) * (mundo - (L.m.sup.position + R.m.sup.position) * 0.5f) / escala;
+
+        // Blanco como un papel (Convite.Palida): solo la piel, y solo mientras le dura.
+        public float palidez { get; private set; }
+        MaterialPropertyBlock mpb; static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"); static readonly Color Papel = new Color(0.84f, 0.92f, 0.78f);
+        public void Palidez(float k)
+        {
+            if (k == palidez || !piel) return;
+            palidez = k; mpb ??= new MaterialPropertyBlock();
+            var ms = piel.sharedMaterials;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                if (!ms[i] || !ms[i].name.Contains("Piel") || !ms[i].HasProperty(BaseColorId)) continue;
+                mpb.Clear(); mpb.SetColor(BaseColorId, Color.Lerp(ms[i].GetColor(BaseColorId), Papel, 0.62f * k));
+                piel.SetPropertyBlock(k > 0 ? mpb : null, i);
+            }
+        }
         // Hacia dónde mira la cara.
         public Quaternion Mirada => cabeza.rotation * cabezaInv;
 
@@ -89,6 +112,12 @@ namespace Cosecha
             Quaternion Plano(Miembro m) => inv * Quaternion.FromToRotation(m.punta.position - m.sup.position, -up) * m.punta.rotation;
             Vector3 Pisa(Miembro m) { Vector3 a = inv * (m.sup.position - raiz.position); return new Vector3(a.x * 1.12f, a.y - Vector3.Distance(m.punta.position, m.sup.position), a.z); }
             planoL = Plano(piernaL); planoR = Plano(piernaR); pisaL = Pisa(piernaL); pisaR = Pisa(piernaR);
+            Vector3 Yema(string dedo, out Transform hueso)
+            {
+                Transform a = F(dedo + "1R"), b = F(dedo + "2R"); hueso = b;
+                return b.InverseTransformPoint(b.position + (b.position - a.position) * 0.95f);
+            }
+            yemaI = Yema("Indice", out indice); yemaP = Yema("Pulgar", out pulgar);
             Transform pa = F("PeloA"), pb = F("PeloB");
             if (pa && pb) melena = new Colgante(pa, pb, pb.position + (pb.position - pa.position).normalized * 0.09f);
 

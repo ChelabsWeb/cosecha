@@ -58,6 +58,7 @@ namespace Cosecha
             if (cuerpo) { yield return RecorrerCuerpo(g); yield break; }   // AutoShot.Cuerpo.cs
             if (equipo) { yield return RecorrerEquipo(g); yield break; }
             if (elGordo) { yield return RecorrerGordo(g, gordo); yield break; }
+            if (convite) { yield return RecorrerConvite(g); yield break; }   // AutoShot.Convite.cs
             if (pistaccio) { yield return RecorrerPistaccio(g); yield break; }   // AutoShot.Pistaccio.cs
             if (modoHud) { yield return RecorrerHud(g); yield break; }   // AutoShot.Hud.cs
             if (modoMenus) { yield return RecorrerMenus(g); yield break; }   // AutoShot.Menus.cs

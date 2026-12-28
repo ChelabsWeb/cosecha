@@ -2,7 +2,7 @@
 // porro y el encendedor lo prende. Queda en la mano: cada G es una pitada (sube a la boca, la brasa se aviva,
 // baja y largás el humo o los anillos). Son tres pitadas; con la última, o con un clic, tirás la colilla.
 // El pegue arranca con la primera pitada, cada pitada lo renueva y depende de la raza del cogollo.
-// Es cómico y visual: no da ventajas de juego (ver Pegue.cs para lo que se ve).
+// A vos no te da ventajas de juego: es cómico y visual (ver Pegue.cs). A los empleados sí les cambia el trabajo (Convite.cs).
 // Lógica pura, sin escena: la prueban los tests de EditMode. Las curvas de la mano también viven acá.
 using System;
 using UnityEngine;
@@ -17,11 +17,15 @@ namespace Cosecha
         public const float Sube = 0.38f, Chupa = 1.05f, Baja = 1.55f, PitadaFin = 1.85f;
         // Colilla: amague, la suelta y la mano vuelve con la herramienta.
         public const float Suelta = 0.22f, Vuelve = 0.62f;
+        // Convidar (Convite.cs): estirás la mano y se la aguantás (el reloj para en Extiende) hasta que el empleado la tiene al
+        // alcance; lo agarra, pita él, larga el humo y te lo devuelve. Con la última se lo queda.
+        public const float Extiende = 0.35f, Toma = 0.6f, SubeEl = 1.05f, ChupaEl = 1.8f, BajaEl = 2.3f, TiendeEl = 3.1f, Devuelve = 3.3f, ConvidaFin = 3.75f;
         public const int Pitadas = 3;
         public const float EntreAnillos = 0.28f, LargoFinal = 0.55f;
 
-        public enum Estado { Armando, Prendido, Pitando, Tirando, Terminada }
-        [Flags] public enum Evento { Nada = 0, Saca = 1, Llama = 2, Prende = 4, Inhala = 8, Pega = 16, Anillo = 32, Suelta = 64, Termina = 128 }
+        public enum Estado { Armando, Prendido, Pitando, Tirando, Terminada, Convidando }
+        [Flags] public enum Evento { Nada = 0, Saca = 1, Llama = 2, Prende = 4, Inhala = 8, Pega = 16, Anillo = 32, Suelta = 64, Termina = 128,
+            Pasa = 256, InhalaEl = 512, PegaEl = 1024, Vuelve = 2048, SeLoQueda = 4096 }
 
         public readonly int raza; public readonly bool primera;
         public Estado estado { get; private set; }
@@ -52,6 +56,27 @@ namespace Cosecha
             return true;
         }
 
+        // Se lo ofrecés a un empleado. «alcanza»: ya lo tiene a mano (lo dice Peon); mientras no, seguís con el brazo estirado.
+        public bool Convidar()
+        {
+            if (estado != Estado.Prendido || pitadas >= Pitadas) return false;
+            estado = Estado.Convidando; t = 0; espera = 0; alcanza = false;
+            return true;
+        }
+        public bool alcanza;
+        public float espera { get; private set; }     // cuánto hace que está el brazo estirado
+        public bool Ofreciendo => estado == Estado.Convidando && t < Toma;
+        public bool LoTieneEl => estado == Estado.Convidando && t >= Toma && t < Devuelve;
+        // Todavía no lo agarró: te lo quedás.
+        public void Arrepentirse() { if (Ofreciendo) { estado = Estado.Prendido; t = 0; } }
+        // Te fuiste mientras lo tenía: se lo fuma él. La mano vuelve con la herramienta.
+        public Evento SeLoQuedo()
+        {
+            if (!LoTieneEl) return Evento.Nada;
+            estado = Estado.Tirando; t = (Suelta + Vuelve) / 2;       // la mano está abajo y vacía: vuelve con lo que tenía
+            return Evento.SeLoQueda;
+        }
+
         public Evento Tick(float dt)
         {
             if (estado == Estado.Terminada || dt <= 0) return Evento.Nada;
@@ -71,6 +96,15 @@ namespace Cosecha
                     if (Cruza(Chupa)) { pitadas++; e |= Evento.Pega; }
                     if (pitadas > 0 && t >= Chupa && !Tose(pitadas) && anillos < 3 && t >= Chupa + 0.12f + anillos * EntreAnillos) { anillos++; e |= Evento.Anillo; }
                     if (t >= PitadaFin) { estado = pitadas >= Pitadas ? Estado.Tirando : Estado.Prendido; t = 0; }
+                    break;
+                case Estado.Convidando:
+                    if (t0 <= Extiende && t >= Extiende && !alcanza) { t = Extiende; espera += dt; break; }
+                    if (Cruza(Toma)) e |= Evento.Pasa;
+                    if (Cruza(SubeEl)) e |= Evento.InhalaEl;
+                    if (Cruza(ChupaEl)) { pitadas++; e |= Evento.PegaEl; }
+                    if (t >= Devuelve && pitadas >= Pitadas) { t = TiendeEl; e |= SeLoQuedo(); break; }
+                    if (Cruza(Devuelve)) e |= Evento.Vuelve;
+                    if (t >= ConvidaFin) { estado = Estado.Prendido; t = 0; }
                     break;
                 case Estado.Tirando:
                     if (Cruza(Suelta)) e |= Evento.Suelta;
@@ -94,9 +128,22 @@ namespace Cosecha
                     float m = (Suelta + Vuelve) / 2;
                     return t < m ? S((t - Suelta) / (m - Suelta)) : 1 - S((t - m) / (Vuelve - m));
                 }
+                // mientras pita el otro, la mano espera abajo; si le toca devolverlo, vuelve a subir vacía
+                if (estado == Estado.Convidando && t > Toma + 0.12f)
+                    return S((t - Toma - 0.12f) / 0.4f) * (pitadas >= Pitadas ? 1 : 1 - S((t - TiendeEl + 0.45f) / 0.4f));
                 return 0;
             }
         }
+
+        // Tu brazo estirado hacia el empleado: para dárselo y para que te lo devuelva.
+        public float Ofrece => estado != Estado.Convidando ? 0
+            : t < BajaEl ? S(t / Extiende) * (1 - S((t - Toma - 0.1f) / 0.3f)) : pitadas >= Pitadas ? 0 : S((t - TiendeEl + 0.45f) / 0.4f) * (1 - S((t - Devuelve - 0.08f) / (ConvidaFin - Devuelve - 0.08f)));
+        // La mano del empleado: estirada hacia la tuya y en la boca.
+        public float TiendeSuMano => estado != Estado.Convidando ? 0
+            : t < BajaEl ? 1 - S((t - Toma) / 0.3f) : pitadas >= Pitadas ? 0 : S((t - TiendeEl + 0.4f) / 0.4f) * (1 - S((t - Devuelve - 0.05f) / 0.3f));
+        public float SuBoca => estado != Estado.Convidando ? 0 : t < ChupaEl ? S((t - Toma) / (SubeEl - Toma)) : 1 - S((t - ChupaEl) / (BajaEl - ChupaEl));
+        // Lo que chupa él (0..1).
+        public float InhalaEl => estado != Estado.Convidando ? 0 : t < ChupaEl ? S((t - SubeEl) / 0.25f) : 1 - S((t - ChupaEl) / 0.2f);
 
         // Cuánto se acerca la mano a la boca al pitar. Se prende con la mano en reposo, donde se ve la llama.
         public float Boca
@@ -140,6 +187,7 @@ namespace Cosecha
                     case Estado.Pitando:
                         return t < Chupa ? BrasaQuieta + (1 - BrasaQuieta) * S((t - Sube + 0.1f) / (Chupa - Sube + 0.1f))
                                          : BrasaQuieta + (1 - BrasaQuieta) * Mathf.Exp(-(t - Chupa) * 3f);
+                    case Estado.Convidando: return BrasaQuieta + (1 - BrasaQuieta) * (t < ChupaEl ? InhalaEl : Mathf.Exp(-(t - ChupaEl) * 3f));
                     case Estado.Terminada: return 0;
                     default: return BrasaQuieta;
                 }
@@ -156,11 +204,12 @@ namespace Cosecha
             {
                 float c = pitadas;
                 if (estado == Estado.Pitando && t < Chupa) c += S((t - Sube) / (Chupa - Sube));
+                if (estado == Estado.Convidando && t < ChupaEl) c += S((t - SubeEl) / (ChupaEl - SubeEl));
                 return 1 - (1 - LargoFinal) * Mathf.Clamp01(c / Pitadas);
             }
         }
 
-        public bool ConPorro => estado == Estado.Armando ? t >= Saca : estado == Estado.Tirando ? t < Suelta : estado != Estado.Terminada;
+        public bool ConPorro => estado == Estado.Armando ? t >= Saca : estado == Estado.Tirando ? t < Suelta : estado != Estado.Terminada && !LoTieneEl;
         public bool Encendido => estado == Estado.Armando ? t >= Prende : estado != Estado.Terminada;
         public bool MuestraHerramienta => estado == Estado.Armando ? t < Saca : estado == Estado.Tirando ? t >= (Suelta + Vuelve) / 2 : estado == Estado.Terminada;
     }

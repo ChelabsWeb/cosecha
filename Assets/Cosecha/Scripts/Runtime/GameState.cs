@@ -28,6 +28,7 @@ namespace Cosecha
         public float brujoNeto;                                                 // lo ganado (o perdido) en la mesa del brujo
         public int saltos;                                                      // vallas saltadas con las Zapatillas con resorte
         public int peon, triples;                                               // plantas que cosecharon los peones · tiros de Curri que entraron
+        public int convidadas;                                                  // pitadas que les diste a los empleados (Convite.cs)
         public int catas;                                                       // razas fumadas alguna vez (un bit por raza)
         public int comidas, piedras, pedradas, espantadas, plumas;              // cotorras: plantas que se comieron · piedras tiradas · las que pegaron · bandadas espantadas · plumas levantadas
         // la deuda (Deuda.cs): cuotas pagadas y multas de encargos que se suman a la cuota en curso

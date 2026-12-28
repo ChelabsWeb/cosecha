@@ -454,7 +454,7 @@ namespace Cosecha
         // Arriba a la derecha, una píldora por empleado con su $/s del último minuto. Con Tab se suelta el mouse,
         // las píldoras se cliquean y al costado se abre la ficha: lo hecho, el ritmo (mejora) y el corral fijo.
         VisualElement equipo, equipoCol, ficha;
-        sealed class EmpChip { public VisualElement el, corral; public Label tasa; public int zonaVista = -1; }
+        sealed class EmpChip { public VisualElement el, corral, pegue; public Label tasa, pegueT; public int zonaVista = -1, razaVista = -1; }
         readonly List<EmpChip> empChips = new List<EmpChip>();
         int elegido; string fichaKey; Label fichaTasa, fichaHecho; float equipoT; bool cuadrillaAbierta;
 
@@ -498,6 +498,8 @@ namespace Cosecha
                 c.el.AddToClassList("emp");
                 c.el.Add(Punto(i, 36));
                 c.el.Add(L("emp-nombre", Peones.De(i).Nombre));
+                c.pegue = new VisualElement(); c.pegue.AddToClassList("emp-pegue"); c.pegue.pickingMode = PickingMode.Ignore; c.el.Add(c.pegue);
+                c.pegueT = L("emp-pegue-t", ""); c.pegue.Add(c.pegueT); c.pegue.style.display = DisplayStyle.None;
                 c.corral = new VisualElement(); c.corral.AddToClassList("emp-corral"); c.corral.pickingMode = PickingMode.Ignore; c.el.Add(c.corral);
                 c.tasa = L("emp-tasa", HudLogic.PorSegundo(0)); c.el.Add(c.tasa);
                 c.el.RegisterCallback<ClickEvent>(_ => { if (!cuadrillaAbierta) return; elegido = k; fichaKey = null; equipoT = 0; });
@@ -536,6 +538,15 @@ namespace Cosecha
                 float tasa = p ? p.Tasa.PorSegundo(S.time) : 0; total += tasa;
                 c.tasa.text = Cifras.PorSegundo(tasa);
                 c.el.EnableInClassList("is-elegido", cuadrillaAbierta && i == elegido);
+                // el pegue que tiene encima (Convite.cs): la raza que fumó y lo que le queda
+                var co = p ? p.Colocon : null; int fumo = co == null ? -1 : co.Palido ? Razas.Total : co.Colocado ? co.raza : -1;
+                if (fumo != c.razaVista)
+                {
+                    c.razaVista = fumo; if (c.pegue.childCount > 1) c.pegue.RemoveAt(0);
+                    if (fumo >= 0 && fumo < Razas.Total) c.pegue.Insert(0, RazaPic(fumo, 22, 2, 2));
+                    c.pegue.style.display = fumo >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+                if (fumo >= 0) c.pegueT.text = co.Palido ? "Pálido" : Mathf.CeilToInt(co.queda) + " s";
                 // la zona: la foto de cada corral marcado (más chicas si son varias, para que la píldora no se estire)
                 int zona = Peones.Zona(S, i);
                 if (zona != c.zonaVista)
@@ -558,7 +569,7 @@ namespace Cosecha
             float cost = Peones.CostoRitmo(S, i);
             bool max = lv >= Peones.RitmoMax, falta = !max && S.money < cost;
             int abiertos = 0; for (int c = 0; c < Razas.Count; c++) if (S.Plantas(c) > 0) abiertos |= 1 << c;
-            string key = $"{i}|{lv}|{falta}|{zona}|{abiertos}|{S.Has("dron")}";
+            string key = $"{i}|{lv}|{falta}|{zona}|{abiertos}|{S.Has("dron")}|{Opciones.Actual.fumar}";
             if (key != fichaKey)
             {
                 fichaKey = key; ficha.Clear();
@@ -605,12 +616,20 @@ namespace Cosecha
                 donde.Add(L("ficha-sub", Peones.ZonaTexto(S, i)));
                 if (abiertos != 1) donde.Add(L("ficha-sub", "Podés marcar más de un corral."));
 
+                fichaPegue = fichaPegueTxt = null;
+                if (Opciones.Actual.fumar)
+                {
+                    var pg = new VisualElement(); pg.AddToClassList("ficha-sec"); pg.pickingMode = PickingMode.Ignore; ficha.Add(pg);
+                    pg.Add(fichaPegue = L("ficha-label", "")); pg.Add(fichaPegueTxt = L("ficha-sub", ""));
+                }
                 ficha.Add(Pie((new[] { "Tab" }, "cerrar")));
             }
             var p = g.cuadrilla.De(i);
             fichaTasa.text = HudLogic.PorSegundo(p ? p.Tasa.PorSegundo(S.time) : 0);
             fichaHecho.text = Economy.Money(Peones.Hecho(S, i));
+            if (fichaPegue != null && p) { fichaPegue.text = p.Colocon.Titulo; fichaPegueTxt.text = p.Colocon.Texto; }
         }
+        Label fichaPegue, fichaPegueTxt;
 
         public void Toast(string msg, float secs)
         {
@@ -739,7 +758,7 @@ namespace Cosecha
         void PegueTick()
         {
             var fu = g.FumadaActual;
-            bool mano = fu != null && fu.Encendido && (fu.EnLaMano || fu.estado == Fumada.Estado.Pitando);
+            bool mano = fu != null && fu.Encendido && (fu.EnLaMano || fu.estado == Fumada.Estado.Pitando || fu.estado == Fumada.Estado.Convidando);
             int r = g.PegueRaza, raza = r >= 0 ? r : mano ? fu.raza : -1;
             float objetivo = mano ? 1 : r >= 0 ? g.PegueIntensidad : 0;
             pegueAlpha = Mathf.MoveTowards(pegueAlpha, objetivo, Time.unscaledDeltaTime * 4f);
@@ -754,8 +773,12 @@ namespace Cosecha
             }
             string nombre = r >= 0 ? Fumar.Pegues[r].Nombre : Razas.Nombres[raza];
             pegueText.text = mano ? $"{nombre} · {fu.Quedan} {(fu.Quedan == 1 ? "pitada" : "pitadas")}" : $"{nombre} · {Mathf.CeilToInt(g.PegueRestante)} s";
+            // mientras lo tiene el otro no hay nada para apretar (Convite.cs)
+            bool pasado = mano && (fu.Ofreciendo || fu.LoTieneEl);
+            if (pasado) pegueText.text = fu.LoTieneEl ? $"{Razas.Nombres[fu.raza]} · lo tiene {g.ConvidadoNombre}" : $"{Razas.Nombres[fu.raza]} · para {g.ConvidadoNombre}";
             pegueKeyText.text = mano ? "pitar" : "cortar";
-            pegueTirar.style.display = mano ? DisplayStyle.Flex : DisplayStyle.None;
+            pegueKeyText.parent.style.display = pasado ? DisplayStyle.None : DisplayStyle.Flex;
+            pegueTirar.style.display = mano && !pasado ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // full: la frase entera; shown: cuántas letras ya salieron (el resto ocupa lugar pero no se ve,
@@ -840,6 +863,7 @@ namespace Cosecha
             }
             else if (HongosPrompt()) { }   // línea hongos: el montacargas con paradas y la galería (HudHongos.cs)
             else if (g.Montado) SetPrompt("", "");
+            else if (g.ParaConvidar is Peon conv && conv) SetPrompt(Teclas.Usar, Convite.Prompt(conv.Nombre, conv.Colocon.nivel, g.FumadaActual.Quedan));
             else if (MovilPrompt()) { }
             else if (g.EnCueva)
             {

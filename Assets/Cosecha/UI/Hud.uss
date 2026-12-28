@@ -182,6 +182,9 @@
 .emp-pic--Bong { background-image: url("Emp_Bong.png"); }
 .emp-pic--Porrovic { background-image: url("Emp_Porrovic.png"); }
 .emp-nombre { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0 12px 0 10px; padding: 0; }
+.emp-pegue { flex-direction: row; align-items: center; height: 34px; background-color: var(--papel-osc); border-radius: 17px; padding: 0 12px 0 6px; margin-right: 8px; }
+.emp-pegue .raza-ring { margin-right: 6px; }
+.emp-pegue-t { font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
 .emp-corral { flex-direction: row; }
 .emp-corral .raza-ring { margin-right: 8px; }
 .emp-corral--varios .raza-ring { margin-right: 3px; }

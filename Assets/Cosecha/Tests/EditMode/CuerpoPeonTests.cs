@@ -70,6 +70,49 @@ namespace Cosecha.Tests
             Assert.Less(Vector3.Angle(f, Vector3.forward), 1f, "mira a donde mira la raíz");
         }
 
+        // ---------- fumar con vos (PosesPeon.Fuma.cs) ----------
+        static PosePeon Convida(CuerpoPeon c, float tiende, float boca) => PosesPeon.Convida(tiende, boca, true, c.EnPecho(c.Boca), 0, 0, 0, 0);
+
+        [Test]
+        public void Al_pitar_las_yemas_quedan_en_los_labios([ValueSource(nameof(Modelos))] string m)
+        {
+            var c = Armar(m);
+            for (int i = 0; i < 60; i++) Poner(c, Convida(c, 0, 1));    // los dedos se cierran de a poco
+            Assert.Less(Vector3.Distance(c.Yemas, c.Boca), 0.11f, $"yemas {c.Yemas}, boca {c.Boca}");
+            Assert.Greater(c.Yemas.z, c.Boca.z - 0.02f, "adelante de la cara, no adentro");
+        }
+
+        [Test]
+        public void Para_agarrarlo_estira_la_mano_hacia_adelante([ValueSource(nameof(Modelos))] string m)
+        {
+            var c = Armar(m);
+            for (int i = 0; i < 60; i++) Poner(c, Convida(c, 1, 0));
+            Assert.Greater(c.Yemas.z, 0.45f, "adelante"); Assert.Less(Mathf.Abs(c.Yemas.x), 0.25f, "al medio");
+            Assert.That(c.Yemas.y, Is.InRange(H("Cadera").position.y + 0.1f, c.Boca.y), "entre la cintura y la cara");
+        }
+
+        [Test]
+        public void Palido_se_sienta_en_el_pasto_y_se_levanta([ValueSource(nameof(Modelos))] string m)
+        {
+            var c = Armar(m); float parado = H("Cadera").position.y;
+            Poner(c, PosesPeon.Palido(5, 16));
+            Assert.Less(H("Cadera").position.y, parado * 0.35f, "sentado"); Assert.Greater(H("Cadera").position.y, 0.02f, "no se entierra");
+            Assert.Less(H("PieL").position.y, 0.35f); Assert.Greater(H("PieL").position.y, -0.02f);
+            Poner(c, PosesPeon.Palido(16, 16)); Assert.AreEqual(parado, H("Cadera").position.y, 0.03f, "de pie");
+        }
+
+        [Test]
+        public void Cada_pegue_se_nota_y_sin_pegue_no_cambia_nada()
+        {
+            var nada = new PosePeon(); PosesPeon.ConPegue(ref nada, 2, 0, 3f, true); Assert.AreEqual(new PosePeon(), nada);
+            for (int e = 0; e < Razas.Count; e++)
+            {
+                float mueve = 0;
+                for (float t = 0; t < 4; t += 0.1f) { var p = new PosePeon(); PosesPeon.ConPegue(ref p, e, 1, t, true); mueve = Mathf.Max(mueve, Mathf.Abs(p.cabeza) + Mathf.Abs(p.cabezaLado) + Mathf.Abs(p.adelante) + Mathf.Abs(p.lado)); }
+                Assert.Greater(mueve, 5f, "pegue " + e);
+            }
+        }
+
         // ---------- el «noche, noche» ----------
         [Test]
         public void En_el_noche_noche_las_manos_de_Curri_quedan_juntas_contra_la_cara_del_lado_donde_apoya_la_cabeza()

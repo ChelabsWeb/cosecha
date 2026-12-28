@@ -657,7 +657,7 @@ namespace Cosecha
                 if ((e & Fumada.Evento.Saca) != 0) sfx?.Llevar();
                 if ((e & Fumada.Evento.Llama) != 0) sfx?.Encendedor();
                 if (f.Llama && viewModel) fx?.Llama(cu ? cu.LlamaPos : viewModel.LlamaPos, dt);
-                if ((e & Fumada.Evento.Prende) != 0) { sfx?.Prender(); fx?.Chispas(tip, 7); }
+                if ((e & Fumada.Evento.Prende) != 0) { sfx?.Prender(); fx?.Chispas(tip, 7); PistaConvite(); }
                 if ((e & Fumada.Evento.Inhala) != 0) sfx?.Pitada();
                 if (f.ConPorro && f.Encendido && f.Boca < 0.85f) fx?.Humo(tip, dt, 0.35f + 0.9f * f.Brasa);
                 if ((e & Fumada.Evento.Pega) != 0) Pega(f, boca, fwd);
@@ -674,6 +674,7 @@ namespace Cosecha
                     else viewModel?.SoltarColilla(vuela, Random.onUnitSphere * 14f, f.Largo, fx, suyo);
                     sfx?.Tirar();
                 }
+                e |= ConviteTick(f, e);          // Game.Convite.cs
                 if ((e & Fumada.Evento.Termina) != 0) fumada = null;
             }
             if (exhala > 0) { exhala -= dt; fx?.Exhalar(boca, fwd, dt, exhalaK * Mathf.Clamp01(exhala / 0.35f)); }
@@ -731,6 +732,7 @@ namespace Cosecha
             cano?.Sync(S, false, HopClub); dron?.Sync(S, false, DronSale); deuda?.Sync(S, false); autoGomera?.Sync(S);
             cueva?.Sync(Mc, Cueva.Abierta(S), 0);
             ArmarNivel1();
+            ArmarPorroEl();    // Game.Convite.cs
             hud?.Bind(this);
             ojoParado = player.eyeHeight;
             foreach (var c in player.cam.GetComponentsInChildren<Camera>(true)) if (c != player.cam) camMano = c;
@@ -863,6 +865,7 @@ namespace Cosecha
                     else if (BjOpen) LevantarseBJ();
                     else if (TeclaECueva()) { }   // línea cueva: la vagoneta y las geodas (Game.Galeria.cs)
                     else if (Montado) { }
+                    else if (ConvidarE()) { }     // pasarle el porro a un empleado (Game.Convite.cs)
                     else if (MovilE()) { }
                     else if (EnCueva) { if (NearMontacargas) SubirDeLaCueva(); else if (EnHongos) HongosE(); else if (NearTablero) OpenTablero(true); else if (NearCama) Dormir(); }
                     else if (EnCasa) { if (NearSalida) SalirCasa(); else if (NearSilla) Sentarse(); else if (NearSillaBJ) SentarseBJ(); }
@@ -967,6 +970,7 @@ namespace Cosecha
             field.Tick(dt, S, player.transform.position, targets, candidate, pegue ? pegue.Danza : 0);
             EsporasTick(dt);
             cuadrilla?.Tick(dt);
+            PorroDelPeon(dt);  // Game.Convite.cs: el porro en la mano del empleado
             CotorrasTick(dt);
             EncargosTick(dt);
             DeudaTick(dt);
@@ -2181,7 +2185,7 @@ namespace Cosecha
             }
             HongosReset();
             for (int i = loose.Count - 1; i >= 0; i--) Recycle(i);
-            targets.Clear(); prog = 0; fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0;
+            targets.Clear(); prog = 0; fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0; cuadrilla?.CortarPegues();
             RelojHallazgos = new HallazgoReloj(Random.value); hallazgoVista?.Ocultar();
             viewModel?.SwitchTool(Tool);
             hud?.RefreshShop();
@@ -2294,6 +2298,7 @@ namespace Cosecha
         // Apagar fumar corta el porro y el pegue en el acto; apagar la timba saca la pestaña. Después guarda.
         void AplicarOpciones()
         {
+            if (!Opciones.Actual.fumar) cuadrilla?.CortarPegues();
             if (!Opciones.Actual.fumar && (fumada != null || pegueT > 0))
             {
                 fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0;
