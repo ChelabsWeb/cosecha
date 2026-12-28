@@ -408,7 +408,6 @@ namespace Cosecha.EditorTools
         static GameObject[] BuildBahias(Transform root)
         {
             var l = new GameObject[Bahias.Cuantas];
-            var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Crema/DynaPuff-700.ttf");
             for (int i = 0; i < l.Length; i++)
             {
                 int c = i + Bahias.Primera; var r = Bahias.Planta(c); float lado = Bahias.Lado(c);
@@ -418,21 +417,14 @@ namespace Cosecha.EditorTools
                 foreach (float dz in new[] { -2.3f, 2.3f })
                 {
                     Vector3 a = P(fondo, r.center.y + dz - 1.35f, 0.13f), b = P(fondo, r.center.y + dz + 1.35f, 0.13f);
-                    var tr = CajaPueblo(t, "Tronco", (a + b) / 2, new Vector3(0.3f, (b - a).magnitude / 2, 0.3f), "M_Pueblo_Madera", PrimitiveType.Cylinder);
-                    tr.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (b - a).normalized);
+                    var tr = new GameObject("Tronco").transform; tr.SetParent(t, false);
+                    tr.position = (a + b) / 2 - Vector3.up * 0.13f; tr.rotation = Quaternion.FromToRotation(Vector3.right, (b - a).normalized);
+                    ModeloPueblo(tr, "TroncoBahia", 1);
                 }
                 // el cartel, entre los dos troncos y mirando al camino
                 var k = new GameObject("Cartel").transform; k.SetParent(t, false);
                 k.SetPositionAndRotation(P(fondo + lado * 0.1f, r.center.y, 0), Quaternion.Euler(0, lado * 90f, 0));   // -z local mira al camino
-                CajaPueblo(k, "Poste", new Vector3(0, 0.75f, 0.05f), new Vector3(0.11f, 1.7f, 0.11f), "M_Pueblo_Madera");
-                CajaPueblo(k, "Marco", new Vector3(0, 1.55f, 0), new Vector3(1.86f, 0.56f, 0.06f), "M_Pueblo_Madera");
-                CajaPueblo(k, "Tabla", new Vector3(0, 1.55f, -0.02f), new Vector3(1.74f, 0.44f, 0.06f), "M_Pueblo_Cartel_Taller");
-                if (!font) continue;
-                var go = new GameObject("Texto"); go.transform.SetParent(k, false); go.transform.localPosition = new Vector3(0, 1.555f, -0.056f);
-                var tm = go.AddComponent<TextMesh>();
-                tm.font = font; tm.fontSize = 96; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = PuebloVista.Crema;
-                var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = TextoMaterial(font, "M_TextoPueblo"); mr.shadowCastingMode = ShadowCastingMode.Off;
-                PuebloVista.Escribir(tm, "Estacionamiento", 0.024f, 1.6f);
+                ModeloPueblo(k, "CartelBahia", -1);
             }
             return l;
         }

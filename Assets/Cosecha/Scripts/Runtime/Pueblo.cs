@@ -1,6 +1,6 @@
 // El pueblo (ROADMAP §9, tanda G2, 26/12): una tienda para cada cosa. Alrededor de una plaza, del lado del camino que queda
 // libre frente al primer corral, van la ferretería, el vivero, el local de riego y el taller. El club del Gordo queda donde
-// estaba y se queda con la venta y la deuda. Por ahora son cajas con cartel, para probar tamaños y distancias.
+// estaba y se queda con la venta y la deuda. Los modelos respetan estas medidas (cosecha-assets/blender/locales.py).
 // Dónde está cada local, qué ocupa, por dónde se lo rodea y cuál tenés al alcance. Funciones puras: las usan el editor
 // (terreno, edificios), el juego y los tests. Qué vende cada uno está en Tienda.cs.
 using System.Collections.Generic;
@@ -25,7 +25,7 @@ namespace Cosecha
 
         // ---------- medidas (m), con el frente hacia +z local, como el club ----------
         public const float Ancho = 5.4f, Fondo = 3.6f, Alto = 3f;                                  // el edificio, de z = -Fondo a 0
-        public const float MostradorAncho = 4.4f, MostradorDesde = 0.8f, MostradorHasta = 1.8f, MostradorAlto = 1.08f;
+        public const float MostradorDesde = 0.8f, MostradorHasta = 1.8f, MostradorAlto = 1.08f;
         public const float LugarZ = 2.6f, Alcance = 2.6f;                                          // dónde te parás y a cuántos metros abre
 
         // El origen de cada local (el medio de la pared del frente) y hacia dónde mira.
@@ -88,7 +88,7 @@ namespace Cosecha
             foreach (var l in Nuevos)
             {
                 c.Add(Caja(Huella(l, Ancho, -Fondo, 0), Alto));
-                c.Add(Caja(Huella(l, MostradorAncho, MostradorDesde, MostradorHasta), MostradorAlto));
+                c.Add(Caja(Huella(l, Ancho, MostradorDesde, MostradorHasta), MostradorAlto));
             }
             c.Add(Caja(MetasPlanta, 0.45f));
             c.Add(Caja(new Rect(Isla.x - 0.15f, Isla.y - 0.15f, 0.3f, 0.3f), MetasPoste));

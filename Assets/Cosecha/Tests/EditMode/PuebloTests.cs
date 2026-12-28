@@ -68,6 +68,7 @@ namespace Cosecha.Tests
             {
                 var adentro = Pueblo.Punto(l, 0, -Pueblo.Fondo / 2); var mostrador = Pueblo.Punto(l, 0, 1.3f);
                 Assert.IsFalse(Bloqueos.Libre(adentro, c, 0), l.ToString()); Assert.IsFalse(Bloqueos.Libre(mostrador, c, 0), l.ToString());
+                Assert.IsFalse(Bloqueos.Libre(Pueblo.Punto(l, 2.5f, 1.3f), c, 0), l + ": al costado del mostrador hay mercadería");
                 Assert.IsTrue(Bloqueos.Libre(Pueblo.Mostrador(l), c, 0.3f), l.ToString());
             }
         }

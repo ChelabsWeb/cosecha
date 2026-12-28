@@ -73,7 +73,11 @@ namespace Cosecha
             foreach (var l in Pueblo.Nuevos)
             {
                 string n = l.ToString().ToLowerInvariant();
+                if (g.viewModel) g.viewModel.gameObject.SetActive(false);   // sin la herramienta adelante: es la foto del local
                 yield return FotoP("pb_10_" + n, Pueblo.Punto(l, -1.6f, 7f), Pueblo.OrigenDe(l), 2.1f, 0.9f);
+                yield return FotoP("pb_10_" + n + "_cerca", Pueblo.Punto(l, 0.5f, 3.1f), Pueblo.OrigenDe(l), 1.5f, 0.5f);
+                yield return FotoP("pb_10_" + n + "_costado", Pueblo.Punto(l, -6f, 5f), Pueblo.OrigenDe(l), 2.4f, 0.5f);
+                if (g.viewModel) g.viewModel.gameObject.SetActive(true);
                 PararseEn(g, l);
                 yield return new WaitForSeconds(0.6f); yield return Shot("pb_11_" + n + "_indicacion");
                 g.AbrirLocal(g.NearLocal);

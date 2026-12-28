@@ -8,10 +8,10 @@ namespace Cosecha
     {
         public Game game;
         public Transform ferreteria;             // la raíz de la ferretería: en su mostrador van la guadaña y el ciclón de muestra
-        [Tooltip("Los carteles, en el orden de Pueblo.Nuevos. Su material usa la textura de la fuente dinámica, que se rehace en juego.")]
-        public TextMesh[] nombres, renglones;
+        [Tooltip("El renglón de abajo de cada cartel, en el orden de Pueblo.Nuevos (el nombre va en relieve en el modelo). Su material usa la textura de la fuente dinámica, que se rehace en juego.")]
+        public TextMesh[] renglones;
         public Material textoMat;
-        public const float LetraNombre = 0.066f, LetraRenglon = 0.03f, AnchoTexto = 4.1f;
+        public const float LetraRenglon = 0.03f, AnchoTexto = 4.1f;
         public static readonly Color Crema = new Color(1f, 0.95f, 0.84f), Dorado = new Color(1f, 0.86f, 0.36f);
         const float Cada = 0.5f;                 // segundos entre dos miradas a la plata
 
@@ -21,8 +21,8 @@ namespace Cosecha
         void OnDestroy() { Font.textureRebuilt -= TomarTextura; }
         void TomarTextura(Font f)
         {
-            if (!textoMat || nombres == null || nombres.Length == 0 || !nombres[0]) return;
-            var font = nombres[0].font;
+            if (!textoMat || renglones == null || renglones.Length == 0 || !renglones[0]) return;
+            var font = renglones[0].font;
             if (font && (f == null || f == font)) textoMat.mainTexture = font.material.mainTexture;
         }
 

@@ -1,5 +1,6 @@
-// El cartel de las metas en el cantero de la plaza (Metas.cs, MetasVista.cs, ROADMAP §9 tanda G3): un zócalo con un poste, la
-// tabla en alto con dos caras (se pasa caminando por abajo) y el cogollo de oro arriba. En cajas, como el pueblo.
+// El cartel de las metas en el cantero de la plaza (Metas.cs, MetasVista.cs, ROADMAP §9 tanda G3): un cantero con un poste,
+// la tabla en alto con dos caras y bombitas en el marco (se pasa caminando por abajo) y el cogollo de oro arriba. El modelo es
+// CartelMetas.fbx (cosecha-assets/blender/_local_carteles.py); la barra y los textos se arman acá porque cambian en juego.
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,7 +11,7 @@ namespace Cosecha.EditorTools
     {
         static MetasVista BuildMetas(Game game, Material textoMat)
         {
-            const float A = 3.5f, H = Pueblo.MetasAlto, Y = Pueblo.MetasTabla, Largo = Y - H / 2 - 0.12f, Z = 0.1f, Riel = 2.9f;   // la tabla: ancho, alto, altura del centro, media profundidad; y la barra
+            const float H = Pueblo.MetasAlto, Y = Pueblo.MetasTabla, Largo = Y - H / 2 - 0.12f, Z = 0.1f, Riel = 2.9f;   // la tabla: alto, altura del centro, dónde termina el poste, media profundidad; y la barra
             var isla = Pueblo.Isla; var f = Pueblo.MetasFrente;
             var t = new GameObject("Metas").transform;
             t.SetPositionAndRotation(new Vector3(isla.x, GroundShape.Height(isla.x, isla.y), isla.y), Quaternion.LookRotation(new Vector3(f.x, 0, f.y)));
@@ -18,12 +19,7 @@ namespace Cosecha.EditorTools
             vista.numeros = new TextMesh[2]; vista.renglones = new TextMesh[2]; vista.barras = new Transform[2];
 
             float base_ = Pueblo.MetasBase;
-            CajaPueblo(t, "Zocalo", new Vector3(0, 0.1f, 0), new Vector3(base_, 0.2f, base_), "M_Pueblo_Zocalo", PrimitiveType.Cylinder);
-            CajaPueblo(t, "Cantero", new Vector3(0, 0.36f, 0), new Vector3(base_ * 0.74f, 0.1f, base_ * 0.74f), "M_Pueblo_Maceta", PrimitiveType.Cylinder);
-            CajaPueblo(t, "Poste", new Vector3(0, (Largo + 0.2f) / 2, 0), new Vector3(0.26f, Largo - 0.2f, 0.26f), "M_Pueblo_Madera");   // termina abajo de la tabla: si sube, tapa el renglón
-            CajaPueblo(t, "Marco", new Vector3(0, Y, 0), new Vector3(A + 0.24f, H + 0.24f, 2 * Z - 0.06f), "M_Pueblo_Madera");
-            CajaPueblo(t, "Tabla", new Vector3(0, Y, 0), new Vector3(A, H, 2 * Z), "M_Metas_Tabla");
-            CajaPueblo(t, "Pie", new Vector3(0, Y + H / 2 + 0.2f, 0), new Vector3(0.7f, 0.09f, 0.7f), "M_Pueblo_Madera", PrimitiveType.Cylinder);
+            ModeloPueblo(t, "CartelMetas", 1);
 
             var font = AssetDatabase.LoadAssetAtPath<Font>("Assets/Cosecha/UI/Crema/DynaPuff-700.ttf");
             for (int i = 0; i < 2; i++)
@@ -31,9 +27,11 @@ namespace Cosecha.EditorTools
                 var cara = new GameObject(i == 0 ? "Frente" : "Atras").transform; cara.SetParent(t, false);
                 cara.localRotation = Quaternion.Euler(0, i * 180f, 0);
                 // vista de frente, la izquierda es +x: la barra arranca ahí y crece hacia -x
-                SinSombra(CajaPueblo(cara, "Riel", new Vector3(0, Y - 0.36f, Z), new Vector3(Riel + 0.1f, 0.26f, 0.05f), "M_Pueblo_Hueco"));
                 var barra = new GameObject("Barra").transform; barra.SetParent(cara, false); barra.localPosition = new Vector3(Riel / 2, Y - 0.36f, Z + 0.02f);
-                SinSombra(CajaPueblo(barra, "Lleno", new Vector3(-Riel / 2, 0, 0), new Vector3(Riel, 0.17f, 0.05f), "M_Metas_Barra"));
+                var lleno = GameObject.CreatePrimitive(PrimitiveType.Cube); lleno.name = "Lleno"; lleno.transform.SetParent(barra, false);
+                Object.DestroyImmediate(lleno.GetComponent<Collider>());
+                lleno.transform.localPosition = new Vector3(-Riel / 2, 0, 0); lleno.transform.localScale = new Vector3(Riel, 0.17f, 0.05f);
+                lleno.GetComponent<MeshRenderer>().sharedMaterial = MaterialLibrary.Get("M_Metas_Barra"); SinSombra(lleno);
                 barra.localScale = new Vector3(0.001f, 1, 1); vista.barras[i] = barra;
                 if (!font) continue;
                 Letra(cara, "Titulo", Y + 0.72f, 96, MetasVista.LetraTitulo, "Cogollos vendidos", PuebloVista.Crema);

@@ -1089,7 +1089,7 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - La bici y el cuatri ahora se estacionan al lado del taller; la guadaña y el ciclón de muestra están en el mostrador de la ferretería. Los empleados rodean los locales (`Pueblo.Rumbo`).
 - El cantero del medio de la plaza (`Pueblo.Isla`) lleva el cartel de las metas (G3).
 - Rendimiento: 41,8 cuadros por segundo de promedio y 37,4 en el fondo; el pueblo no se nota. Capturas y comprobaciones: `-autoshot-pueblo`.
-- **Falta:** quién atienda en cada local (sin personaje ni frases: las escribe el usuario) y los modelos.
+- **Falta:** quién atienda en cada local (sin personaje ni frases: las escribe el usuario). Los modelos se hicieron el 27/12 (§9.4, punto 2).
 - De paso: jugando en primera persona se veía una boquilla de aspiradora suelta en el origen del mapa (`Herramientas.Kit` prendía una malla del cuerpo escondido). Arreglado, con test.
 
 **G3, las metas (26/12, 22 h; hecho, sin publicar, falta opinión):** 100, 250, 500, 1.000, 2.500… hasta mil millones de cogollos vendidos (`Metas.cs`). Cuentan también los que venden los empleados; los hongos no.
@@ -1100,7 +1100,7 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
 - Las partidas viejas dan por cumplidas las que ya habían pasado, sin cobrarlas. En el admin, «Metas de cogollos» deja lo vendido justo en la próxima.
 - El cantero se corrió un metro: el zócalo cortaba la línea recta del club al local de riego, y los empleados ahora también lo rodean.
 - Rendimiento: 41,2 cuadros por segundo de promedio y 36,7 en el fondo. Capturas y comprobaciones: `-autoshot-metas`.
-- **Falta:** qué dice el Gordo al llegar a una meta (la frase la escribe el usuario) y el modelo del cartel.
+- **Falta:** qué dice el Gordo al llegar a una meta (la frase la escribe el usuario). El modelo del cartel se hizo el 27/12 (§9.4, punto 2).
 
 **G4, los vehículos (26/12, 24 h; hecho, sin publicar, falta opinión):** el acoplado del cuatri y un lugar para dejar los vehículos en cada parcela.
 - **Lo que se encontró:** el simulador les contaba a los empleados el caño de vacío, que no usan. Corregido, y con eso se vio por qué el cuatri no servía: costaba $100.000 y llegaba medio minuto después que el caño, que ya te deja descargar en la entrada del corral.
@@ -1136,6 +1136,14 @@ Todo en **cajas con cartel** (greybox), sin modelar nada, para jugarlo y decidir
    - Capturas en tiras: `-autoshot-cuerpo` y `-autoshot-gordo`. Cuadros por segundo en primera persona: 44,7 (antes 44,8); en tercera no se midió.
    - **Flojo:** el ruedo de la remera deja ver un poco de bermuda en la zancada más larga; el puño del Gordo no abre los dedos; el golpe en la mesa no tiene sonido; en una bajada los pies no siguen la pendiente; las capturas no reemplazan jugarlo un rato.
 2. **Pasada de arte del nivel 1** sobre el mapa ya fijo, por orden de tiempo en pantalla, con fps medido por tanda.
+   - **Los locales de la plaza** (27/12, hecho, sin publicar, falta opinión): los cuatro dejaron de ser cajas. Cada uno tiene su silueta y un objeto gigante en el techo que dice qué vende: la ferretería, un martillo sobre un pretil escalonado con alero de chapa; el vivero, una maceta con su planta sobre un invernadero de vidrio; riego, un tanque de agua y una canilla que gotea; el taller, una rueda y el portón levantado que hace de alero. Adentro se ve la mercadería y el mostrador tiene cosas arriba.
+   - **Referencias:** el almacén de ramos generales uruguayo (pretil alto, zócalo pintado, chapa), la arquitectura «pato» de la ruta (el objeto gigante) y Nook's Cranny, de Animal Crossing (cada comercio con su silueta y la mercadería afuera).
+   - **De paso:** el cartel de las metas es un marcador de kermés con bombitas en el marco y un cantero de piedra; el estacionamiento de cada parcela tiene su tabla y troncos de verdad. En la plaza no queda nada en cajas.
+   - **Cómo están hechos** (`cosecha-assets/blender/locales.py`, un `_local_*.py` por local y `_locales_kit.py`): una sola malla por local, 32.000 a 42.000 triángulos, con el color y la oclusión en los vértices, así son 3 a 5 materiales cada uno (`M_Local*`). Lo verde se hamaca según la UV. Previews: `ver_locales.sh <locales|todos> frente,tres,cerca,fondo`.
+   - El renglón de abajo del cartel lo sigue escribiendo el juego; el nombre va en relieve en el modelo. El choque del mostrador ocupa todo el frente (5,4 m), porque a los costados hay barriles, latas y bolsas.
+   - Cuadros por segundo: 43,9 de promedio (antes 44,6, medido el mismo rato). Mirando a la plaza se pierden entre 2 y 4; el peor lugar sigue siendo el corral 6 (34).
+   - 1461 tests; los de `LocalesTests.cs` comparan los modelos con las medidas de `Pueblo.cs`. Lámina: `Capturas/laminas/locales_lamina.png`.
+   - **Falta:** quién atienda en cada local (personaje y frases: las escribe el usuario). Sigue el club, que al lado de los nuevos quedó más oscuro y más simple.
 3. **Cañerías por tramos** que se colocan en grilla, y una animación de compra o uso en cada objeto.
 
 ### 9.5 Para decidir
