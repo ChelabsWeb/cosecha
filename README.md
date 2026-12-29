@@ -21,21 +21,24 @@ La partida se conserva: está guardada aparte, en `%USERPROFILE%\AppData\LocalLo
 | Acción | Tecla |
 |---|---|
 | Caminar | W A S D |
+| Manejar el bote al llegar (acelerar, frenar, correrlo) | W S · A D |
+| Primera o tercera persona | V |
 | Mirar | Mouse |
 | Saltar | Espacio |
 | Cosechar | Clic izquierdo |
 | Tirar a la tolva | Clic derecho |
-| Mostrador, tablero, subir y bajar de la bici, el cuatri o la vagoneta, partir geodas | E |
+| Mostrador, locales, tablero, pasarle el porro a un empleado, subir y bajar de la bici, el cuatri o la vagoneta, partir geodas | E |
 | Timbre o bocina (arriba de la bici o del cuatri) | Espacio |
 | Montacargas: ir a la otra parada | H |
 | Juntar hongos con la canasta | Clic izquierdo apretado, o F |
 | Vender por la jaula del montacargas | R |
 | Fumar | G |
+| Llamar a los empleados · ver la cuadrilla | C · Tab |
 | Sonido (música y efectos) | M |
 | Radio del mostrador: otro tema · apagarla o prenderla (parado enfrente, mirándola) | E · R |
 | Otro tema desde cualquier lado | N |
 | Herramienta, manguera, gomera (cuando las tenés) | 1 2 3 |
-| Saltear el tutorial | T |
+| Saltear el viaje en bote o el tutorial | T |
 | Panel de pruebas (desbloquear cosas para testear) | F1, o «admin» en la pausa |
 | Pausa | Esc |
 
