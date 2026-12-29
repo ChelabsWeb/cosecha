@@ -47,6 +47,7 @@ namespace Cosecha
 
         void LateUpdate()
         {
+            MarTick();   // Sfx.Mar.cs
             if (!goma) { if (rodarFrame < 0) return; ArmarRodar(); }
             bool vivo = !muted && Time.frameCount - rodarFrame <= 1 && rodarV != Vehiculo.Ninguno;
             float dt = Time.unscaledDeltaTime, k = rodarK;

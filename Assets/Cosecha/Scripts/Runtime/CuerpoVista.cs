@@ -196,10 +196,12 @@ namespace Cosecha
             Armar();
             var pl = g.player;
             bool primera = !pl.tercera && pl.PaseVista <= 0;
-            if (primera && !pl.Rodando) { Ver(false); hayPose = false; return; }
+            if (primera && !pl.Rodando && !g.EnBote) { Ver(false); hayPose = false; return; }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            var v = pl.Rodando ? pl.vehiculo : Vehiculo.Ninguno;
-            var vv = v != Vehiculo.Ninguno && g.vehiculos ? g.vehiculos.De(v) : null;
+            // en el bote va sentado como en el cuatri: las dos manos al manubrio y los pies apoyados
+            bool navega = g.EnBote && g.bote && pl.montura;
+            var v = navega ? Vehiculo.Cuatri : pl.Rodando ? pl.vehiculo : Vehiculo.Ninguno;
+            var vv = navega ? g.bote.puesto : v != Vehiculo.Ninguno && g.vehiculos ? g.vehiculos.De(v) : null;
             if (!vv || !vv.asiento) { vv = null; v = Vehiculo.Ninguno; }
             Vector3 vel = pl.velocity; var plano = new Vector2(vel.x, vel.z); float hs = plano.magnitude;
             Vector3 mf = pl.Mira.forward;

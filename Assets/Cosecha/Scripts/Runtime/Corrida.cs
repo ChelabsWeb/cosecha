@@ -200,8 +200,7 @@ namespace Cosecha
         void Caminar(float dt)
         {
             p = camino.Sacar(p + v * dt);
-            Vector2 eje = GroundShape.Eje(p), o = p - eje; float lim = GroundShape.PlayLim - 0.2f;
-            if (o.sqrMagnitude > lim * lim) p = eje + o.normalized * lim;
+            Isla.Afuera(p, out p, 0.2f);   // a la caleta también te sigue
         }
 
         // ¿Un paso más adelante hay una valla? La tranquera abierta se pasa caminando.

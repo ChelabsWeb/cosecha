@@ -68,6 +68,7 @@ namespace Cosecha
         public byte[] hongoG, hongoRaro;
         public int cargaN, cargaHongos;
         public float cargaValor;
+        public bool llego;                                                      // ya llegó a la isla (Bote.cs): si no, la partida arranca en el mar
         public bool tutoFuera;                                                  // salteó los primeros pasos (Tutorial.cs)
         public int[] plantas = { Economy.PlantasInicio, 0, 0, 0, 0, 0 };   // plantas por corral (0 = cerrado)
         // --- línea chacra (25/12): corrales grandes ---
@@ -121,6 +122,7 @@ namespace Cosecha
                 s.cuotaT = 0; s.recargos = 0;
             }
             s.corralV = Economy.CorralV;
+            if (!json.Contains("\"llego\"")) s.llego = true;   // las partidas de antes de la isla ya estaban en el club
             // línea chacra, vuelta 2: las partidas de antes no traen los barridos por corral (arrancan en cero)
             if (s.barridos == null || s.barridos.Length != Razas.Count) { var b = new int[Razas.Count]; if (s.barridos != null) Array.Copy(s.barridos, b, Mathf.Min(b.Length, s.barridos.Length)); s.barridos = b; }
             for (int c = 0; c < s.barridos.Length; c++) s.barridos[c] = Mathf.Clamp(s.barridos[c], 0, Barrido.BarridosTope);

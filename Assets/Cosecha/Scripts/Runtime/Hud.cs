@@ -154,6 +154,8 @@ namespace Cosecha
             admin.Add(Key(Teclas.Admin)); admin.Add(L("foot-text", "admin")); pauseScrim.Add(admin);
         }
 
+        public void InicioDeNuevo() => inicio = true;   // para las capturas
+
         void OnSalir()
         {
             if (inicio) { Application.Quit(); return; }
@@ -854,7 +856,7 @@ namespace Cosecha
             EquipoTick(dt);
             TimbaTick(dt);
 
-            if (g.ui.Any || g.Fundiendo) SetPrompt("", "");
+            if (g.ui.Any || g.Fundiendo || g.EnBote) SetPrompt("", "");
             else if (g.EnCasa)
             {
                 if (g.NearSalida) SetPrompt(Teclas.Usar, "Salir al campo");

@@ -36,6 +36,7 @@ namespace Cosecha
         public bool Rodando => vehiculo != Vehiculo.Ninguno && !montura;
         // La tercera persona (Tercera.cs): el juego dice si vale; la cámara sale de los ojos y va detrás del hombro.
         [HideInInspector] public bool tercera;
+        public bool embarcado => montura && Game.I && Game.I.EnBote;   // en el bote la cámara va a la distancia de los vehículos
         [HideInInspector] public bool remolca;      // vas en el cuatri con el acoplado: la cámara se aleja
         float paseVista, largoCam, brazoRodando, brazoAcoplado, brazoFajo; Transform mira; [System.NonSerialized] public bool apuntaFajo;   // Game.Billetazo.cs
         float fondoCam;                             // lo que quedó libre del tramo de atrás (Tercera.Fondo)
@@ -112,14 +113,12 @@ namespace Cosecha
             }
             // nunca salir del campo
             var p = transform.position;
-            Vector2 eje = GroundShape.Eje(new Vector2(p.x, p.z)), off = new Vector2(p.x, p.z) - eje;
-            float lim = GroundShape.PlayLim;
-            if (!saltando && !montura && off.sqrMagnitude > lim * lim)
+            if (!saltando && !montura && Isla.Afuera(new Vector2(p.x, p.z), out var q, 0, rodando) > 0)
             {
-                off = off.normalized * lim;
-                p.x = eje.x + off.x; p.z = eje.y + off.y;
+                Vector2 vn = (new Vector2(p.x, p.z) - q).normalized;
+                p.x = q.x; p.z = q.y;
                 cc.enabled = false; transform.position = p; cc.enabled = true;
-                Vector2 vn = off.normalized; Vector2 vv = new Vector2(velocity.x, velocity.z);
+                Vector2 vv = new Vector2(velocity.x, velocity.z);
                 float out_ = Vector2.Dot(vv, vn); if (out_ > 0) { vv -= vn * out_; velocity.x = vv.x; velocity.z = vv.y; }   // se desliza por el borde
             }
             // rodando: recién acá, con el borde del campo ya contado, se mide lo que de verdad avanzó
@@ -146,7 +145,7 @@ namespace Cosecha
             }
             if (cam) cam.fieldOfView = baseFov + (Ajustes.Fov(Opciones.Actual.fov) - Ajustes.FovBase) + Ajustes.Movimiento(fovKick * 6f + fovExtra, quieto);
             if (cam && arribaFov > 0) cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, arribaFov, arriba * arriba * (3 - 2 * arriba));
-            CamaraTercera(dt, rodando);
+            CamaraTercera(dt, rodando || embarcado);
         }
 
         // La cámara de la tercera persona: sale por el brazo (Tercera.Brazo) desde los ojos y se acerca si algo la tapa.

@@ -30,7 +30,7 @@ namespace Cosecha
 
         // En primera persona y arriba de un vehículo se ve el cuerpo (los brazos al manubrio, las piernas), no la mano suelta;
         // en el cuatri, la mano vuelve mientras usás la aspiradora.
-        public bool ManosAlManubrio => player && !player.tercera && Rodando && GestoActual == Gesto.Nada && fumada == null;
+        public bool ManosAlManubrio => player && !player.tercera && (Rodando || EnBote) && GestoActual == Gesto.Nada && fumada == null;
 
         // Deja de acuerdo al jugador, la cámara de la mano y la boca de la herramienta con la vista que vale ahora.
         void TerceraAplicar()

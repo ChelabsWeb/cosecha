@@ -140,7 +140,7 @@ namespace Cosecha.Tests
             Assert.Greater(Vector2.Distance(Paisaje.Molino, Paisaje.Tanque), 5f, "y no se pisa con el molino");
             Assert.Greater(Lejos(Paisaje.Tajamar) - Paisaje.TajamarRadio * 1.18f, alambrado + 2f, "el agua no llega al alambrado");
             Assert.Greater(Lejos(Paisaje.Monte), alambrado + 20f);
-            Assert.Greater(Lejos(Paisaje.Cerro) - Paisaje.CerroAncho, alambrado + 20f);
+            Assert.Greater(Lejos(Paisaje.Cerro) - Paisaje.CerroAncho, alambrado + 5f);
             // repartidos: entre dos hitos cualesquiera hay por lo menos 25° (sirven para orientarse)
             float[] rumbos = { Paisaje.RumboMolino, Paisaje.RumboTajamar, Paisaje.RumboMonte, Paisaje.RumboCerro };
             for (int i = 0; i < rumbos.Length; i++)
@@ -168,24 +168,30 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void El_cerro_es_chato_arriba_y_se_distingue_de_las_sierras()
+        public void El_volcan_tiene_boca_baja_hasta_la_costa_y_se_ve_desde_el_club()
         {
-            Vector2 c = Paisaje.Cerro;
-            Assert.AreEqual(Paisaje.CerroAlto, Paisaje.AlturaCerro(c.x, c.y), 1e-3f);
-            // la meseta: a un tercio del radio sigue arriba
-            Assert.AreEqual(Paisaje.CerroAlto, Paisaje.AlturaCerro(c.x + Paisaje.CerroAncho * 0.3f, c.y), 0.05f);
-            Assert.AreEqual(0f, Paisaje.AlturaCerro(c.x + Paisaje.CerroAncho, c.y));
-            // baja siempre hacia afuera
-            float antes = float.MaxValue;
-            for (float d = 0; d <= Paisaje.CerroAncho; d += 0.5f) { float h = Paisaje.AlturaCerro(c.x, c.y - d); Assert.LessOrEqual(h, antes + 0.35f); antes = h; }
-            // el terreno ahí queda más alto que las sierras de al lado
-            Assert.Greater(GroundShape.Height(c.x, c.y), GroundShape.Height(c.x + 40, c.y) + 6f);
-            Assert.Greater(GroundShape.Height(c.x, c.y), GroundShape.Height(c.x - 40, c.y) + 6f);
-            // la barranca de piedra está en la falda, no arriba ni en el pie
-            Assert.AreEqual(0f, Paisaje.RocaCerro(c.x, c.y), 1e-3f);
-            Assert.AreEqual(0f, Paisaje.RocaCerro(c.x + Paisaje.CerroAncho * 0.95f, c.y), 1e-3f);
-            float roca = 0; for (float d = 0; d <= Paisaje.CerroAncho; d += 0.25f) roca = Mathf.Max(roca, Paisaje.RocaCerro(c.x + d, c.y));
-            Assert.Greater(roca, 0.9f);
+            Vector2 c = Paisaje.Cerro; float boca = Paisaje.CerroAncho * Paisaje.CerroBoca;
+            for (float a = 0; a < 6.28f; a += 0.2f)
+            {
+                var u = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                float labio = Paisaje.AlturaCerro(c.x + u.x * boca, c.y + u.y * boca);
+                Assert.Greater(labio, Paisaje.AlturaCerro(c.x, c.y) + 3f, "la boca está hundida");
+                Assert.That(labio, Is.InRange(Paisaje.CerroAlto * 0.92f, Paisaje.CerroAlto * 1.001f));
+                // baja siempre hacia afuera, sin escalones
+                float antes = labio;
+                for (float d = boca; d <= Paisaje.CerroAncho; d += 0.5f)
+                {
+                    float h = Paisaje.AlturaCerro(c.x + u.x * d, c.y + u.y * d);
+                    Assert.LessOrEqual(h, antes + 0.35f, $"rumbo {a:0.0} a {d:0} m"); Assert.Less(antes - h, 1.6f, $"rumbo {a:0.0} a {d:0} m"); antes = h;
+                }
+                Assert.AreEqual(0f, Paisaje.AlturaCerro(c.x + u.x * Paisaje.CerroAncho, c.y + u.y * Paisaje.CerroAncho), 1e-3f);
+                Assert.AreEqual(0f, Paisaje.RocaCerro(c.x + u.x * Paisaje.CerroAncho * 0.9f, c.y + u.y * Paisaje.CerroAncho * 0.9f), 1e-3f, "al pie es verde");
+            }
+            Assert.Greater(Paisaje.RocaCerro(c.x, c.y), 0.9f, "la boca es de piedra");
+            // desde la puerta del club asoma por arriba de cualquier árbol del borde (unos 9 m, a 200 m para el fondo)
+            float lejos = Vector2.Distance(c, new Vector2(0, -6));
+            Assert.Greater(Paisaje.CerroAlto / lejos, 9f / 225f * 2f);
+            Assert.Less(lejos, Paisaje.NieblaHasta * 0.75f, "y la niebla no se lo come");
         }
 
         [Test]
@@ -230,35 +236,6 @@ namespace Cosecha.Tests
             Assert.That(aire, Is.InRange(30, 160), "entre un décimo y dos quintos de la vuelta");
             Assert.That(cambios, Is.InRange(2, 24), "huecos anchos, no un árbol sí y uno no");
             Assert.AreEqual(Paisaje.Aire(0), Paisaje.Aire(360));
-        }
-
-        // ---------- capas de sierras ----------
-        [Test]
-        public void Las_capas_de_sierras_cierran_la_vuelta_y_cada_una_queda_mas_lejos_y_mas_alta()
-        {
-            for (int c = 0; c < Paisaje.Capas; c++)
-            {
-                Assert.AreEqual(Paisaje.Cresta(c, 0), Paisaje.Cresta(c, 360), 1e-3f, "sin escalón al dar la vuelta");
-                float min = float.MaxValue, max = 0;
-                for (float a = 0; a < 360; a += 1.5f)
-                {
-                    float h = Paisaje.Cresta(c, a);
-                    Assert.That(h, Is.InRange(Paisaje.CapaBase[c], Paisaje.CapaBase[c] + Paisaje.CapaVaria[c]));
-                    Assert.Less(Mathf.Abs(Paisaje.Cresta(c, a + 1.5f) - h), Paisaje.CapaVaria[c] * 0.25f, "lomas, no serrucho");
-                    min = Mathf.Min(min, h); max = Mathf.Max(max, h);
-                }
-                Assert.Greater(max - min, Paisaje.CapaVaria[c] * 0.4f, "tiene lomas y bajos");
-                if (c > 0)
-                {
-                    Assert.Greater(Paisaje.CapaRadio[c], Paisaje.CapaRadio[c - 1] + 30f);
-                    // vista desde la chacra, la de atrás asoma por arriba de la de adelante (por lo menos en sus lomas)
-                    Assert.Greater((Paisaje.CapaBase[c] + Paisaje.CapaVaria[c]) / Paisaje.CapaRadio[c], Paisaje.CapaBase[c - 1] / Paisaje.CapaRadio[c - 1]);
-                }
-                Assert.Less(Paisaje.CapaRadio[c], Paisaje.NieblaHasta - 60f, "antes de donde la niebla lo tapa todo");
-            }
-            // sierras mansas: la más alta no pasa de unos 17° sobre el horizonte
-            int u = Paisaje.Capas - 1;
-            Assert.Less(Mathf.Atan2(Paisaje.CapaBase[u] + Paisaje.CapaVaria[u], Paisaje.CapaRadio[u]) * Mathf.Rad2Deg, 24f);
         }
 
         // ---------- charcos ----------

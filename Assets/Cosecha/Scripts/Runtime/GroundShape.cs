@@ -1,6 +1,6 @@
 // Forma del terreno: función pura compartida por el editor (malla, pasto, dispersión) y el juego (piso de los cogollos).
 // Coordenadas Unity: los 6 corrales van en z = +0,4..+191 a los lados del camino (ver Corrales); el club en z = -9,3..-15,5;
-// las sierras suben desde unos 32 m del eje de la zona de juego.
+// del alambrado para afuera es una isla (Isla.cs): playa y mar al este y al sur, una loma al oeste y el volcán al norte.
 using UnityEngine;
 
 namespace Cosecha
@@ -71,6 +71,8 @@ namespace Cosecha
             // claros de tierra: alrededor del pistaccio del camino y al final, donde va la casa de juego
             { float d = Vector2.Distance(new Vector2(x, z), Tolvas.Fondo); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - 2.2f) / 0.9f)); }
             { float d = Vector2.Distance(new Vector2(x, z), Mapa.Final); w = Mathf.Max(w, 1 - Mathf.Clamp01((d - Mapa.ClaroFinal) / 1.4f)); }
+            // el sendero a la caleta (Isla.cs)
+            if (x < -6f && z < 0) w = Mathf.Max(w, 1 - Mathf.Clamp01((Isla.AlSendero(new Vector2(x, z)) - Isla.SenderoMedio) / 0.7f));
             // explanada frente al club
             { float dx = Mathf.Max(Mathf.Abs(x) - 6.2f, 0), dz = Mathf.Max(Mathf.Abs(z + 7.0f) - 2.4f, 0); w = Mathf.Max(w, 1 - Mathf.Clamp01(Mathf.Sqrt(dx * dx + dz * dz) / 1.4f)); }
             w = Mathf.Max(w, Pueblo.Tierra(x, z));   // la plaza y los locales
@@ -111,8 +113,13 @@ namespace Cosecha
             float flat = Mathf.Max(Mathf.Clamp01(1 - (r - (PlayR - 10)) / 10f), Mathf.Clamp01(1 - (rc - LlanoClubR) / 10f));   // zona de juego casi plana
             h *= Mathf.Lerp(1, 0.15f, flat);
             float hills = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(PlayR - 2, Sierras, r));
-            h += hills * (9 + Fbm(x * 0.02f, z * 0.02f, 3) * 22) * hills;                      // sierras
-            h += Paisaje.AlturaCerro(x, z);                                                       // el cerro chato del fondo
+            float tierra = hills > 0 ? Isla.Tierra(x, z) : float.MaxValue;                       // adentro del alambrado no llega la playa
+            if (hills > 0)
+            {
+                h += hills * (7 + Fbm(x * 0.02f, z * 0.02f, 3) * 26) * hills * Isla.Loma(x, z) * Paisaje.Escalon(3f, 46f, tierra);   // la loma del oeste
+                h += Paisaje.AlturaCerro(x, z);                                                   // el volcán
+                h = Isla.Altura(h, tierra);
+            }
             float fm = FieldMask(x, z);
             h = Mathf.Lerp(h, 0, fm * 0.9f);
             h += fm * 0.17f * Furrow(x, z);                                                       // camellones
@@ -132,6 +139,7 @@ namespace Cosecha
         {
             float m = 1 - FieldMask(x, z, 0.9f);
             m *= 1 - PathMask(x, z);
+            m *= 1 - Isla.Arena(x, z);
             // el club y su vereda
             if (x > -6.4f && x < 6.4f && z < -6.8f && z > -16.5f) m = 0;
             if (Pueblo.Ocupa(new Vector2(x, z), 0.35f)) m = 0;

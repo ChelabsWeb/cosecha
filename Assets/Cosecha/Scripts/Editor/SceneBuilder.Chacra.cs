@@ -65,20 +65,22 @@ namespace Cosecha.EditorTools
             var rnd = new System.Random(7);
             float Azar() => (float)rnd.NextDouble();
             var postes = new List<CombineInstance>(); var hilos = new List<CombineInstance>();
-            var pie = new Vector3[n]; var arriba = new Vector3[n];
+            var pie = new Vector3[n]; var arriba = new Vector3[n]; var paso = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 var q = Mapa.Contorno((i + (Azar() - 0.5f) * 0.25f) / n, R); float x = q.x, z = q.y;
                 pie[i] = new Vector3(x, GroundShape.Height(x, z), z);
                 float alto = 1.12f + Azar() * 0.16f;
                 var giro = Quaternion.Euler((Azar() - 0.5f) * 7f, Azar() * 360f, (Azar() - 0.5f) * 7f);
-                arriba[i] = giro * Vector3.up;
+                arriba[i] = giro * Vector3.up; paso[i] = Isla.EnElPaso(q);
+                if (paso[i]) continue;
                 postes.Add(new CombineInstance { mesh = cubo, transform = Matrix4x4.TRS(pie[i] + arriba[i] * (alto / 2 - 0.15f), giro, new Vector3(0.1f, alto + 0.3f, 0.1f)) });
             }
             float[] alturas = { 0.34f, 0.66f, 0.98f };
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
+                if (paso[i] || paso[j]) continue;                            // por acá sale el sendero a la caleta
                 foreach (float h in alturas)
                 {
                     Vector3 p = pie[i] + arriba[i] * h, q = pie[j] + arriba[j] * h, d = q - p;

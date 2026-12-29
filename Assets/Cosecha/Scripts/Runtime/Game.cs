@@ -742,6 +742,7 @@ namespace Cosecha
             if (casa) casa.Bote += k => sfx?.DadoBote(k);
             if (casa && casa.bj) { casa.bj.CartaSale += () => sfx?.Carta(1); casa.bj.FichasCaen += n => sfx?.Ficha(n); }
             MovilStart();
+            BoteStart();       // Game.Bote.cs
             SetPaused(true);
         }
 
@@ -855,7 +856,8 @@ namespace Cosecha
             var kb = Keyboard.current; var mouse = Mouse.current;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
 
-            if (kb != null)
+            if (EnBote && !ui.Any) { if (kb != null) BoteTeclas(kb); }   // Game.Bote.cs
+            else if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame) Escape();
                 if (kb.f1Key.wasPressedThisFrame) ToggleAdmin();
@@ -922,7 +924,7 @@ namespace Cosecha
                 }
                 if (fumada != null && fumada.EnLaMano && !ui.Any && (kb.fKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame)) TirarPorro();
             }
-            if (Paused) { regando = false; sfx?.SetAgua(false); hud?.Tick(dt); return; }
+            if (Paused) { regando = false; sfx?.SetAgua(false); if (EnBote) BoteTick(dt, true); hud?.Tick(dt); return; }
 #if UNITY_WEBGL && !UNITY_EDITOR
             // En el navegador, Esc suelta el mouse y no le llega al juego: si se suelta jugando, es pausa.
             if (!ui.Any)
@@ -932,6 +934,13 @@ namespace Cosecha
             }
             else lockVisto = false;
 #endif
+            if (EnBote)
+            {
+                FundidoTick(dt);
+                if (!ui.Any && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
+                if (EnBote) BoteTick(dt, false);
+                hud?.Tick(dt); return;
+            }
             TimbaTick(dt);
             LadoTick();
             BjTick(dt);
@@ -1726,9 +1735,9 @@ namespace Cosecha
         // ---------- la cueva: la trampilla, el montacargas y el nivel 1 (Cueva.cs, CuevaVista.cs) ----------
         public readonly Montacargas Mc = new Montacargas(Cueva.Hondo - Cueva.Piso, Cueva.HondoHongos - Cueva.Piso);   // tres paradas (Game.Hongos.cs)
         public bool EnCueva => cueva && Cueva.Dentro(player.transform.position.y, cueva.suelo, EnCasa);
-        public bool Montado => player.montura != null;
+        public bool Montado => player.montura != null && !EnBote;
         // Abajo (en la casa, en la cueva o arriba del montacargas) no responde nada de la superficie.
-        public bool Abajo => EnCasa || EnCueva || Montado;
+        public bool Abajo => EnCasa || EnCueva || Montado || EnBote;   // ni en el bote (Game.Bote.cs)
         public bool NearTrampilla => cueva && !EnCasa && !EnCueva && !Montado && !Fundiendo && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceArriba);
         public bool NearMontacargas => cueva && EnCueva && !Montado && McAlAlcance && Cueva.Cerca(player.transform.position, Cueva.Trampilla, Cueva.AlcanceAbajo);
         Vector3 montaDesde; bool cuevaVista, subirAlLlegar;
@@ -2167,6 +2176,7 @@ namespace Cosecha
 
         public void ResetGame()
         {
+            BoteReset();
             if (EnCasa) { ui.Close(UiPanel.Brujo); ui.Close(UiPanel.Blackjack); fundidoT = -1; alNegro = null; CambiarDeLado(false); ApplyUi(); }
             if (suenoT >= 0) { suenoT = -1; player.inputBlocked = ui.Any; hud?.Sueno(false); }
             Bj = new Blackjack(System.Environment.TickCount); BjArmada = 0; BjUltima = 0; bjDicha = -1;
@@ -2193,6 +2203,7 @@ namespace Cosecha
             RelojHallazgos = new HallazgoReloj(Random.value); hallazgoVista?.Ocultar();
             viewModel?.SwitchTool(Tool);
             hud?.RefreshShop();
+            BoteDeNuevo();
         }
 
         // ---------- admin (Admin.cs, HudAdmin.cs): el panel de pruebas, con F1 o el atajo de la pausa ----------

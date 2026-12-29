@@ -36,7 +36,7 @@ namespace Cosecha.EditorTools
             BuildPasto();           // SceneBuilder.Paisaje.cs: el pasto en matas (antes BuildGrass)
             var rnd = new System.Random(11);
             BuildScatter(rnd);
-            BuildPaisaje();     // SceneBuilder.Paisaje.cs: sierras del fondo, hitos y árboles más livianos
+            BuildPaisaje();     // SceneBuilder.Paisaje.cs: el mar, los hitos y árboles más livianos
             BuildAlambrado();   // SceneBuilder.Chacra.cs
             var corrales = BuildCorrales(rnd);
             var club = BuildClub(out var hopper, out var shopSpot, out var cashierSpot);
@@ -62,6 +62,8 @@ namespace Cosecha.EditorTools
             game.hongos = BuildHongos(game.cueva, game);   // línea hongos (SceneBuilder.Hongos.cs)
             BuildDecorado(game);   // línea cueva: el kit, el piso, las goteras y los murciélagos (SceneBuilder.Decorado.cs)
             game.vehiculos = BuildVehiculos();
+            BuildVolcanFuma(game);
+            game.bote = BuildBote();   // SceneBuilder.Isla.cs: la llegada
             game.cuerpo = BuildCuerpo();
             game.billetes = BuildBilletes(vm, game.cuerpo);   // SceneBuilder.Billetazo.cs
             var pueblo = BuildPueblo(game);   // los locales de la plaza (SceneBuilder.Pueblo.cs)
@@ -147,15 +149,17 @@ namespace Cosecha.EditorTools
         }
 
         // ------------------------------------------------------------------ terreno
+        // Hasta dónde llega la malla: unos metros mar adentro (Isla.cs).
+        const float TerrenoX0 = -142f, TerrenoX1 = 92f, TerrenoZ0 = -74f, TerrenoZ1 = 424f;
         static GameObject BuildGround()
         {
             // a lo ancho: fina en el camino y el club, media hasta el borde de los corrales y gruesa afuera
             var xs = new List<float>(); float bx = Corrales.MedioCamino + Corrales.Ancho + 1.5f;
-            for (float x = -110; x < 110;) { xs.Add(x); float ax = Mathf.Abs(x + 0.01f); x += ax < 9 ? 0.25f : ax < bx ? 0.35f : 1.6f; }
-            xs.Add(110);
-            // a lo largo: fina en el club y en cada corral (los camellones), pareja en el camino y gruesa en las sierras
+            for (float x = TerrenoX0; x < TerrenoX1;) { xs.Add(x); float ax = Mathf.Abs(x + 0.01f); x += ax < 9 ? 0.25f : ax < bx ? 0.35f : ax < 62 ? 1.4f : 2.2f; }
+            xs.Add(TerrenoX1);
+            // a lo largo: fina en el club y en cada corral (los camellones), pareja en el camino y gruesa en la costa y el volcán
             var zs = new List<float>();
-            for (float z = -110; z < GroundShape.Norte.y + 114.5f;)
+            for (float z = TerrenoZ0; z < TerrenoZ1;)
             {
                 zs.Add(z);
                 bool fina = z >= -18 && z < Corrales.Valla(0).yMax + 1;
@@ -305,7 +309,7 @@ namespace Cosecha.EditorTools
 
         static bool Blocked(float x, float z, float pad)
         {
-            if (Corrales.En(new Vector2(x, z), pad) >= 0) return true;
+            if (Corrales.En(new Vector2(x, z), pad) >= 0 || Isla.Despejado(new Vector2(x, z), pad * 0.6f)) return true;
             // el camino con lugar a los costados, el pistaccio del camino y el claro del final
             if (Mathf.Abs(x) < Corrales.MedioCamino + pad * 0.6f && z > Mapa.CaminoDesde && z < Mapa.CaminoHasta) return true;
             if (Vector2.Distance(new Vector2(x, z), Tolvas.Fondo) < 2.6f + pad || Vector2.Distance(new Vector2(x, z), Mapa.Final) < Mapa.ClaroFinal + pad) return true;
@@ -317,6 +321,7 @@ namespace Cosecha.EditorTools
 
         static void BuildScatter(System.Random rnd)
         {
+            palmeras.Clear();
             var parent = new GameObject("Vegetacion").transform;
             var cols = new GameObject("Colisiones").transform;
             float R() => (float)rnd.NextDouble();
@@ -355,6 +360,12 @@ namespace Cosecha.EditorTools
                     float ang = a0 + (R() - 0.5f) * 0.22f / VC, r = PR + 0.5f + R() * 6f;
                     var p = AtPolar(ang, r);
                     if (Blocked(p.x, p.z, 3) || !Free(p, 3.6f)) continue;
+                    if (Isla.Loma(p.x, p.z) < 0.3f)
+                    {
+                        // del lado del mar, ralo (entre uno y otro se tiene que ver el agua) y casi todo palmeras
+                        if (k > 0 && R() < 0.6f) { k++; continue; }
+                        if (R() < 0.75f && Isla.AlSendero(new Vector2(p.x, p.z)) > 5f) { palmeras.Add((p - Vector3.up * 0.12f, rnd.Next(3), R() * 360f, Mathf.Lerp(0.9f, 1.2f, R()))); placed.Add(p); k++; continue; }
+                    }
                     Tree(p, Pick(r), Mathf.Lerp(0.95f, 1.35f, R())); k++;
                 }
             }
@@ -371,8 +382,10 @@ namespace Cosecha.EditorTools
             {
                 float ang = R() * Mathf.PI * 2, r = Mathf.Lerp(PR + 9, PR + 44, Mathf.Pow(R(), 0.8f));
                 var p = AtPolar(ang, r);
-                if (!Free(p, 7f)) continue;
-                Tree(p, Pick(r), Mathf.Lerp(0.85f, 1.3f, R()), sombra: false); done++;   // en las sierras: su sombra no se llega a ver
+                if (!Free(p, 7f) || Isla.Tierra(p.x, p.z) < Isla.Playa || Isla.Despejado(new Vector2(p.x, p.z), 4f)) continue;
+                // de lejos los de copa redonda quedan pelados (el nivel de detalle les come las hojas): pinos, y palmeras abajo
+                if (p.y < 5f && R() < 0.45f) { palmeras.Add((p - Vector3.up * 0.12f, rnd.Next(3), R() * 360f, Mathf.Lerp(0.9f, 1.25f, R()))); placed.Add(p); done++; continue; }
+                Tree(p, pines[(int)(R() * 5)], Mathf.Lerp(0.85f, 1.3f, R()), sombra: false); done++;   // en las sierras: su sombra no se llega a ver
             }
 
             // arbustos, piedras, flores y matas: en manchas chicas, con aire entre ellas

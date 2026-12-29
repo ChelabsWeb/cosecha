@@ -1,7 +1,6 @@
 // Cosecha · el paisaje de la chacra (línea chacra, vuelta 2, 25/12/26). Funciones puras: las usan el armado de la escena
 // (SceneBuilder.Paisaje.cs), el terreno (GroundShape) y los tests.
-// Qué hay acá: dónde van los hitos del campo (molino y tanque australiano, tajamar, monte de eucaliptos, cerro), las capas
-// de sierras del fondo, los datos por vértice que lee el shader del suelo (Cosecha/Suelo), las manchas del pasto y los
+// Qué hay acá: dónde van los hitos (molino y tanque australiano, tajamar, monte de eucaliptos, volcán), los datos por vértice que lee el shader del suelo (Cosecha/Suelo), las manchas del pasto y los
 // charcos del camino después del riego.
 // Coordenadas: x al este, z al norte (el club queda al sur, la tolva del fondo al norte).
 using System.Collections.Generic;
@@ -13,17 +12,17 @@ namespace Cosecha
     {
         // ---------- hitos: pocos y bien puestos, uno por rumbo, para orientarse ----------
         // Ángulos desde la punta del club (GroundShape.PlayC): 0 = este, 90 = norte. El sol de la tarde está al noreste (54°).
-        public const float RumboMolino = 12f, RumboTajamar = 171f, RumboMonte = 138f, RumboCerro = 101f;
+        public const float RumboMolino = 12f, RumboTajamar = 160f, RumboMonte = 132f, RumboCerro = 101f;
         public static readonly Vector2 Molino = Polar(RumboMolino, 40.5f);        // al este, pasando el alambrado (ahí la loma casi no sube)
         public static readonly Vector2 Tanque = Polar(RumboMolino + 8.5f, 43f);   // el tanque australiano, al lado del molino
-        public static readonly Vector2 Tajamar = Polar(RumboTajamar, 48.6f);        // al oeste, a unos metros del alambrado
+        public static readonly Vector2 Tajamar = Polar(RumboTajamar, 52f);        // al oeste, a unos metros del alambrado
         public static readonly Vector2 Monte = Polar(RumboMonte, 85f);            // eucaliptos en la ladera del noroeste
-        public static readonly Vector2 Cerro = GroundShape.Norte + (Polar(RumboCerro, 90f) - GroundShape.PlayC);   // al fondo, apenas a la izquierda del camino
+        public static readonly Vector2 Cerro = GroundShape.Norte + (Polar(RumboCerro, 105f) - GroundShape.PlayC);   // el volcán: al fondo, apenas a la izquierda del camino
         public const float TajamarRadio = 7.5f;        // el espejo de agua (más o menos: la orilla es irregular)
         public const float TajamarOrilla = 5.5f;       // de la orilla al terreno de siempre
         public const float TajamarHondo = 0.9f;        // lo que baja el fondo en el medio
         public const float TajamarAgua = 0.12f;        // el agua queda esto por debajo de la orilla
-        public const float CerroAlto = 15f, CerroAncho = 24f, CerroMeseta = 0.42f;   // lo que sube sobre las sierras, su radio y qué parte es la meseta de arriba
+        public const float CerroAlto = 52f, CerroAncho = 62f, CerroBoca = 0.15f;   // lo que sube el volcán sobre la isla, su radio y qué parte es la boca
         public const float ClaroGrados = 13f;          // a cada lado del rumbo del molino y del tajamar no va monte: se tienen que ver
 
         // 0 hasta 'desde', 1 desde 'hasta', con entrada y salida suaves (el smoothstep de los shaders; el de Mathf es otra cosa).
@@ -56,24 +55,29 @@ namespace Cosecha
         }
         public const float AireCorte = 0.36f;
 
-        // El cerro chato: una meseta sobre las sierras del fondo (como los cerros chatos del norte). Lejos de la zona de
-        // juego: ahí vale 0. Devuelve lo que suma a la altura del terreno.
+        // El volcán: un cono con quebradas que bajan hasta el pie y una boca hundida arriba. Lejos de la zona de juego: ahí
+        // vale 0. Devuelve lo que suma a la altura del terreno.
         public static float AlturaCerro(float x, float z)
         {
             float dx = x - Cerro.x, dz = z - Cerro.y, d2 = dx * dx + dz * dz;
             if (d2 >= CerroAncho * CerroAncho) return 0;
-            float d = Mathf.Sqrt(d2) / CerroAncho;
-            // la falda no es pareja: el borde de la meseta entra y sale un poco
-            float borde = CerroMeseta + 0.08f * (GroundShape.Noise(x * 0.11f + 5, z * 0.11f - 3) - 0.5f);
-            float falda = Mathf.Pow(1f - Escalon(borde, 1f, d), 0.7f);     // la falda larga, de pasto
-            float barranca = 1f - Escalon(borde, borde + 0.15f, d);        // el escalón de piedra que lo hace chato
-            return CerroAlto * (0.5f * barranca + 0.5f * falda);
+            float d = Mathf.Sqrt(d2) / CerroAncho, a = d2 > 1e-4f ? Mathf.Atan2(dz, dx) : 0, s = Mathf.Sin(a), c = Mathf.Cos(a);
+            float labio = 0.93f + 0.07f * GroundShape.Noise(c * 1.7f + 4, s * 1.7f + 9);                 // el borde de la boca no es parejo
+            if (d < CerroBoca) return CerroAlto * Mathf.Lerp(0.84f, labio, Escalon(0.35f, 1f, d / CerroBoca));
+            float t = (d - CerroBoca) / (1 - CerroBoca), cono = Mathf.Pow(1 - t, 1.35f) * Mathf.Lerp(labio, 1, Mathf.Clamp01(t * 5));
+            return CerroAlto * cono * (1 - 0.34f * Quebrada(c, s, t) * Escalon(0f, 0.3f, t));
         }
-        // 0..1: la barranca de piedra, justo debajo del borde de la meseta.
+        // Cuán hundida está la quebrada (0 en el filo, 1 en el fondo): surcos que bajan y se abren.
+        static float Quebrada(float c, float s, float t)
+        {
+            float n = GroundShape.Noise(c * 4.6f + 30 + t * 0.5f, s * 4.6f - 11);
+            return 1 - Mathf.Abs(2 * n - 1);
+        }
+        // 0..1: la piedra volcánica, de la boca para abajo hasta donde empieza el verde.
         public static float RocaCerro(float x, float z)
         {
             float a = AlturaCerro(x, z) / CerroAlto;
-            return Escalon(0.45f, 0.7f, a) * (1 - Escalon(0.9f, 0.985f, a));
+            return a <= 0 ? 0 : Escalon(0.5f, 0.72f, a + 0.22f * (GroundShape.Fbm(x * 0.13f + 5, z * 0.13f - 3, 3) - 0.44f));
         }
 
         // El tajamar: una hoya al pie de las sierras, con el fondo más bajo en el medio y la orilla irregular.
@@ -111,32 +115,8 @@ namespace Cosecha
             return dx * dx + dz * dz < R * R;
         }
 
-        // ---------- capas de sierras del fondo ----------
-        // Tres anillos más allá del terreno, cada uno más alto, más lejos y más azul. La niebla lineal de la escena los
-        // va lavando sola (33 %, 55 % y 77 %): eso da los planos con bruma.
-        public const int Capas = 3;
-        public static readonly float[] CapaRadio = { 165f, 215f, 275f };
-        public static readonly float[] CapaBase = { 36f, 56f, 80f };      // altura mínima de la cresta
-        public static readonly float[] CapaVaria = { 22f, 28f, 36f };     // lo que sube de más en las lomas
-        public const int CapaTramos = 180;
-        // La niebla y hasta dónde dibuja la cámara. Con el camino largo, de una punta a las sierras de la otra hay 400 m.
+        // La niebla y hasta dónde dibuja la cámara. Con el camino largo, de una punta al volcán de la otra hay 330 m.
         public const float NieblaDesde = 55f, NieblaHasta = 460f, Horizonte = 560f;
-
-        // Altura de la cresta de la capa en ese rumbo (se repite sin corte al dar la vuelta).
-        public static float Cresta(int capa, float grados)
-        {
-            capa = Mathf.Clamp(capa, 0, Capas - 1);
-            float a = grados * Mathf.Deg2Rad, s = 0, amp = 0.5f, f = 1.6f + capa * 0.45f;
-            for (int o = 0; o < 4; o++)
-            {
-                // ruido sobre un círculo: periódico por construcción
-                s += amp * GroundShape.Noise(Mathf.Cos(a) * f + 11.3f * (capa + 1) + o * 5.1f, Mathf.Sin(a) * f + 7.7f * (capa + 1) - o * 3.3f);
-                amp *= 0.5f; f *= 2.1f;
-            }
-            float n = Mathf.Clamp01(s / 0.9375f);
-            n = n * n * (3 - 2 * n);
-            return CapaBase[capa] + CapaVaria[capa] * n;
-        }
 
         // ---------- datos del suelo para el shader ----------
         // La grilla de plantas del corral más cercano: x = columna (0..PorFila-1 en las plantas), y = surco. Es continua
@@ -195,10 +175,11 @@ namespace Cosecha
             Escalon(0.60f, 0.68f, GroundShape.Fbm(x * 0.2f - 60, z * 0.2f + 44, 3)) * (1 - Seco(x, z));
 
         static readonly Color Pajizo = new Color32(0xb0, 0xa4, 0x52, 255), VerdeHondo = new Color32(0x3c, 0x86, 0x36, 255), VerdeTrebol = new Color32(0x3a, 0x8c, 0x48, 255);
-        static readonly Color Barro = new Color32(0x6e, 0x54, 0x38, 255), FondoAgua = new Color32(0x3a, 0x4a, 0x3c, 255), Piedra = new Color32(0x9c, 0x8f, 0x7c, 255), PiedraOscura = new Color32(0x74, 0x69, 0x5c, 255);
+        static readonly Color Barro = new Color32(0x6e, 0x54, 0x38, 255), FondoAgua = new Color32(0x3a, 0x4a, 0x3c, 255), Piedra = new Color32(0x9a, 0x74, 0x5e, 255), PiedraOscura = new Color32(0x5e, 0x4c, 0x4c, 255);
+        static readonly Color ArenaSeca = new Color32(0xcf, 0xb4, 0x82, 255), ArenaMojada = new Color32(0x9c, 0x7c, 0x55, 255);
 
         // El color del suelo donde no es tierra de corral ni camino: el pasto con sus manchas, el barro de la orilla del
-        // tajamar y la barranca de piedra del cerro. Es el color de cada vértice del terreno y el de la base de cada mata.
+        // tajamar, la arena de la costa y la piedra del volcán. Es el color de cada vértice del terreno y el de la base de cada mata.
         public static Color ColorPasto(float x, float z)
         {
             Color c = GroundShape.GrassColor(x, z);
@@ -208,9 +189,15 @@ namespace Cosecha
             float roca = RocaCerro(x, z);
             if (roca > 0)
             {
-                // estratos: franjas horizontales según la altura
-                float franja = GroundShape.Noise(AlturaCerro(x, z) * 1.7f, 3.3f + 0.02f * (x + z));
+                // coladas: franjas según la altura
+                float franja = GroundShape.Noise(AlturaCerro(x, z) * 0.55f, 3.3f + 0.03f * (x + z));
                 c = Color.Lerp(c, Color.Lerp(PiedraOscura, Piedra, franja), roca * 0.85f);
+            }
+            float arena = Isla.Arena(x, z);
+            if (arena > 0)
+            {
+                float d = Isla.Tierra(x, z), grano = 0.95f + 0.1f * GroundShape.Noise(x * 0.5f, z * 0.5f);
+                c = Color.Lerp(c, Color.Lerp(ArenaMojada, ArenaSeca, Escalon(0.4f, 2.6f, d)) * grano, arena);
             }
             if (CercaDelTajamar(x, z))
             {

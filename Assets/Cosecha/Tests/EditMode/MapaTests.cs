@@ -100,11 +100,10 @@ namespace Cosecha.Tests
         }
 
         [Test]
-        public void Desde_una_punta_se_ven_las_sierras_de_la_otra()
+        public void Desde_una_punta_se_ven_las_cosas_de_la_otra()
         {
-            float largo = GroundShape.Norte.y - GroundShape.PlayC.y;
-            Assert.Less(largo + Paisaje.CapaRadio[1], Paisaje.NieblaHasta, "la niebla no se come las dos primeras capas");
-            Assert.Less(largo + GroundShape.PlayR + Paisaje.CapaRadio[2], Paisaje.Horizonte, "ni las corta la cámara");
+            Assert.Less(Vector2.Distance(Pueblo.OrigenDe(Local.Club), Paisaje.Cerro) + Paisaje.CerroAncho, Paisaje.NieblaHasta, "el volcán, desde el club");
+            Assert.Less(Vector2.Distance(Pueblo.OrigenDe(Local.Club), Paisaje.Cerro) + Paisaje.CerroAncho, Paisaje.Horizonte, "y no lo corta la cámara");
         }
 
         [Test]

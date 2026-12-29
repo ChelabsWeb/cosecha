@@ -29,9 +29,24 @@ namespace Cosecha
             tutBox.style.display = DisplayStyle.None;
         }
 
+        // Llegando en bote no hay plata ni cuota que mirar: solo la tarjeta, con cómo se lo maneja y la T que lo saltea.
+        const int PasoBote = -2;
+        bool EnBoteTick()
+        {
+            bool si = g.EnBote;
+            if (si == (tutPaso == PasoBote)) { if (si) tutBox.style.display = DisplayStyle.Flex; return si; }
+            foreach (var e in new[] { filaPlata, filaCarga, pendBox, cross }) e.style.display = si ? DisplayStyle.None : DisplayStyle.Flex;
+            if (!si) { tutPaso = -1; return false; }
+            tutPaso = PasoBote; tutPulso = 0;
+            tutCuenta.text = "La isla"; tutTitulo.text = "Llevá el bote al muelle"; tutTexto.text = "Acelera. Con A y D lo corrés.";
+            tutTecla.Clear(); tutTecla.Add(Key("W")); tutFalta.style.display = DisplayStyle.None; tutBox.style.display = DisplayStyle.Flex;
+            return true;
+        }
+
         void TutorialTick(float dt)
         {
             if (tutBox == null) return;
+            if (EnBoteTick()) return;
             var S = g.S;
             int paso = Tutorial.Paso(S);
             if (paso != tutPaso)

@@ -1,5 +1,5 @@
-// Cosecha · el paisaje de la chacra (línea chacra, vuelta 2, 25/12/26): el suelo con su shader, el pasto en matas, las capas
-// de sierras del fondo, los hitos (molino y tanque australiano, tajamar, monte de eucaliptos, vacas), los charcos del
+// Cosecha · el paisaje de la chacra (línea chacra, vuelta 2, 25/12/26): el suelo con su shader, el pasto en matas,
+// los hitos (molino y tanque australiano, tajamar, monte de eucaliptos, vacas), los charcos del
 // camino y los árboles más livianos. Las cuentas puras están en Runtime/Paisaje.cs.
 using System.Collections.Generic;
 using UnityEditor;
@@ -89,7 +89,7 @@ namespace Cosecha.EditorTools
                     if (Paisaje.EnElAgua(x, z, 0.3f)) continue;
                     float campo = 1 - GroundShape.FieldMask(x, z, 0.9f);
                     float cam = GroundShape.PathRaw(x, z);
-                    float m = campo * (1 - Paisaje.Escalon(0.30f, 0.66f, cam));      // el pasto le gana un poco al borde del camino
+                    float m = campo * (1 - Paisaje.Escalon(0.30f, 0.66f, cam)) * (1 - Isla.Arena(x, z));      // el pasto le gana un poco al borde del camino
                     Vector2 hu = Paisaje.Huella(x, z);
                     bool lomo = cam > 0.9f && hu.y > 0.6f && Mathf.Abs(hu.x) < Paisaje.HuellaEje - Paisaje.HuellaAncho - 0.12f;
                     if (lomo) m = 0.16f;                                               // el lomo del medio del camino: alguna mata rala
@@ -179,7 +179,7 @@ namespace Cosecha.EditorTools
             var padre = new GameObject("Paisaje").transform;
             LimpiarHitos();
             ArbolesLivianos();
-            BuildSierrasLejanas(padre);
+            BuildIsla(padre);   // SceneBuilder.Isla.cs: el mar y las islas lejanas
             BuildTajamar(padre);
             BuildMolino(padre);
             BuildMonte(padre);
@@ -199,6 +199,7 @@ namespace Cosecha.EditorTools
                 bool saco = Paisaje.EnElAgua(x, z, 2.5f)
                     || Vector2.Distance(p, Paisaje.Molino) < 6f || Vector2.Distance(p, Paisaje.Tanque) < 7f
                     || Vector2.Distance(p, Paisaje.Monte) < 20f
+                    || (EsArbol(h) && x < -9f && Isla.AlSendero(p) < 10f)      // bajando del bote se tiene que ver el club
                     || (EsArbol(h) && r > GroundShape.PlayR - 2f && r < GroundShape.PlayR + 14f && Paisaje.EnClaro(Paisaje.Rumbo(x, z)))
                     // el monte del borde en grupos, con aire entre medio (y de paso menos árboles que dibujar)
                     || (EsArbol(h) && r > GroundShape.PlayR - 1f && r < GroundShape.PlayR + 14f && Paisaje.Aire(Mapa.Vuelta(x, z)));
@@ -239,48 +240,6 @@ namespace Cosecha.EditorTools
                 }
             }
             Debug.Log($"[Cosecha] Paisaje: quedan {n} árboles, {sinSombra} de las sierras sin sombra");
-        }
-
-        // Tres anillos de sierras más allá del terreno. La niebla de la escena los va lavando: eso da los planos con bruma.
-        static void BuildSierrasLejanas(Transform padre)
-        {
-            Color[] pie = { Hex("#4d7a48"), Hex("#567f66"), Hex("#64878a") }, cresta = { Hex("#6b9450"), Hex("#6f9a7c"), Hex("#7da0a6") };
-            var mat = MaterialLibrary.Get("M_Paisaje_Sierra");
-            for (int capa = 0; capa < Paisaje.Capas; capa++)
-            {
-                int tramos = Paisaje.CapaTramos; float R = Paisaje.CapaRadio[capa];
-                const int filas = 3;                                            // pie, media ladera y cresta
-                var v = new List<Vector3>(); var c = new List<Color>(); var n = new List<Vector3>(); var t = new List<int>();
-                for (int i = 0; i <= tramos; i++)
-                {
-                    float g = i * 360f / tramos, a = g * Mathf.Deg2Rad, alto = Paisaje.Cresta(capa, g);
-                    var pie2 = Mapa.Contorno(i / (float)tramos, R); var eje = GroundShape.Eje(pie2);
-                    Vector3 dir = new Vector3(pie2.x - eje.x, 0, pie2.y - eje.y).normalized;
-                    float tono = 0.92f + 0.16f * GroundShape.Noise(Mathf.Cos(a) * 3.1f + capa * 9, Mathf.Sin(a) * 3.1f + 4.4f + capa);
-                    for (int f = 0; f < filas; f++)
-                    {
-                        float k = f / (filas - 1f);
-                        // la ladera se echa para atrás al subir: no es una pared
-                        Vector3 p = new Vector3(eje.x, 0, eje.y) + dir * (R - (1 - k) * (20f + capa * 6f)) + Vector3.up * Mathf.Lerp(-14f, alto, k);
-                        v.Add(p);
-                        Color col = Color.Lerp(pie[capa], cresta[capa], k * k) * tono; col.a = 1; c.Add(col);
-                        n.Add((-dir * 0.55f + Vector3.up).normalized);
-                    }
-                    if (i == tramos) break;
-                    for (int f = 0; f < filas - 1; f++)
-                    {
-                        int p0 = i * filas + f, p1 = p0 + filas;
-                        t.AddRange(new[] { p0, p1, p0 + 1, p1, p1 + 1, p0 + 1 });   // la cara mira hacia adentro, que es de donde se la ve
-                    }
-                }
-                var mesh = new Mesh { name = $"Sierras_{capa + 1}" };
-                mesh.SetVertices(v); mesh.SetColors(c); mesh.SetNormals(n); mesh.SetTriangles(t, 0); mesh.RecalculateBounds();
-                SaveAsset(mesh, $"{Gen}/Sierras_{capa + 1}.asset");
-                var go = new GameObject(mesh.name); go.transform.SetParent(padre, false); go.isStatic = true;
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = mat;
-                mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false; mr.lightProbeUsage = LightProbeUsage.Off;
-            }
         }
 
         // El tajamar: el espejo de agua (la hoya ya está en el terreno), juncos en la orilla y un par de piedras.
