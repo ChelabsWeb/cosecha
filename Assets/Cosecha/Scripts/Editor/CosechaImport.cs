@@ -29,7 +29,7 @@ namespace Cosecha.EditorTools
 
         // Personajes con esqueleto y clips propios (rasta.py, plantel.py). Los clips vienen con el nombre «Esqueleto|Camina»: queda «Camina».
         static readonly string[] DeUnaVez = { "Salta", "Cae" };
-        static readonly string[] ConEsqueleto = { "Rasta", "Curri", "Pepsi", "Porlan", "Canabbani", "Lebrote", "Bong", "Porrovic" };
+        static readonly string[] ConEsqueleto = { "Rasta", "Gordo", "Curri", "Pepsi", "Porlan", "Canabbani", "Lebrote", "Bong", "Porrovic" };
         bool ConClips => assetPath.StartsWith("Assets/Cosecha/Art/Models/") && System.Array.IndexOf(ConEsqueleto, System.IO.Path.GetFileNameWithoutExtension(assetPath)) >= 0;
 
         void OnPreprocessAnimation()

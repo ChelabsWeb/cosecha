@@ -428,6 +428,7 @@ namespace Cosecha
         public void EntrarCasa()
         {
             if (Fundiendo || EnCasa || !casa) return;
+            if (!GordoAtiende) { hud?.Toast(Billetazo.PuertaCerrada, 3); sfx?.Thud(); return; }
             if (!Casa.Abierta(S)) { hud?.Toast("La puerta está cerrada con llave. El Gordo te invita cuando hayas ganado algo.", 4); sfx?.Thud(); return; }
             Fundir(() => CambiarDeLado(true)); sfx?.Puerta();
         }
@@ -624,6 +625,7 @@ namespace Cosecha
         // G: con el porro en la mano es una pitada; sin porro y con el pegue encima lo corta; si no, te armás uno.
         public void FumarTecla()
         {
+            if (ConFajo || Agarrado) return;
             if (!Opciones.Actual.fumar) return;   // apagado en las opciones: la G no hace nada
             if (fumada != null) { if (fumada.Pitar()) sfx?.Llevar(); return; }
             if (pegueT > Fumar.Fundido) { pegueT = Fumar.Fundido; return; }
@@ -733,6 +735,7 @@ namespace Cosecha
             cueva?.Sync(Mc, Cueva.Abierta(S), 0);
             ArmarNivel1();
             ArmarPorroEl();    // Game.Convite.cs
+            ArmarCorrida();    // Game.Billetazo.cs
             hud?.Bind(this);
             ojoParado = player.eyeHeight;
             foreach (var c in player.cam.GetComponentsInChildren<Camera>(true)) if (c != player.cam) camMano = c;
@@ -797,7 +800,7 @@ namespace Cosecha
         {
             Cursor.lockState = ui.Any ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = ui.Any;
-            player.inputBlocked = ui.Any || Durmiendo;
+            player.inputBlocked = ui.Any || Durmiendo || Agarrado;
             hud?.ShowPause(Paused);
             hud?.ShowOpciones(OpcionesOpen);
             hud?.ShowHud(ui.HudVisible);
@@ -814,7 +817,7 @@ namespace Cosecha
             if (Paused) sfx?.SetVacuum(false, 0);
         }
 
-        bool NearShop => !Abajo && shopSpot && Flat(player.transform.position - shopSpot.position) < 2.6f;
+        public bool NearShop => CercaDelClub && GordoAtiende;      // si salió a correrte no atiende nadie (Game.Billetazo.cs)
         // El local del pueblo con el mostrador al alcance (el club va aparte, con NearShop).
         public Local NearLocal => Abajo ? Local.Ninguno : Pueblo.Cerca(Plano(player.transform.position));
         // Corral cuyo cartel está al alcance, o -1.
@@ -859,7 +862,7 @@ namespace Cosecha
                 if (NuevaRazaOpen && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.eKey.wasPressedThisFrame)) CloseNuevaRaza();
                 else if (kb.eKey.wasPressedThisFrame && !Paused)
                 {
-                    if (CierraLibreta()) { }
+                    if (Agarrado || CierraLibreta()) { }
                     else if (ShopOpen) { if (EnTablero) OpenTablero(false); else OpenShop(false); }
                     else if (BrujoOpen) Levantarse();
                     else if (BjOpen) LevantarseBJ();
@@ -911,7 +914,7 @@ namespace Cosecha
                     else if (NearRadio) RadioR();
                     else if (NearCartel >= 0) { var k = Riego.OfertaCartel(S, NearCartel); if (k != null && !Buy(k) && CanBuy(k, out float c, out _)) hud?.Toast($"Te faltan {Economy.Money(c - S.money)} para el aspersor.", 2.5f); }
                 }
-                if (!ui.Any && !Abajo && !Paused && fumada == null && Extras.Alguna(S))
+                if (!ui.Any && !Abajo && !Paused && ManosVacias && Extras.Alguna(S))
                 {
                     if (kb.digit1Key.wasPressedThisFrame) Sacar(Extra.Nada);
                     else if (kb.digit2Key.wasPressedThisFrame) Sacar(Extra.Manguera);
@@ -938,7 +941,7 @@ namespace Cosecha
             if (!ui.Any && Cursor.lockState != CursorLockMode.Locked && mouse != null && mouse.leftButton.wasPressedThisFrame) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; return; }
             if (fumada != null && fumada.EnLaMano && !ui.Any && mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame)) TirarPorro();
             ruedaCd -= dt;
-            if (!ui.Any && !Abajo && fumada == null && Extras.Alguna(S) && mouse != null)
+            if (!ui.Any && !Abajo && ManosVacias && Extras.Alguna(S) && mouse != null)
             {
                 float rueda = mouse.scroll.ReadValue().y;
                 if (ruedaCd <= 0 && Mathf.Abs(rueda) > 0.1f) { Sacar(Extras.Siguiente(S, Saco, rueda > 0)); ruedaCd = 0.25f; }
@@ -951,6 +954,7 @@ namespace Cosecha
             HallazgosTick(dt);
             ArribaTick(dt);
             LocalTick(dt);     // Game.Tienda.cs: la cámara mira el local abierto
+            CorridaTick(dt);   // Game.Billetazo.cs: el fajo en la mano y el Gordo que te corre
             CuevaTick(dt);
             HongosTick(dt);
             GaleriaTick(dt);   // línea cueva (Game.Galeria.cs)
@@ -972,7 +976,7 @@ namespace Cosecha
             cuadrilla?.Tick(dt);
             PorroDelPeon(dt);  // Game.Convite.cs: el porro en la mano del empleado
             CotorrasTick(dt);
-            EncargosTick(dt);
+            if (GordoAtiende) EncargosTick(dt);   // mientras te corre no pide nada, ni le corre el reloj a lo que pidió
             DeudaTick(dt);
             MetasTick();   // Game.Metas.cs
             cano?.Tick(dt, fx, n => { if (pistaccio) pistaccio.Traga(n, false); sfx?.CanoLlega(Flat(player.transform.position - HopClub)); });
@@ -981,7 +985,7 @@ namespace Cosecha
 
             // ---------- cosechar ----------
             var R = Economy.GetReach(S);
-            bool puedeCosechar = !ui.Any && Cosecha_ && ManosLibres && fumada == null;
+            bool puedeCosechar = !ui.Any && Cosecha_ && ManosLibres && ManosVacias;
             bool tocaCosechar = Gatillo(ref gatilloCampo, mouse, kb, puedeCosechar);   // línea hud: mantener o alternar (Game.Hud.cs)
             bool apreta = puedeCosechar && (forzarAspirar || forzarRiego || forzarGomera || tocaCosechar);
             bool inputSuck = apreta && Saco == Extra.Nada;
@@ -1028,7 +1032,7 @@ namespace Cosecha
 
             // ---------- disparar ----------
             shotCd -= dt;
-            bool shoot = !ui.Any && Cosecha_ && fumada == null && Saco == Extra.Nada && !trabaDerecho && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
+            bool shoot = !ui.Any && Cosecha_ && ManosVacias && Saco == Extra.Nada && !trabaDerecho && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
             bool nh = EnCueva ? JaulaToma && Flat(player.transform.position - JaulaBoca) < 3.6f : NearHop;
             // al lado del pistaccio con el acoplado, el clic lo vuelca: el tanque sale solo si la boca queda a tiro
             if (shoot && S.bag > 0 && shotCd <= 0 && (nh || !PuedeVolcar && !volcado.Activo))
@@ -1712,7 +1716,7 @@ namespace Cosecha
                 cueva?.Sync(Mc, true, 0);
                 GordoClub()?.DecirDe("deuda_saldada", 1f);
             }
-            else
+            else if (!pagoTirando)      // si se la tiraste en la cara, no hay nada que festejar
             {
                 hud?.Toast(Deuda.Texto[i] + " El recibo queda en el pizarrón, al lado del club.", 7);
                 GordoClub()?.DecirDe("cuota", 1f);
@@ -2183,7 +2187,7 @@ namespace Cosecha
                 foreach (var p in field.cueva) p.moho = 0;
                 if (abajo) player.Teleport(cueva.Centro + new Vector3(0, 0.05f, Cueva.Lado), 0, -0.1f);
             }
-            HongosReset();
+            HongosReset(); CorridaReset();
             for (int i = loose.Count - 1; i >= 0; i--) Recycle(i);
             targets.Clear(); prog = 0; fumada = null; pegueT = 0; pegueEdad = 0; pegueRaza = -1; exhala = 0; cuadrilla?.CortarPegues();
             RelojHallazgos = new HallazgoReloj(Random.value); hallazgoVista?.Ocultar();

@@ -26,7 +26,7 @@ namespace Cosecha
         // Se mide una vez, como viene el modelo: apoyado en el mostrador.
         void ArmarCuerpo()
         {
-            armado = true;
+            armado = true; ArmarCorrida();
             fwd = frente ? Vector3.ProjectOnPlane(frente.position - transform.position, up).normalized : transform.forward;
             right = Vector3.Cross(up, fwd);
             Transform F(string n) => PlantField.FindDeep(transform, n);
@@ -72,6 +72,8 @@ namespace Cosecha
                 if (mateT >= GestosGordo.Sorbo) { mateT = -1; mateEn = GestosGordo.Espera((float)rnd.NextDouble()); }
             }
             float sorbo = GestosGordo.Mate(mateT);
+            // el fajo en la cara (Gordo.Corre.cs)
+            cachT += dt; float cach = cachT > 3f ? 0 : Mathf.Clamp01(cachT / 0.05f) * Mathf.Exp(-3.4f * cachT), tiembla = 0.9f * rabia * Mathf.Sin(t * 43f);
 
             // ---------- hacia dónde está el jugador ----------
             Vector3 target = g ? g.player.cam.transform.position : transform.position + fwd * 3 + up * 1.6f;
@@ -81,7 +83,7 @@ namespace Cosecha
             // ---------- el torso: respira, se hamaca, gira un poco hacia vos y se tira para adelante cuando grita ----------
             float breath = Mathf.Sin(t * 1.7f);
             ladeo = Mathf.Lerp(ladeo, yaw * 0.2f, 1 - Mathf.Exp(-dt * 2.5f));
-            float adelante = 5f * usa * (gesto == GestoGordo.Revolea ? -0.6f : 1f) - 4f * sorbo + 0.8f * breath;
+            float adelante = 5f * usa * (gesto == GestoGordo.Revolea ? -0.6f : 1f) - 4f * sorbo + 0.8f * breath - 13f * cach + tiembla;
             cuerpo.rotation = Quaternion.AngleAxis(ladeo * 0.4f, up) * Quaternion.AngleAxis(1.3f * Mathf.Sin(t * 0.6f), fwd) * Quaternion.AngleAxis(adelante * 0.5f, right) * cuerpoRest;
             pecho.localRotation = pechoRest;
             pecho.rotation = Quaternion.AngleAxis(ladeo * 0.6f, up) * Quaternion.AngleAxis(adelante * 0.5f, right) * pecho.rotation;
@@ -100,29 +102,34 @@ namespace Cosecha
 
             // ---------- la cabeza ----------
             float pitch = Mathf.Clamp(alto, -20, 25) + talk * Mathf.Sin(t * 9f) * 3f;
+            pitch += 34f * cach; yaw += 14f * cach + tiembla * 1.6f;
             yaw = Mathf.Lerp(yaw, 0, sorbo); pitch = Mathf.Lerp(pitch, 4, sorbo);
             Vector3 look = Quaternion.AngleAxis(yaw, up) * Quaternion.AngleAxis(-pitch, right) * fwd;
             float cabecea = talk * Mathf.Sin(t * 4.3f) * 3f;
             var want = Quaternion.AngleAxis(cabecea, fwd) * Quaternion.FromToRotation(fwd, look) * headRest;
-            cabeza.rotation = Quaternion.Slerp(cabeza.rotation, want, 1 - Mathf.Exp(-dt * (4f + 6f * sorbo)));
+            cabeza.rotation = Quaternion.Slerp(cabeza.rotation, want, 1 - Mathf.Exp(-dt * (4f + 6f * sorbo + 30f * cach)));
             // Abuelo Sigma: el Gordo se ve cabezón (Pegue.Cabezon)
             cabeza.localScale = headScale * (1 + (g && g.pegue ? g.pegue.Cabezon : 0));
 
-            // parpadeo; con el mate en la boca entrecierra los ojos
+            CaraTick(dt, t, Mathf.Max(0.55f * sorbo, 0.9f * Mathf.Clamp01(cach * 2.2f)), Mathf.Max(talk * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 17f) * Mathf.Sin(t * 6.3f + 1))), 0.7f * cach), sorbo);
+            Manos(usa, sorbo, d, t);
+            Descongelar(dt);
+        }
+
+        // Parpadeo (cierra: cuánto los tiene entrecerrados), la boca (abre 0..1), el bigote que la acompaña y las cejas.
+        void CaraTick(float dt, float t, float cierra, float open, float sorbo = 0)
+        {
             blinkT -= dt;
             if (blinkT <= 0) { blink = 0.16f; blinkT = 2.2f + (float)rnd.NextDouble() * 3.5f; }
             blink = Mathf.Max(0, blink - dt);
-            float ojo = Mathf.Min(blink > 0 ? Mathf.Lerp(1f, 0.12f, Mathf.Sin(blink / 0.16f * Mathf.PI)) : 1f, 1 - 0.55f * sorbo);
+            float ojo = Mathf.Min(blink > 0 ? Mathf.Lerp(1f, 0.12f, Mathf.Sin(blink / 0.16f * Mathf.PI)) : 1f, 1 - cierra);
             ojos.localScale = new Vector3(eyesScale.x, eyesScale.y * ojo, eyesScale.z);
-            // boca: abre y cierra mientras va saliendo el texto, y el bigote la acompaña
-            float open = talk * (0.5f + 0.5f * Mathf.Abs(Mathf.Sin(t * 17f) * Mathf.Sin(t * 6.3f + 1)));
             boca.localScale = new Vector3(mouthScale.x * (1 + 0.15f * open), mouthScale.y * (1 + 1.6f * open), mouthScale.z * (1 + 0.2f * open));
             bigote.localRotation = bigoteRest;
-            bigote.rotation = Quaternion.AngleAxis(talk * Mathf.Sin(t * 15f) * 4f, cabeza.rotation * Quaternion.Inverse(headRest) * fwd) * Quaternion.AngleAxis(-7f * open - 6f * sorbo, right) * bigote.rotation;
+            Quaternion h = cabeza.rotation * Quaternion.Inverse(headRest);
+            bigote.rotation = Quaternion.AngleAxis(talk * Mathf.Sin(t * 15f) * 4f, h * fwd) * Quaternion.AngleAxis(-7f * open - 6f * sorbo, giroQ * right) * bigote.rotation;
             Brow(cejaL, cejaLRest, cejaLPos);
             Brow(cejaR, cejaRRest, cejaRPos);
-
-            Manos(usa, sorbo, d, t);
         }
 
         // Las manos descansan donde estaban apoyadas. La derecha gesticula; la izquierda lleva el mate a la boca.

@@ -138,6 +138,12 @@ namespace Cosecha.EditorTools
             // --- el Gordo (color desde el FBX)
             ["M_GordoSkin"] = new Spec { color = "#ffffff", rim = 0.35f, trans = 0.06f, noise = 0, shadow = "#c48a8e", rampS = 0.2f },
             ["M_GordoTank"] = new Spec { color = "#ffffff", rim = 0.3f, noise = 0.04f, noiseScale = 9f, shadow = "#a8aee0", rampS = 0.16f },
+            ["M_GordoShort"] = new Spec { color = "#ffffff", rim = 0.25f, noise = 0.04f, noiseScale = 12f, shadow = "#8f95d8", rampS = 0.18f },     // las piernas, para cuando sale a correrte
+            ["M_GordoAlpargata"] = new Spec { color = "#ffffff", rim = 0.25f, noise = 0.05f, noiseScale = 24f, shadow = "#a86a86" },
+            ["M_GordoYute"] = new Spec { color = "#ffffff", rim = 0.15f, noise = 0.12f, noiseScale = 50f },
+            ["M_Billete"] = new Spec { color = "#ffffff", tex = MyTex + "Billete.png", rim = 0.12f, noise = 0, shadow = "#c3cfae", rampS = 0.2f, twoSided = true },   // billetes.py
+            ["M_BilleteCanto"] = new Spec { color = "#ffffff", rim = 0.1f, noise = 0, shadow = "#c3cfae" },
+            ["M_BilleteFaja"] = new Spec { color = "#d8d0c0", rim = 0.2f, noise = 0 },
             ["M_Hair"] = new Spec { color = "#ffffff", rim = 0.35f, spec = 0.25f, smooth = 0.45f, noise = 0, shadow = "#7a7096" },
             ["M_Eye"] = new Spec { color = "#ffffff", spec = 1.2f, smooth = 0.9f, rim = 0.15f, noise = 0 },
             ["M_EyeHi"] = new Spec { color = "#ffffff", rim = 0, noise = 0, emission = "#ffffff" },

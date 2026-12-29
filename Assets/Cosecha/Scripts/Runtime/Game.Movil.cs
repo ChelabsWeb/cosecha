@@ -54,7 +54,7 @@ namespace Cosecha
         {
             get
             {
-                if (!vehiculos || Abajo || Rodando || fumada != null) return Vehiculo.Ninguno;
+                if (!vehiculos || Abajo || Rodando || !ManosVacias) return Vehiculo.Ninguno;
                 return vehiculos.Cerca(player.transform.position, Mira);
             }
         }

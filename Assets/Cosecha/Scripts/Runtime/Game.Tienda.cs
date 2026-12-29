@@ -9,7 +9,7 @@ namespace Cosecha
         float localT; Local localMira = Local.Ninguno;
 
         // Mientras se mira un local (o la cámara está yendo o volviendo) no se ve ni la mano ni el cuerpo.
-        public bool MirandoLocal => localT > 0;
+        public bool MirandoLocal => localT > 0 || agarreK > 0;
 
         void LocalTick(float dt)
         {

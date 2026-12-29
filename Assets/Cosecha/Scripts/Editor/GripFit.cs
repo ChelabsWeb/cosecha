@@ -26,6 +26,10 @@ namespace Cosecha.EditorTools
         public static Vector3 GomeraEuler = new Vector3(-4f, -8f, 0f);
         public static Vector3 HandGrip = new Vector3(0.2f, -0.17f, 0.38f);
         public static Vector3 HandEuler = new Vector3(-6f, -4f, -10f);
+        public static Vector3 FajoGrip = new Vector3(0.2f, -0.17f, 0.42f), FajoEje = new Vector3(-0.22f, 1f, 0.1f), FajoCara = new Vector3(0.12f, 0.1f, -1f);
+        // El fajo se agarra de canto: el lomo contra la palma, los dedos por atrás y el pulgar cruzado por adelante.
+        public static Vector3 FajoPalma = new Vector3(-1f, 0f, -0.15f), FajoCorrido = new Vector3(0.03f, 0.045f, -0.01f);   // corrido: hacia donde mira la palma, a lo largo y hacia vos
+        public static float FajoCierre = 0.65f;
         public static float HandCurl = 0f;   // la pose de reposo del FBX ya trae los dedos apenas flexionados
 
         const float GripAlong = 0.070f, GripOut = 0.0175f + 0.0165f, GripTilt = 22f;
@@ -61,6 +65,14 @@ namespace Cosecha.EditorTools
                 Place(t, root, gc, fwd, up, ScissorsGrip, Quaternion.LookRotation(A, -Zw).eulerAngles);
                 vm.scissorsPose = Solve(vm.scissorsPose, palm, ScissorsGrip, A, Zw);
                 Debug.Log($"[Cosecha] GripFit tijeras: mango {Fmt(gc)} frente {Fmt(fwd)} arriba {Fmt(up)}");
+            }
+
+            if (vm.fajo)
+            {
+                Vector3 eje = FajoEje.normalized, cara = Vector3.ProjectOnPlane(FajoCara, eje).normalized, palma = Vector3.ProjectOnPlane(FajoPalma, eje).normalized;
+                vm.fajo.SetParent(root, false); vm.fajo.localScale = Vector3.one * 1.12f;
+                vm.fajo.localRotation = Quaternion.LookRotation(Vector3.Cross(eje, cara), cara); vm.fajo.localPosition = FajoGrip + palma * FajoCorrido.x + eje * FajoCorrido.y + cara * FajoCorrido.z;
+                vm.fajoPose = Solve(vm.fajoPose, palm, FajoGrip, eje, palma); vm.fajoPose.grip = FajoCierre;
             }
 
             {   // mano libre: como si sostuviera algo chico, palma hacia abajo y adentro

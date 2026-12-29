@@ -24,7 +24,7 @@ namespace Cosecha
             switch (categoria)
             {
                 case "lento": return Uno(GestoGordo.Puno, GestoGordo.Golpe, GestoGordo.Senala);
-                case "quieto": case "cuota_vencida": case "encargo_mal": return Uno(GestoGordo.Golpe, GestoGordo.Puno);
+                case "quieto": case "cuota_vencida": case "encargo_mal": case "b_cara": return Uno(GestoGordo.Golpe, GestoGordo.Puno);
                 case "mostrador": case "cuota_apuro": case "bj_sienta": return GestoGordo.Golpe;
                 case "lleno": case "dorado": case "cotorras": case "cotorras_gomera": case "brujo_sienta": return GestoGordo.Senala;
                 case "venta": case "cuota": case "encargo_bien": case "deuda_saldada": case "salto": return GestoGordo.Puno;

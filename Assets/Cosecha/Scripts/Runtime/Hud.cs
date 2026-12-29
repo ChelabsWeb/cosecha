@@ -58,6 +58,7 @@ namespace Cosecha
             var pill = new VisualElement(); pill.AddToClassList("say-pill"); pill.pickingMode = PickingMode.Ignore; say.Add(pill);
             sayName = L("say-name", "Gordo"); pill.Add(sayName); sayText = L("say-text", ""); pill.Add(sayText);
             bubble.style.opacity = 0; say.style.opacity = 0;
+            BuildCorrida();     // HudCorrida.cs
 
             BuildEquipo();
             BuildPause(r);
@@ -795,7 +796,7 @@ namespace Cosecha
             Vector3 vp = cam.WorldToViewportPoint(anchor);
             float dist = Vector3.Distance(cam.transform.position, anchor);
             bool inFront = Vector3.Dot(cam.transform.position - anchor, gordoFwd) > 0;
-            bool near = inFront && vp.z > 0 && dist < 18f && vp.x > 0.12f && vp.x < 0.88f && vp.y > 0.25f && vp.y < 1.02f && !g.ShopOpen;
+            bool near = inFront && vp.z > 0 && dist < 18f && vp.x > 0.12f && vp.x < 0.88f && vp.y > 0.25f && vp.y < 1.02f && !g.ShopOpen && !g.Agarrado;   // si te tiene agarrado, su cara es el cuadro: va abajo
             if (near)
             {
                 var size = root.layout.size;
@@ -876,13 +877,16 @@ namespace Cosecha
                 else if (g.Carga.Enviada) SetPrompt("", "La jaula está arriba, vendiendo");
                 else SetPrompt("", "");
             }
+            else if (g.Agarrado) SetPrompt("", "");
+            else if (g.FajoAhora != null) SetPrompt(g.FajoAhora.EnLaMano ? "Clic" : "", g.FajoAhora.EnLaMano ? "Tiráselo · Clic der. lo guarda" : "");
+            else if (g.GordoNoAtiende is string porQue) SetPrompt("", porQue);
             else if (g.NearTrampilla) { if (Cueva.Abierta(S)) { if (g.Mc.Viajando) SetPrompt("", ""); else SetPrompt(Teclas.Usar, "Bajar a la cueva"); } else SetPrompt("", "La trampilla · tiene candado"); }
             else if (g.NearPuertaCasa) { if (Casa.Abierta(S)) SetPrompt(Teclas.Usar, "Entrar a la casa"); else SetPrompt("", "La casa del Gordo · todavía no te invitó"); }
             else if (g.NearHallazgo) HallazgoPrompt();
             else if (PromptRadio()) { }   // HudRadio.cs: mismo orden que la E en Game.Update
             else if (g.NearAspiRota) AspiRotaPrompt();
             else if (g.NearCanilla) CanillaPrompt();
-            else if (g.shopSpot && Vector3.Distance(g.player.transform.position, g.shopSpot.position) < 2.6f) SetPrompt(Teclas.Usar, "Mostrador del club");
+            else if (g.NearShop) SetPrompt(Teclas.Usar, "Mostrador del club");
             else if (g.NearLocal != Local.Ninguno) SetPrompt(Teclas.Usar, Pueblo.Nombre(g.NearLocal));
             else if (g.NearCartel >= 0) CartelPrompt(g.NearCartel);
             else if (g.NearTolvaRota) TolvaRotaPrompt();
@@ -895,6 +899,7 @@ namespace Cosecha
             float ph = promptBox.childCount > 0 ? promptBox.resolvedStyle.height : 0;
             say.style.bottom = Mathf.Max(118f, 30f + (float.IsNaN(ph) ? 0 : ph) + 14f);
             CasaTick(dt);
+            CorridaTick(dt);   // HudCorrida.cs: dónde está el Gordo
             BlackjackTick();
             if (g.ShopOpen && (shopTick -= dt) <= 0) { shopTick = 0.2f; UpdateShop(); }
             if (g.ShopOpen) VidrieraTick();

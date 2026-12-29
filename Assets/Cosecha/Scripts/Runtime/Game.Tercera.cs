@@ -47,10 +47,11 @@ namespace Cosecha
             var kb = Keyboard.current; var mouse = Mouse.current;
             if (kb != null && kb.vKey.wasPressedThisFrame && !ui.Any) CambiarVista();
             TerceraAplicar();
-            bool tira = !ui.Any && Saco == Extra.Nada && S.bag > 0 && fumada == null && !EnCasa
+            bool tira = !ui.Any && Saco == Extra.Nada && S.bag > 0 && ManosVacias && !EnCasa
                         && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
             tiraT = tira ? 0.35f : tiraT - dt;
             GestoActual = Tercera.GestoDe(sucking && !full && ManosLibres, tiraT > 0, ConManguera, ConGomera, Tool);
+            if (ConFajo) GestoActual = Gesto.Fajo;
         }
     }
 }

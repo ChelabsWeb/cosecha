@@ -143,7 +143,7 @@ namespace Cosecha
             if (EnVehiculo == Vehiculo.Cuatri && !volcado.Activo && S.bag >= Economy.Capacity(S) && Acoplado.Lugar(S) > 0 && !PuedeVolcar) Trasvasar();
 
             var kb = Keyboard.current; var mouse = Mouse.current;
-            bool tira = !ui.Any && Cosecha_ && !Abajo && fumada == null && Saco == Extra.Nada && !trabaDerecho
+            bool tira = !ui.Any && Cosecha_ && !Abajo && ManosVacias && Saco == Extra.Nada && !trabaDerecho
                         && (forzarTiro || (mouse != null && mouse.rightButton.isPressed) || (kb != null && kb.qKey.isPressed));
             var boca = TolvaPara(AcoBoca);
             if (tira && PuedeVolcar) { volcado.Arrancar(Acoplado.Tamano(Acoplado.Carga(S), Economy.Junta(S))); sfx?.Volcar(1f); }

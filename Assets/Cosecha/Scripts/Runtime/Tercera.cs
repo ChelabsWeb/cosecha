@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Cosecha
 {
     // Qué hace con las manos: lo decide el juego, lo dibuja el cuerpo.
-    public enum Gesto { Nada, Aspira, Corta, Arranca, Tira, Riega, Gomera }
+    public enum Gesto { Nada, Aspira, Corta, Arranca, Tira, Riega, Gomera, Fajo }
 
     public struct EstadoCuerpo
     {
@@ -20,7 +20,7 @@ namespace Cosecha
         public Gesto gesto;
         public float mira;          // el cabeceo de la mira (radianes, positivo = arriba)
         public float miraYaw;       // hacia dónde apunta la mira respecto del cuerpo (radianes, positivo = derecha)
-        public float tension;       // la gomera, 0..1
+        public float tension;       // la gomera, 0..1; con el fajo, el brazo: -1 cargado para atrás, 1 estirado
         public float reloj;         // segundos: lo que se mueve aunque esté parado (arrancar a mano)
         public bool lleva;          // de a pie lleva la aspiradora en la mano derecha
     }
@@ -60,6 +60,9 @@ namespace Cosecha
 
         // Con el acoplado atrás la cámara va más lejos y más alta: si no, la caja tapa la mitad del cuadro.
         public static readonly Vector3 PorAcoplado = new Vector3(0f, 0.75f, -1.7f);
+
+        // Con el fajo en la mano, por arriba del hombro: más al costado y más cerca, así la cabeza no tapa al Gordo al apuntarle.
+        public static readonly Vector3 PorFajo = new Vector3(0.4f, 0.02f, 0.9f);
 
         // El brazo va en dos tramos: primero al costado y arriba de los ojos (el hombro) y después para atrás. Si algo
         // tapa, cada tramo se acorta por su lado: con una pared en la espalda la cámara queda cerca pero al costado del
@@ -223,6 +226,13 @@ namespace Cosecha
                     float w = Mathf.Sin(e.reloj * ArrancaRitmo) * 10;    // con el reloj: parado frente a la planta también alterna
                     Apuntar(ref p.brazoR, ref p.codoR, apunta - 6 + w, 4, 1, 45);
                     if (!rodando) { Apuntar(ref p.brazoL, ref p.codoL, apunta - 6 - w, 4, -1, 45); p.torso += 10; }
+                    break;
+                case Gesto.Fajo:
+                    // el fajo a la altura del hombro; para tirarlo el brazo va atrás de la cabeza y se estira a la mira
+                    p.derechaOcupada = true; p.usaL = 0;
+                    float at = Mathf.Clamp01(-e.tension), ad = Mathf.Clamp01(e.tension);
+                    p.brazoR = Dir(Mathf.Lerp(Mathf.Lerp(42, 118, at), apunta, ad), Mathf.Lerp(12, 24, at) * (1 - ad), 1); p.codoR = Mathf.Lerp(Mathf.Lerp(-88, -118, at), -6, ad);
+                    p.torso += 8 * ad - 6 * at;
                     break;
                 case Gesto.Gomera:
                     // la izquierda sostiene la horqueta estirada adelante; la derecha tira de la goma para atrás

@@ -324,7 +324,7 @@ namespace Cosecha
         }
 
         // ───────── la libreta del fiado ─────────
-        VisualElement libreta, libretaCuotas; Label libretaResta, libretaCuota, libretaFalta; Button libretaPagar; bool libretaAbierta;
+        VisualElement libreta, libretaCuotas; Label libretaResta, libretaCuota, libretaFalta; Button libretaPagar, libretaTirar; bool libretaAbierta;
 
         void BuildLibreta(VisualElement fondo)
         {
@@ -337,6 +337,7 @@ namespace Cosecha
             libretaCuota = L("libreta-text", ""); libretaCuota.AddToClassList("libreta-text--cuota"); izq.Add(libretaCuota);
             libretaFalta = L("item-need", ""); libretaFalta.AddToClassList("vitrina-falta"); izq.Add(libretaFalta);
             libretaPagar = Btn("", PagarCuota, "btn--compra"); izq.Add(libretaPagar);
+            libretaTirar = Btn(Billetazo.Boton, () => g.SacarFajo(), "libreta-tirar"); izq.Add(libretaTirar);
             izq.Add(Btn("Volver a los estantes", () => VerLibreta(false), "btn--choco", "libreta-volver"));
             libretaCuotas = Img("libreta-cuotas"); hoja.Add(libretaCuotas);
             for (int i = 0; i < Deuda.Cuotas; i++)
@@ -372,6 +373,7 @@ namespace Cosecha
             libretaPagar.style.display = saldada ? DisplayStyle.None : DisplayStyle.Flex;
             libretaPagar.text = "Pagar " + Economy.Money(Deuda.Proxima(S)); libretaPagar.style.minWidth = 64 + 16 * libretaPagar.text.Length;
             libretaPagar.SetEnabled(puede);
+            libretaTirar.style.display = puede ? DisplayStyle.Flex : DisplayStyle.None;
             libretaFalta.style.display = saldada || puede ? DisplayStyle.None : DisplayStyle.Flex;
             libretaFalta.text = "Te faltan " + Economy.Money(Deuda.Proxima(S) - S.money);
         }

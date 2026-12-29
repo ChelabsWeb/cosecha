@@ -27,6 +27,9 @@ namespace Cosecha
         public LineRenderer gomaI, gomaD;
         [Tooltip("El porro, entre los dedos de la derecha (instancia de Porro.fbx). Opcional.")]
         public Transform porro;
+        [Tooltip("El fajo de billetes, en el puño derecho (instancia de Fajo.fbx). Opcional.")]
+        public Transform fajo;
+        public Vector3 ManoPos => mano ? mano.position : transform.position + Vector3.up * 1.4f;
 
         public const float Suela = 0.03f;       // la suela apoya esto arriba del centro del pedal (vehiculos.py)
         public const float Tobillo = 0.085f, PieAdelante = 0.1f;     // de la suela al tobillo, y del tobillo a donde pisa el pedal
@@ -127,6 +130,8 @@ namespace Cosecha
             }
             if (gomera) ArmarGomera();
             ArmarPorro();
+            // el fajo: cruzado en el puño, asomando para arriba
+            if (fajo) { fajo.SetParent(mano, false); fajo.localPosition = new Vector3(0, 0.035f, 0.02f); fajo.localRotation = Quaternion.Euler(0, 0, 90) * Quaternion.Euler(12, 0, 0); fajo.gameObject.SetActive(false); }
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             if (gomaI) gomaI.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (gomaD) gomaD.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -208,8 +213,8 @@ namespace Cosecha
             {
                 paso = fase * 2 * Mathf.PI, rapidez = hs, enElAire = !vv && !pl.Grounded, vehiculo = v, gesto = gesto,
                 mira = Mathf.Asin(Mathf.Clamp(mf.y, -1f, 1f)), miraYaw = Mathf.DeltaAngle(yaw * Mathf.Rad2Deg, miraYaw * Mathf.Rad2Deg) * Mathf.Deg2Rad,
-                tension = g.Tension, reloj = Time.time,
-                lleva = !vv && fu == null && ((aspiradora && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada) || g.ConManguera),
+                tension = g.ConFajo ? g.FajoAhora.Brazo : g.Tension, reloj = Time.time,
+                lleva = !vv && fu == null && !g.ConFajo && ((aspiradora && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada) || g.ConManguera),
             };
             var meta = Tercera.Pose(e);
             pose = nuevo ? meta : Mezclar(pose, meta, 1 - Mathf.Exp(-14f * dt));
@@ -395,7 +400,8 @@ namespace Cosecha
 
         void Herramientas(Game g, VehiculoVista vv, Fumada fu, Vector3 mf, float dt)
         {
-            bool libre = fu == null && fuma <= 0;
+            bool libre = fu == null && fuma <= 0 && !g.ConFajo;
+            if (fajo) { bool ver = g.ConFajo && g.FajoAhora.EnLaMano; if (fajo.gameObject.activeSelf != ver) fajo.gameObject.SetActive(ver); }
             if (aspiradora)
             {
                 bool lleva = libre && g.Tool == ToolKind.Aspiradora && g.Saco == Extra.Nada;

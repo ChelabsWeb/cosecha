@@ -173,6 +173,53 @@ namespace Cosecha
                 "Un dron. Si lo ve la policía, es tuyo, eh.",
                 "Que junte lo que tirás vos, que es un montón.",
             },
+            // le tiraste la cuota en la cara y salió a correrte (28/12, Corrida.cs). Textos de trabajo: los revisa el usuario.
+            ["b_cara"] = new[]
+            {
+                "¿En la cara? ¿A mí, en la cara?",
+                "Ah, ¿sos vivo? Esperá que voy.",
+                "Eso no se hace, nene. Vení para acá.",
+            },
+            ["b_corre"] = new[]
+            {
+                "¡Vení para acá, atrevido!",
+                "¡No corras, que es peor!",
+                "¡Te voy a agarrar, eh!",
+                "¡Pará, que te quiero saludar!",
+            },
+            ["b_bufa"] = new[]
+            {
+                "Pará… pará un poquito…",
+                "Uf… ya voy… no te muevas.",
+                "Esperá que… el bazo… el bazo.",
+            },
+            ["b_busca"] = new[]
+            {
+                "¿Dónde te metiste?",
+                "Salí, que no te hago nada. Mentira.",
+                "Te huelo, eh.",
+            },
+            ["b_agarra"] = new[]
+            {
+                "Te tengo. Esto me lo quedo.",
+                "¿Ves? Por atrevido. Dame eso.",
+                "Mirá lo que juntaste. Gracias, nene.",
+            },
+            ["b_cansa"] = new[]
+            {
+                "Andá… andá nomás. Mañana hablamos.",
+                "Estoy viejo para esto…",
+            },
+            ["b_vuelve"] = new[]
+            {
+                "Ya te voy a agarrar en el mostrador.",
+                "Que no se repita, eh.",
+            },
+            ["b_erra"] = new[]
+            {
+                "¿Me la tirás? Le erraste, nene. Igual la cuento.",
+                "Con esa puntería seguí cosechando.",
+            },
             ["pluma"] = new[]
             {
                 "¡Le diste! Traé la pluma, que algo vale.",
@@ -264,16 +311,17 @@ namespace Cosecha
             {
                 // en la cueva no habla ninguno: el del club borra el globo para que no quede colgado
                 if (puesto == Puesto.Mostrador && !g.EnCasa && line != null) g.hud?.Speech(null, 0, Vector3.zero, fwd, 0);
-                line = null; queued = null; Animate(dt, t); return;
+                line = null; queued = null; if (!Suelto) Animate(dt, t); return;
             }
 
+            bool corrida = puesto == Puesto.Mostrador && g.Corrida != null && g.Corrida.Activa;      // corriéndote no comenta la chacra
             if (playing)
             {
                 playT += dt;
-                if (puesto == Puesto.Mostrador) Context(dt); else ContextCasa(dt);
+                if (corrida) { } else if (puesto == Puesto.Mostrador) Context(dt); else ContextCasa(dt);
             }
             UpdateLine(dt, playing);
-            Animate(dt, t);
+            if (!Suelto) Animate(dt, t);      // afuera lo mueve Gordo.Corre.cs
         }
 
         // ---------- cuándo habla ----------
@@ -325,8 +373,11 @@ namespace Cosecha
         float sayDelay; string queued, categoria;      // categoria: de qué grupo es la frase (elige el gesto)
         public void SayNow(string cat) { line = null; queued = Pick(cat); categoria = cat; sayDelay = 0; }
         // Una frase armada afuera (el resultado de una tirada): pisa lo que esté diciendo.
-        public void Decir(string texto, float demora = 0) { line = null; queued = texto; categoria = null; sayDelay = demora; }
-        public void DecirDe(string cat, float demora = 0) { Decir(Pick(cat), demora); categoria = cat; }
+        public void Decir(string texto, float demora = 0) { if (Ocupado) return; line = null; queued = texto; categoria = null; sayDelay = demora; }
+        // Lo de la corrida. Mientras dura, lo demás (cotorras, encargos, compras) no lo interrumpe.
+        public void Gritar(string cat, float demora = 0) { line = null; queued = Pick(cat); categoria = cat; sayDelay = demora; }
+        bool Ocupado => puesto == Puesto.Mostrador && g && g.Corrida != null && g.Corrida.Activa;
+        public void DecirDe(string cat, float demora = 0) { if (Ocupado) return; Decir(Pick(cat), demora); categoria = cat; }
         void Say(string cat, float delay, bool force = false)
         {
             if (line != null && !force) return;
@@ -359,7 +410,7 @@ namespace Cosecha
             }
             float alpha = Mathf.Clamp01((lineDur - lineT) / 0.35f) * Mathf.Clamp01(lineT / 0.12f);
             Vector3 anchor = (cabeza ? cabeza.position : transform.position + up * 1.8f) + up * 0.62f;
-            g.hud?.Speech(line, n, anchor, fwd, alpha, Casa.Nombre(puesto));
+            g.hud?.Speech(line, n, anchor, Suelto ? g.player.cam.transform.position - anchor : fwd, alpha, Casa.Nombre(puesto));
             if (lineT >= lineDur)
             {
                 line = null; gap = 7f;

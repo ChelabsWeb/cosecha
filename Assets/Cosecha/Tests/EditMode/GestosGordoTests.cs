@@ -60,13 +60,28 @@ namespace Cosecha.Tests
         void Poner() { var pf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Cosecha/Art/Models/Gordo.fbx"); Assert.IsNotNull(pf); go = Object.Instantiate(pf); }
 
         [Test]
-        public void El_modelo_es_una_sola_piel_con_sus_huesos_y_los_rasgos_se_achican_para_abajo()
+        public void El_modelo_es_una_piel_mas_las_piernas_con_sus_huesos_y_los_rasgos_se_achican_para_abajo()
         {
             Poner();
-            Assert.AreEqual(1, go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length); Assert.AreEqual(0, go.GetComponentsInChildren<MeshRenderer>(true).Length);
+            Assert.AreEqual(2, go.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, "el cuerpo y las piernas, que se prenden aparte"); H("GordoPiernas"); Assert.AreEqual(0, go.GetComponentsInChildren<MeshRenderer>(true).Length);
             foreach (var n in new[] { "Cuerpo", "Barriga", "Pecho", "Cabeza", "Ojos", "Boca", "CejaL", "CejaR", "Bigote", "HombroR", "HombroL", "BrazoR", "BrazoL", "AnteR", "AnteL", "ManoR", "ManoL", "Mate", "Bombilla", "Frente" }) H(n);
             Assert.AreEqual(1.63f, H("Cabeza").position.y, 0.01f, "el pivote del cuello: de ahí cuelgan el gorro y la barba del primo");
             foreach (var n in new[] { "Ojos", "Boca" }) Assert.Less(Vector3.Angle(H(n).up, Vector3.up), 2f, n + ": el alto es su eje Y");
+        }
+
+        [Test]
+        public void Trae_las_piernas_y_los_clips_para_salir_a_correrte()
+        {
+            Poner();
+            foreach (var n in Gordo.HuesosDePiernas) H(n);
+            Assert.Less(H("PieL").position.y, 0.15f, "los pies en el piso"); Assert.AreEqual(H("PieL").position.y, H("PieR").position.y, 0.01f); Assert.Greater(Vector3.Dot(H("PuntaL").position - H("PieL").position, H("Frente").position - go.transform.position), 0, "las puntas para adelante");
+            var clips = new System.Collections.Generic.Dictionary<string, AnimationClip>();
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath("Assets/Cosecha/Art/Models/Gordo.fbx")) if (o is AnimationClip c && !c.name.StartsWith("__")) clips[c.name] = c;
+            foreach (var n in Gordo.ClipsDeCorrer) { Assert.IsTrue(clips.ContainsKey(n), "falta " + n); Assert.Greater(clips[n].length, 0.4f, n); }
+            // corriendo, los pies van y vienen; y la cabeza no cambia de tamaño ni se va del cuerpo
+            float min = 9, max = -9, alto = H("Cabeza").position.y; var fr = (H("Frente").position - go.transform.position); fr.y = 0; fr.Normalize();
+            for (int i = 0; i < 12; i++) { clips["Corre"].SampleAnimation(go, clips["Corre"].length * i / 12f); float z = Vector3.Dot(H("PieL").position - go.transform.position, fr); min = Mathf.Min(min, z); max = Mathf.Max(max, z); Assert.AreEqual(alto, H("Cabeza").position.y, 0.35f); }
+            Assert.Greater(max - min, 0.5f, "el paso");
         }
 
         [Test]

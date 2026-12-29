@@ -63,6 +63,7 @@ namespace Cosecha.EditorTools
             BuildDecorado(game);   // línea cueva: el kit, el piso, las goteras y los murciélagos (SceneBuilder.Decorado.cs)
             game.vehiculos = BuildVehiculos();
             game.cuerpo = BuildCuerpo();
+            game.billetes = BuildBilletes(vm, game.cuerpo);   // SceneBuilder.Billetazo.cs
             var pueblo = BuildPueblo(game);   // los locales de la plaza (SceneBuilder.Pueblo.cs)
             game.metas = BuildMetas(game, pueblo.textoMat);   // el cartel de la plaza (SceneBuilder.Metas.cs)
             BuildHerramientas(game, vm, game.cuerpo, pueblo.ferreteria);   // línea chacra: guadaña y ciclón con modelo propio (SceneBuilder.Chacra.cs)
@@ -1350,6 +1351,7 @@ namespace Cosecha.EditorTools
             Transform G(string n) => PlantField.FindDeep(b.transform, n);
             gd.cuerpo = G("Cuerpo"); gd.cabeza = G("Cabeza"); gd.ojos = G("Ojos"); gd.boca = G("Boca");
             gd.cejaL = G("CejaL"); gd.cejaR = G("CejaR"); gd.brazoR = G("BrazoR"); gd.brazoL = G("BrazoL"); gd.frente = frente;
+            SinPiernas(b);
             return gd;
         }
 
@@ -1395,6 +1397,7 @@ namespace Cosecha.EditorTools
             Transform F(string n) => PlantField.FindDeep(go.transform, n);
             gd.cuerpo = F("Cuerpo"); gd.cabeza = F("Cabeza"); gd.ojos = F("Ojos"); gd.boca = F("Boca");
             gd.cejaL = F("CejaL"); gd.cejaR = F("CejaR"); gd.brazoR = F("BrazoR"); gd.brazoL = F("BrazoL"); gd.frente = frente;
+            gd.clips = ClipsDe("Gordo"); SinPiernas(go);
         }
 
         static void Box(Transform parent, string name, Vector3 localCenter, Vector3 size)
@@ -1525,6 +1528,7 @@ namespace Cosecha.EditorTools
                 var br = PlantField.FindDeep(p.transform, "Porro_Brasa"); if (br) vm.porroBrasa = br.GetComponent<Renderer>();
                 p.SetActive(false);
             }
+            vm.fajo = Fajo(vmRoot.transform); if (vm.fajo) vm.fajo.gameObject.SetActive(false);
             vmRoot.transform.localPosition = Vector3.zero;
             GripFit.Fit(vm);
             SetLayer(vmRoot, ViewModelLayer);

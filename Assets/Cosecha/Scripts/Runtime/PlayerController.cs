@@ -37,7 +37,7 @@ namespace Cosecha
         // La tercera persona (Tercera.cs): el juego dice si vale; la cámara sale de los ojos y va detrás del hombro.
         [HideInInspector] public bool tercera;
         [HideInInspector] public bool remolca;      // vas en el cuatri con el acoplado: la cámara se aleja
-        float paseVista, largoCam, brazoRodando, brazoAcoplado; Transform mira;
+        float paseVista, largoCam, brazoRodando, brazoAcoplado, brazoFajo; Transform mira; [System.NonSerialized] public bool apuntaFajo;   // Game.Billetazo.cs
         float fondoCam;                             // lo que quedó libre del tramo de atrás (Tercera.Fondo)
         public float PaseVista => paseVista;        // 0 = primera persona, 1 = tercera
         public float LargoCamara => largoCam;       // a cuánto quedó la cámara de los ojos
@@ -162,7 +162,8 @@ namespace Cosecha
             }
             brazoRodando = Mathf.Lerp(brazoRodando, rodando ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
             brazoAcoplado = Mathf.Lerp(brazoAcoplado, rodando && remolca ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
-            Vector3 brazo = (Vector3.Lerp(Tercera.Brazo(false), Tercera.Brazo(true), brazoRodando) + Tercera.PorAcoplado * brazoAcoplado) * Tercera.Curva(paseVista);
+            brazoFajo = Mathf.Lerp(brazoFajo, apuntaFajo && !rodando ? 1 : 0, 1 - Mathf.Exp(-Tercera.Reacomoda * dt));
+            Vector3 brazo = (Vector3.Lerp(Tercera.Brazo(false), Tercera.Brazo(true), brazoRodando) + Tercera.PorAcoplado * brazoAcoplado + Tercera.PorFajo * brazoFajo) * Tercera.Curva(paseVista);
             Vector3 ojo = cameraPivot.position;
             if (brazo.sqrMagnitude < 1e-8f) { ct.localPosition = Vector3.zero; largoCam = 0; fondoCam = 0; return; }
             // En dos tramos (Tercera.Costado y Tercera.Fondo): primero al hombro y después para atrás. Las esferas arrancan

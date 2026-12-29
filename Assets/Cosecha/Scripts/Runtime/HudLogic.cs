@@ -156,5 +156,30 @@ namespace Cosecha
             foreach (var q in puestos) if ((q - p).sqrMagnitude < RingSeparacion * RingSeparacion) return true;
             return false;
         }
+
+        // La medalla no tapa lo que dice el Gordo: si se pisa con el globo va justo arriba y, si ahí no entra, al costado con más lugar.
+        public static Vector2 SinPisar(Vector2 xy, Rect globo, float radio, Vector2 size, float margen)
+        {
+            if (globo.width <= 0 || xy.x + radio < globo.xMin || xy.x - radio > globo.xMax || xy.y + radio < globo.yMin || xy.y - radio > globo.yMax) return xy;
+            if (globo.yMin - radio >= margen) return new Vector2(xy.x, globo.yMin - radio);
+            return new Vector2(size.x - globo.xMax > globo.xMin ? globo.xMax + radio : globo.xMin - radio, globo.center.y);
+        }
+
+        // Dónde se dibuja una marca del mundo: en su lugar o, si queda fuera del cuadro (o atrás tuyo), contra el borde. vp: en la pantalla
+        // (0..1, z = adelante); local: visto desde la cámara. rumbo: hacia dónde queda, en radianes de pantalla (0 = derecha, y para abajo).
+        public static Vector2 EnBorde(Vector3 vp, Vector3 local, Vector2 size, float margen, out bool borde, out float rumbo)
+        {
+            Vector2 c = size * 0.5f, xy = new Vector2(vp.x * size.x, (1 - vp.y) * size.y);
+            float abajo = margen * 2.2f;      // ahí van las indicaciones y lo que dice el Gordo
+            borde = vp.z <= 0.1f || xy.x < margen || xy.x > size.x - margen || xy.y < margen || xy.y > size.y - abajo;
+            rumbo = 0;
+            if (!borde) return xy;
+            // lo que está atrás se avisa abajo del cuadro, del lado que haya que girar
+            Vector2 d = vp.z > 0.1f ? xy - c : new Vector2(local.x, Mathf.Max(Mathf.Abs(local.z) * 0.6f, 0.01f));
+            if (d.sqrMagnitude < 1e-6f) d = Vector2.up;
+            Vector2 m = c - new Vector2(margen, d.y > 0 ? abajo : margen); float k = Mathf.Min(m.x / Mathf.Max(1e-4f, Mathf.Abs(d.x)), m.y / Mathf.Max(1e-4f, Mathf.Abs(d.y)));
+            rumbo = Mathf.Atan2(d.y, d.x);
+            return c + d * k;
+        }
     }
 }

@@ -34,6 +34,11 @@ namespace Cosecha
         public Vector3 gomeraApunta = new Vector3(-0.07f, 0.045f, 0.02f); // estirando, la gomera se va al centro para apuntar
         public const float AnchoGoma = 0.0075f;   // las gomas de la gomera de mano, sin estirar
         Vector3 bolsaRest, bolsaA, bolsaB; float tiron, tironV;   // bolsaA/B: las puntas de la bolsa (de su malla, local)
+        [Header("El fajo")]
+        public Transform fajo;                        // Fajo.fbx, colgado del puño (Billetazo.cs)
+        public ToolPose fajoPose = new ToolPose { position = Vector3.zero, grip = 0.72f };
+        public Vector3 fajoAtras = new Vector3(0.05f, 0.1f, -0.2f), fajoAdelante = new Vector3(-0.07f, 0.03f, 0.24f);   // el brazo cargado y estirado
+        public Vector3 fajoAtrasEuler = new Vector3(-38f, 8f, 0), fajoAdelanteEuler = new Vector3(30f, -10f, 0);
         [Header("Fumar")]
         public Transform porro, porroPunta;           // Porro.fbx: va en la pinza del pulgar y el índice mientras dura la fumada
         public Renderer porroBrasa;
@@ -187,6 +192,14 @@ namespace Cosecha
             ApplyCurl(pose.grip);
         }
 
+        // Pose estática con el fajo en la mano (capturas).
+        public void PreviewFajo()
+        {
+            PreviewPose(ToolKind.Mano); PlaceArm(fajoPose); ApplyCurl(fajoPose.grip);
+            transform.localPosition = fajoPose.position; transform.localRotation = Quaternion.Euler(fajoPose.euler);
+            if (fajo) fajo.gameObject.SetActive(true);
+        }
+
         // Pose estática con el porro (capturas): boca 0 = en reposo, 1 = en los labios; -1 solo recoloca el porro.
         public void PreviewPorro(float boca)
         {
@@ -214,15 +227,17 @@ namespace Cosecha
         public void Tick(float dt, Game g)
         {
             var fu = g.FumadaActual;
-            var tool = fu != null && !fu.MuestraHerramienta ? ToolKind.Mano : g.EnMano;
+            var fa = g.FajoAhora; bool conFajo = fa != null && fa.fase != Fajo.Fase.Listo;
+            var tool = conFajo || (fu != null && !fu.MuestraHerramienta) ? ToolKind.Mano : g.EnMano;
+            if (fajo) { bool ver = conFajo && fa.EnLaMano; if (fajo.gameObject.activeSelf != ver) fajo.gameObject.SetActive(ver); }
             if (current != tool) { SwitchTool(tool); kick = 0; }   // el cambio pasa con la mano abajo: sin sacudón
             if (guante) guante.Poner(g.S.Has("guantes"));
             bool conPorro = fu != null && fu.ConPorro, convida = fu != null && fu.estado == Fumada.Estado.Convidando;
             if (porro && porro.gameObject.activeSelf != conPorro) porro.gameObject.SetActive(conPorro);
-            float boca = fu?.Boca ?? 0, oculta = fu?.Oculta ?? 0, tiro = fu?.Tiro ?? 0;
+            float boca = fu?.Boca ?? 0, oculta = conFajo ? fa.Oculta : fu?.Oculta ?? 0, tiro = fu?.Tiro ?? 0;
             pinza = Mathf.Lerp(pinza, conPorro || convida ? 1 : 0, 1 - Mathf.Exp(-14 * dt));
             var pl = g.player;
-            var pose = Pose;
+            var pose = conFajo ? fajoPose : Pose;
             bool working = g.sucking && g.targets.Count > 0;
 
             kick = Mathf.Max(0, kick - dt * 7);
@@ -245,6 +260,11 @@ namespace Cosecha
             pos += new Vector3(-0.02f, 0.05f, 0.14f) * reach;                       // la mano se estira hacia la planta
             pos += ocultaOffset * oculta + tiroOffset * tiro + manoPorroOffset * pinza + ofreceOffset * (fu?.Ofrece ?? 0);
             Vector3 eul = pose.euler + new Vector3(-kick * 8f + lagY, lagX, lagX * 0.5f) + ocultaEuler * oculta + tiroEuler * tiro + manoPorroEuler * pinza + ofreceEuler * (fu?.Ofrece ?? 0);
+            if (conFajo)
+            {
+                float at = Mathf.Max(0, -fa.Brazo), ad = Mathf.Max(0, fa.Brazo);
+                pos += fajoAtras * at + fajoAdelante * ad; eul += fajoAtrasEuler * at + fajoAdelanteEuler * ad;
+            }
             if (current == ToolKind.Aspiradora && g.sucking && !g.full)
             {
                 float j = 0.0025f;
@@ -267,7 +287,7 @@ namespace Cosecha
             PlaceArm(pose);
 
             // dedos
-            float target = conPorro ? 0.45f : convida ? 0.25f : fu != null && fu.estado == Fumada.Estado.Tirando ? 0.08f : pose.grip;
+            float target = conFajo && !fa.EnLaMano ? 0.05f : conPorro ? 0.45f : convida ? 0.25f : fu != null && fu.estado == Fumada.Estado.Tirando ? 0.08f : pose.grip;
             if (current == ToolKind.Mano && working) target = Mathf.Lerp(0.35f, 1f, g.prog) + Mathf.Sin(Time.time * 30) * 0.03f;
             curl = Mathf.Lerp(curl, target, 1 - Mathf.Exp(-14 * dt));
             ApplyCurl(curl);

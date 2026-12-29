@@ -109,6 +109,7 @@ namespace Cosecha
             if (Deuda.Saldada(S)) AdminFila("Deuda saldada", "La trampilla de la cueva ya no tiene candado.", "Hecho");
             else AdminFila(Deuda.Nombre(S), "La da por pagada. La última cuota abre la cueva.", null,
                            ("Pagar", () => g.AdminComprar(Deuda.Key)), ("Saldar todo", g.AdminSaldar));
+            AdminFila("La cuota en la cara", "Le das con el fajo sin estar en el mostrador y sale a correrte. No te cobra nada.", g.GordoAtiende ? null : "Te anda buscando", ("Dársela", () => { g.OpenAdmin(false); g.BilletazoYa(); }));
             if (!Deuda.Saldada(S))
                 AdminFila("Reloj de la cuota", Deuda.Vencida(S) ? $"Vencida, con {S.recargos} de {Deuda.MaxRecargos} recargos." : $"Vence en {Encargos.Reloj(Deuda.Vence(S))}. Vencida, el Gordo le suma 10 % cada 2 minutos.", null,
                           ("Dejarle 1:05", () => g.AdminPlazo(65)), ("Vencerla", () => g.AdminPlazo(0)));

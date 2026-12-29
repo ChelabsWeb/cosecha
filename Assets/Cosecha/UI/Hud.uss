@@ -227,6 +227,12 @@
 .toasts { position: absolute; top: 24px; left: 25%; right: 25%; align-items: center; }
 .toast { background-color: var(--papel); border-radius: 24px; border-bottom-width: 4px; border-color: var(--papel-canto); padding: 9px 22px 7px 22px; margin-bottom: 8px; font-size: 22px; -unity-font: url("Crema/DynaPuff-600.ttf"); color: var(--choco-osc); -unity-text-align: middle-center; white-space: normal; }
 
+/* el Gordo te corre (HudCorrida.cs): su cara en una medalla, con el aire que le queda alrededor */
+.medalla { position: absolute; width: 136px; height: 136px; translate: -50% -50%; align-items: center; justify-content: center; }
+.medalla-aro { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.medalla-cara { width: 70px; height: 70px; border-radius: 35px; background-color: var(--papel); background-image: url("Gordo.png"); -unity-background-scale-mode: scale-and-crop; }
+.medalla-dato { position: absolute; bottom: 2px; font-size: 20px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--papel); background-color: var(--choco); border-radius: 13px; padding: 1px 11px 0 11px; margin: 0; -unity-text-align: middle-center; }
+
 /* lo que dice el Gordo */
 .speech { position: absolute; max-width: 420px; background-color: var(--papel); border-radius: 22px; padding: 18px 20px 12px 20px; translate: -50% -100%; }
 /* etiqueta torcida con el nombre de quien habla (de Animal Crossing), de chocolate como en el mostrador */
@@ -785,6 +791,7 @@
 .libreta-titulo { font-size: 52px; -unity-font: url("Crema/DynaPuff-700.ttf"); color: var(--choco-osc); margin: 0; padding: 0; }
 .libreta-text { font-size: 26px; -unity-font: url("Crema/Baloo2-600-junta.ttf"); color: var(--tinta); white-space: normal; margin: 0; padding: 0; }
 .libreta-text--cuota { margin: 26px 0 18px 0; }
+.libreta-tirar { margin-top: 16px; min-width: 370px; background-color: rgb(196, 58, 44); border-color: rgb(128, 30, 24); }
 .libreta-volver { margin-top: 16px; min-width: 370px; }
 .libreta-cuotas { width: 50%; flex-direction: row; flex-wrap: wrap; align-content: center; padding: 14px 22px 14px 32px; }
 .cuota { width: 46%; height: 22%; margin: 0 4% 3% 0; align-items: center; justify-content: center; border-width: 4px; border-color: rgb(176, 150, 120); border-radius: 18px 22px 16px 20px; }

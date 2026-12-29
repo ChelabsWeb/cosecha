@@ -40,6 +40,7 @@ namespace Cosecha
         // segundos que le quedan, premio, espera hasta el próximo, cumplidos, vencidos y tu ritmo en cogollos por segundo
         public int encRaza, encUltima, encPide, encLleva, encHechos, encFallados;
         public float encResta, encPremio, encEspera, encRitmo;
+        public int billetazos, zafadas;                                         // cuotas que le tiraste en la cara al Gordo · veces que no te agarró (Billetazo.cs)
         public int metas;                                                       // metas de cogollos cumplidas (Metas.cs)
         // el acoplado del cuatri (Acoplado.cs): cuántos lleva, lo que valen sin el premio, la mejor raza y cuáles juntaste vos
         public int acoN, acoRaza; public float acoValor;
